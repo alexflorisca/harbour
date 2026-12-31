@@ -119,14 +119,15 @@ def test_events_alert_when_google_was_asked_to(google):
     assert upcoming("event", skip=frozenset({"event"})) == []
 
 
-def test_a_meeting_alerts_once_near_its_start_with_the_offer_to_transcribe_it(google):
+def test_a_meeting_offers_to_be_transcribed_a_minute_before_it(google):
     start = NOW + timedelta(hours=3)
     google.add("Weekly plan", start, attendees=[{"displayName": "Sam"}, {"self": True}])
     google.add("Catch-up", start, attendees=[{"displayName": "Kim"}], reminders={"useDefault": False})
-    assert upcoming("event") == []
+    google.add("Review", start, attendees=[{"displayName": "Lee"}], reminders={"useDefault": False, "overrides": [{"method": "popup", "minutes": 0}]})
+    # What Google was asked for still comes, apart from one at the same moment as the offer.
+    assert [(a["title"], datetime.fromisoformat(a["at"])) for a in upcoming("event")] == [("Weekly plan", start - timedelta(minutes=10))]
     found = {a["title"]: a for a in upcoming("meeting")}
-    assert datetime.fromisoformat(found["Weekly plan"]["at"]) == start - timedelta(minutes=10)
-    assert datetime.fromisoformat(found["Catch-up"]["at"]) == start - timedelta(minutes=3)
+    assert {t: datetime.fromisoformat(a["at"]) for t, a in found.items()} == dict.fromkeys(["Weekly plan", "Catch-up", "Review"], start - timedelta(minutes=1))
     assert found["Weekly plan"]["text"] == "Starts at {time} with Sam. Transcribe it?"
 
 

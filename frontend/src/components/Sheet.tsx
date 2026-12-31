@@ -28,9 +28,9 @@ export default function Sheet({
 }: {
   label: string
   onClose: () => void
-  /** `md` for questions and small forms, `lg` for pickers and readers, `page` for something with a page
+  /** `md` for questions and small forms, `card` for one thing to read under its picture (an event), centred, `lg` for pickers and readers, `page` for something with a page
    * of its own (a note), always the same height so it doesn't jump, `wide` for columns to look over, `viewer` for a scan or picture that fills the screen. */
-  size?: 'md' | 'lg' | 'page' | 'wide' | 'viewer'
+  size?: 'md' | 'card' | 'lg' | 'page' | 'wide' | 'viewer'
   /** Leave out the padding, for sheets with their own header and scrolling list. */
   bare?: boolean
   /** On phones, sliding the sheet down closes it. Turn it off while closing would lose something typed, chosen or recorded. */
@@ -69,7 +69,9 @@ export default function Sheet({
             ? 'max-h-[92vh] max-w-5xl md:max-h-full'
             : size === 'lg'
               ? 'max-h-[92vh] max-w-2xl md:max-h-[min(80vh,100%)]'
-              : 'max-h-[85vh] max-w-md md:max-h-[min(85vh,100%)]',
+              : size === 'card'
+                ? 'max-h-[85vh] max-w-xl md:max-h-[min(85vh,100%)]'
+                : 'max-h-[85vh] max-w-md md:max-h-[min(85vh,100%)]',
       bare ? 'pb-[env(safe-area-inset-bottom)] md:pb-0' : 'p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] md:pb-5',
     ),
   } as const
@@ -93,7 +95,7 @@ export default function Sheet({
       data-depth={depth}
       className={clsx(
         'group/scrim scrim animate-fade fixed inset-0 z-[60] flex items-end justify-center',
-        size === 'viewer' || size === 'page' || size === 'wide' ? 'md:items-center md:p-6' : 'md:items-start md:p-4 md:pt-[12vh]',
+        size === 'md' || size === 'lg' ? 'md:items-start md:p-4 md:pt-[12vh]' : 'md:items-center md:p-6',
       )}
       onMouseDown={() => (swipeToClose || !onSubmit) && onClose()}
     >
