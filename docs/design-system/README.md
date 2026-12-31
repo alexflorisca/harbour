@@ -35,7 +35,7 @@ Harbour is a personal second brain: notes, documents, voice memos, email, recipe
 | `ink` / `muted` / `faint` | primary / secondary / tertiary text |
 | `accent` / `accent-soft` | brand hue / tinted fill |
 | `accent-text` | the hue as words: what `text-accent` gives, a shade further from the ground so it can be read |
-| `accent-fill` | the hue with white on it: what `bg-accent` gives. `accent` itself, or deeper where a device asks for more contrast |
+| `accent-fill` | the hue with white on it: what `bg-accent` gives. At least 4.5:1 with white: `accent` itself in most light palettes, deeper in the dark and in Sunset |
 | `hit` | search highlight |
 | `danger` / `danger-soft` | not saved, destructive actions, recording |
 
@@ -47,7 +47,7 @@ Harbour is a personal second brain: notes, documents, voice memos, email, recipe
 
 `faint` is at least 4.5:1 on `bg`, `panel`, `raised` and `accent-soft` in every palette and theme (`src/contrast.test.ts` checks it, with the other text colours), so small print can be read. It is for timestamps, helper lines, placeholders and decorative icons; anything a person has to act on is `muted` or `ink`.
 
-**Palettes.** People can choose Violet (default), Ocean, Forest, Sunset or Rose. A palette swaps `accent`, `accent-text` and `accent-soft` (the `palette-*` tokens) and slightly tints `bg`, `raised` and `line` towards the hue. Design in Violet; never hard-code the violet hex.
+**Palettes.** People can choose Violet (default), Ocean, Forest, Sunset or Rose. A palette swaps `accent`, `accent-text`, `accent-fill` and `accent-soft` (the `palette-*` tokens) and slightly tints `bg`, `raised` and `line` towards the hue. Design in Violet; never hard-code the violet hex.
 
 **Themes.** Light and Dark, or Match device. Dark is not inverted light: surfaces step up from near-black (`bg` #0e0e11 → `panel` → `raised`), and shadows become a 1px top highlight.
 
@@ -78,7 +78,7 @@ One family, Inter Variable, with `cv11`, `ss01` and `ss03` on (single-storey a, 
 - Every modal sits on the same scrim, the `scrim` utility: black at 30% with a 2px backdrop blur. Use `Sheet` rather than writing it out.
 - Questions before deleting or disconnecting are a small sheet (`ask` in `lib/ask.tsx`), never the browser's own dialog: a short question as the title, one muted line on what happens, Cancel and the action. A destructive action is red text on a red tint, not a solid red button.
 - Sheets have 24px top corners (`rounded-t-3xl`); dialogs and cards 16px.
-- The primary button has a gentle top highlight: a gradient from `accent` mixed 14% with white down to `accent`, an inset 1px white line at 18%, and a 1px accent-tinted drop. That and Home's harbour view are the only gradients in the system.
+- The primary button is flat `accent-fill`, a little darker under the pointer, with an inset 1px white line at 18% along its top and a 1px accent-tinted drop. Home's harbour view has the only gradients in the system.
 
 ## Motion
 

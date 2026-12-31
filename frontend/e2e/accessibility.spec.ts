@@ -12,9 +12,7 @@ async function faults(page: Page) {
       // It measures small targets as drawn, without the room `tap` gives them.
       rules: { 'target-size': { enabled: false } },
     })
-    // White on the accent is a little faint in the dark, unless the device asks for more contrast.
-    const known = (id: string, html: string) => id === 'color-contrast' && html.includes('bg-accent text-white')
-    return violations.flatMap((v) => v.nodes.filter((n) => !known(v.id, n.html)).map((n) => `${v.id}: ${n.html.slice(0, 160)}`))
+    return violations.flatMap((v) => v.nodes.map((n) => `${v.id}: ${n.html.slice(0, 160)}`))
   })
 }
 
