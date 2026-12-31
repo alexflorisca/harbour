@@ -110,6 +110,8 @@ class Settings(BaseSettings):
 
     google_client_id: str | None = None
     google_client_secret: str | None = None
+    # Lets Gmail say when an email arrives, for everyone on this server: what scripts/instant-email.sh prints.
+    gmail_push_key: str | None = None
     # Outlook: the ID of an app registered with Microsoft. With a secret too, people sign in on Microsoft's own page and
     # come back; without one, they type a code there.
     microsoft_client_id: str | None = None

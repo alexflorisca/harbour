@@ -19,6 +19,7 @@ These go in `backend/.env`. `install.sh` makes it from [`backend/.env.example`](
 | `HARBOUR_LOCAL_BACKUPS` | How many daily database copies to keep in `data/backups` (default 7, `0` turns them off). To restore one, stop the server and `gunzip -c data/backups/recall-<date>.db.gz > data/recall.db`. |
 | `HARBOUR_BROWSER` | The browser that works through unsubscribe pages in the background, by command or path. Harbour finds Chrome, Chromium, Edge or Brave by itself; `off` leaves such pages for you to open. |
 | `HARBOUR_GOOGLE_CLIENT_ID` / `_SECRET` | The Google client for Drive, Gmail, Calendar and sign-in, if you'd rather set it here than paste it in Settings. Needed here to turn on accounts. See [Google](google.md). |
+| `HARBOUR_GMAIL_PUSH_KEY` | Lets Gmail tell Harbour when an email arrives, for everyone who uses this server. See [Have new email arrive at once](google.md#6-have-new-email-arrive-at-once). |
 | `HARBOUR_MICROSOFT_CLIENT_ID` / `_SECRET` | Your own app registered with Microsoft for Outlook mail, in place of the one Harbour comes with. It can also be pasted in Settings. The secret is only for signing in by redirect. See [Outlook](outlook.md). |
 | `HARBOUR_SECRET_KEY` | A key of your own for encrypting the sign-ins of email accounts besides Google's. Without one, Harbour makes `data/secret.key`. Changing it means signing in to them again. |
 | `HARBOUR_ENABLEBANKING_APP_ID` / `_KEY` | Turns on open banking sync in Money for EEA banks. Starling needs no setting. See [Money](../modules/finance/README.md). |

@@ -27,7 +27,7 @@ export function Connect({ caps, onLeave }: { caps: Capabilities; onLeave: (to: s
         >
           {caps.gdrive_configured || caps.google_linked
             ? 'Gmail, Calendar and Drive.'
-            : 'Gmail, Calendar and Drive. Takes ten minutes, once.'}
+            : 'Gmail, Calendar and Drive. Takes fifteen minutes, once.'}
         </Row>
         {mail && boxes && (
           <Row icon={AtSign} title="Other email" done={!!other && 'Connected'} button="Set up" onClick={connections}>

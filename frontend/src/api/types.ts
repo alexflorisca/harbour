@@ -854,19 +854,6 @@ export interface OutlookSignIn {
   url: string
 }
 
-/** Hearing from Gmail when an email arrives, instead of asking it. */
-export interface GmailPush {
-  on: boolean
-  /** Gmail has been heard from, for every account. */
-  working: boolean
-  /** What Google says is wrong, once a new key has had time to start working. */
-  error: string
-  /** The number of the Google Cloud project Harbour signs in through. */
-  project: string | null
-  /** Only whoever runs this Harbour can. */
-  can_set_up: boolean
-}
-
 export interface GmailStatus {
   /** "main", or another account's id. */
   account?: string

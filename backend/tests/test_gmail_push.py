@@ -2,7 +2,6 @@
 
 import base64
 import json
-import stat
 import threading
 import time
 from datetime import UTC, datetime, timedelta
@@ -12,6 +11,7 @@ import requests
 from fastapi.testclient import TestClient
 from test_drive_and_trash import connect_google, install, use_data_dir  # noqa: F401
 
+from app.config import get_settings
 from app.db import kv_get, kv_set
 from app.importers import gdrive
 from app.mailboxes import gmail, gmail_push
@@ -29,8 +29,11 @@ def key():
 
 
 def as_printed(key):
-    text = base64.b64encode(json.dumps(key, indent=2).encode()).decode()
-    return "\n".join(text[i:i + 80] for i in range(0, len(text), 80))
+    return base64.b64encode(json.dumps(key, indent=2).encode()).decode()
+
+
+def give(monkeypatch, key):
+    monkeypatch.setattr(get_settings(), "gmail_push_key", key)
 
 
 class Reply:
@@ -107,7 +110,7 @@ def until(true):
 
 
 def test_the_key_is_read_however_it_was_copied(key):
-    for pasted in (as_printed(key), f"\n  {as_printed(key)}\n----\n", json.dumps(key)):
+    for pasted in (as_printed(key), f"\n  {as_printed(key)}\n", json.dumps(key)):
         found = gmail_push.read_key(pasted)
         assert found["project_id"] == "harbour-1234" and found["private_key"] == key["private_key"]
         # It is only ever shown to Google.
@@ -122,36 +125,43 @@ def test_anything_else_is_refused_in_words(key, spoil):
         gmail_push.read_key(spoil(key))
 
 
-def test_setting_it_up_and_stopping(pubsub, asked, client, key, tmp_path):
+def test_one_key_in_the_env_file_sets_it_up(pubsub, asked, client, key, monkeypatch):
     connect_google(scopes=[*gdrive.SCOPES, gdrive.GMAIL_SCOPE])
-    assert not client.get("/api/google/push").json()["on"]
     pubsub.pulls = [notices("me@example.com")]
-    assert client.put("/api/google/push", json={"key": as_printed(key)}).json()["on"]
+    give(monkeypatch, as_printed(key))
+    gmail_push.listener.start()
+    gmail_push.keep_asking()
     assert asked == [("", "/watch", "projects/harbour-1234/topics/harbour-mail")]
-    until(lambda: client.get("/api/google/push").json()["working"])
+    until(gmail_push.working)
     assert pubsub.acked == ["ack-0"]
     assert pubsub.where[0] == "https://pubsub.googleapis.com/v1/projects/harbour-1234/subscriptions/harbour-mail:pull"
-    saved = gmail_push._file()
-    assert stat.S_IMODE(saved.stat().st_mode) == 0o600
-    # Nothing that is shown gives the key away.
-    assert "PRIVATE" not in client.get("/api/google/push").text
-
-    assert not client.delete("/api/google/push").json()["on"]
-    assert asked[-1][1] == "/stop" and not saved.exists() and not gmail_push.working()
+    assert client.get("/api/google/push").json() == {"error": ""}
 
 
-def test_a_wrong_key_changes_nothing(pubsub, asked, client):
-    r = client.put("/api/google/push", json={"key": "hello"})
-    assert r.status_code == 400 and "whole key" in r.json()["detail"]
-    assert not asked and gmail_push.key() is None
+def test_a_key_kept_in_the_data_folder_works_too(pubsub, key):
+    assert gmail_push.key() is None
+    gmail_push._file().write_text(json.dumps(key))
+    pubsub.pulls = [notices("me@example.com")]
+    gmail_push.listener.start()
+    until(gmail_push.listener.hearing)
 
 
-def test_listening_goes_on_after_trouble(pubsub, key):
+def test_a_wrong_key_is_said_and_nothing_is_asked(pubsub, asked, client, monkeypatch, caplog):
+    connect_google(scopes=[*gdrive.SCOPES, gdrive.GMAIL_SCOPE])
+    give(monkeypatch, "hello")
+    gmail_push.listener.start()
+    gmail_push.keep_asking()
+    assert not asked and not pubsub.where and "whole key" in caplog.text
+    assert "whole key" in client.get("/api/google/push").json()["error"]
+
+
+def test_listening_goes_on_after_trouble(pubsub, key, monkeypatch):
     heard = []
     gmail_push.listener.on_notice = heard.append
     pubsub.pulls = [requests.ConnectionError("no network"), Reply(403, {"error": {"message": "not yet"}}), requests.ReadTimeout(),
                     Reply(200, {"receivedMessages": [{"ackId": "odd", "message": {}}]}), notices("Me@Example.com", "me@example.com", "you@example.com")]
-    gmail_push.save(gmail_push.read_key(json.dumps(key)))
+    give(monkeypatch, as_printed(key))
+    gmail_push.listener.start()
     until(lambda: len(heard) == 2)
     assert heard == ["me@example.com", "you@example.com"] and gmail_push.listener.hearing()
     # A notice nobody understands is put away too, or it would come back for good.
@@ -160,17 +170,19 @@ def test_listening_goes_on_after_trouble(pubsub, key):
 
 def test_why_it_doesnt_work_is_said_once_the_key_has_had_time(pubsub, key, monkeypatch):
     pubsub.pulls = [Reply(403, {"error": {"message": "User not authorized"}})] * 500
-    gmail_push.save(gmail_push.read_key(json.dumps(key)))
+    give(monkeypatch, as_printed(key))
+    gmail_push.listener.start()
     until(lambda: gmail_push.listener._error)
-    assert not gmail_push.status()["error"]
+    assert not gmail_push.error()
     monkeypatch.setattr(gmail_push, "SETTLING_SECONDS", 0)
-    assert "User not authorized" in gmail_push.status()["error"]
+    assert "User not authorized" in gmail_push.error()
 
 
 def test_silence_means_it_isnt_working(pubsub, asked, key, monkeypatch):
     connect_google(scopes=[*gdrive.SCOPES, gdrive.GMAIL_SCOPE])
     pubsub.pulls = [notices("me@example.com")]
-    gmail_push.save(gmail_push.read_key(json.dumps(key)))
+    give(monkeypatch, as_printed(key))
+    gmail_push.listener.start()
     gmail_push.keep_asking()
     until(gmail_push.working)
     monkeypatch.setattr(gmail_push, "SILENCE_SECONDS", 0)
@@ -178,11 +190,12 @@ def test_silence_means_it_isnt_working(pubsub, asked, key, monkeypatch):
     monkeypatch.undo()
 
 
-def test_gmail_is_asked_again_each_day(pubsub, asked, key):
+def test_gmail_is_asked_again_each_day(pubsub, asked, key, monkeypatch):
     connect_google(scopes=[*gdrive.SCOPES, gdrive.GMAIL_SCOPE])
     gmail_push.keep_asking()
     assert not asked  # not set up
-    gmail_push.save(gmail_push.read_key(json.dumps(key)))
+    give(monkeypatch, as_printed(key))
+    gmail_push.listener.start()
     gmail_push.keep_asking()
     gmail_push.keep_asking()
     assert len(asked) == 1
@@ -193,7 +206,8 @@ def test_gmail_is_asked_again_each_day(pubsub, asked, key):
 
 def test_when_gmail_wont_it_is_asked_again_in_minutes_and_an_earlier_promise_stands(pubsub, asked, key, monkeypatch):
     connect_google(scopes=[*gdrive.SCOPES, gdrive.GMAIL_SCOPE])
-    gmail_push.save(gmail_push.read_key(json.dumps(key)))
+    give(monkeypatch, as_printed(key))
+    gmail_push.listener.start()
     gmail_push.keep_asking()
 
     def refuse(path, body):

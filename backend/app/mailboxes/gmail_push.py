@@ -3,24 +3,24 @@
 Gmail puts a notice in a Pub/Sub topic of the person's own Google Cloud project, saying which mailbox and nothing about the
 email. Harbour fetches notices from a subscription to it by holding a question open, so Google never has to reach
 Harbour. That needs a key of its own, for a service account that can read this one subscription, made by
-`scripts/instant-email.sh` and pasted in Settings. It is optional: without it, or while it isn't working, mailboxes are
-asked every few seconds as before. Notices can be late or lost, so they are asked now and then even when it is.
+`scripts/instant-email.sh` and given as HARBOUR_GMAIL_PUSH_KEY. One key serves everyone on the server, whichever of their
+accounts it is. Without it, or while it isn't working, mailboxes are asked every few seconds as before.
+Notices can be late or lost, so they are asked now and then even when it is.
 """
 
 import base64
 import binascii
 import json
 import logging
-import os
 import re
 import threading
 import time
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 
 import requests
 
-from .. import tenant
 from ..config import get_settings
 from ..db import kv_get, kv_set
 from ..importers import gdrive
@@ -47,67 +47,54 @@ SETTINGS = (ASKED, UNTIL, REFUSED)
 
 
 class BadKey(ValueError):
-    """What was pasted isn't the key. Its message says so in words for the person."""
+    """What was given isn't the key. Its message says so in words for the person."""
 
 
 # ---------- the key ----------
 
 
 def _file():
-    # Beside the Google client: it belongs to the server, not to one person's library.
+    """Where a key can be kept instead, as Google's own file."""
     return get_settings().data_dir / "gmail-push.json"
 
 
-def key() -> dict | None:
+def _given() -> str | None:
+    if from_env := get_settings().gmail_push_key:
+        return from_env
     try:
-        saved = json.loads(_file().read_text())
-        return saved if saved["project_id"] and saved["private_key"] else None
-    except (OSError, ValueError, KeyError, TypeError):
+        return _file().read_text()
+    except OSError:
         return None
 
 
-def read_key(pasted: str) -> dict:
-    """The key in what was pasted: as the script prints it, or as Google's own file."""
-    text = pasted.strip()
+def key() -> dict | None:
+    """The key, if there is one that can be used."""
+    try:
+        return read_key(given) if (given := _given()) else None
+    except BadKey:
+        return None
+
+
+@lru_cache(maxsize=1)
+def read_key(given: str) -> dict:
+    """The key in what was given: as the script prints it, or as Google's own file."""
+    text = given.strip()
     if not text.startswith("{"):
         try:
-            # Copied from a terminal, it may be broken into lines.
-            text = base64.b64decode("".join(text.split()).strip("-"), validate=True).decode()
+            text = base64.b64decode("".join(text.split()), validate=True).decode()
         except (binascii.Error, UnicodeDecodeError):
-            raise BadKey("That isn’t the whole key. Copy everything between the two lines the command printed.") from None
+            raise BadKey("HARBOUR_GMAIL_PUSH_KEY isn’t the whole key") from None
     try:
         found = json.loads(text)
         if found["type"] != "service_account" or not PROJECT.fullmatch(found["project_id"]):
             raise KeyError
         kept = {k: str(found[k]) for k in ("type", "project_id", "private_key_id", "private_key", "client_email")}
-        # Where the key is shown to is Google's address, whatever was pasted.
+        # Where the key is shown to is Google's address, whatever was given.
         kept["token_uri"] = TOKENS
         _session(kept)
     except (ValueError, KeyError, TypeError):
-        raise BadKey("That isn’t the whole key. Copy everything between the two lines the command printed.") from None
+        raise BadKey("HARBOUR_GMAIL_PUSH_KEY isn’t the whole key") from None
     return kept
-
-
-def project_number() -> str | None:
-    """The Google Cloud project Harbour signs in through, which the topic has to be in."""
-    number = (gdrive.client() or ("", ""))[0].partition("-")[0]
-    return number if number.isdigit() else None
-
-
-def save(found: dict) -> None:
-    path = _file()
-    fresh = path.with_suffix(".new")
-    fresh.unlink(missing_ok=True)
-    # Only this computer's user may read it, from the moment it exists.
-    with open(os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
-        json.dump(found, f)
-    fresh.replace(path)
-    listener.start()
-
-
-def forget() -> None:
-    _file().unlink(missing_ok=True)
-    listener.stop()
 
 
 def _session(k: dict) -> requests.Session:
@@ -127,10 +114,10 @@ def _due() -> bool:
     return datetime.fromisoformat(asked) < datetime.now(UTC) - (ASK_AGAIN if kv_get(gdrive.key(REFUSED)) else ASK_EVERY)
 
 
-def keep_asking(again: bool = False) -> None:
+def keep_asking() -> None:
     """Have Gmail send notices about the account in effect, which it does for a week at a time."""
     k = key()
-    if not k or not (again or _due()):
+    if not k or not _due():
         return
     kv_set(gdrive.key(ASKED), datetime.now(UTC).isoformat())
     from .gmail import watch
@@ -141,7 +128,7 @@ def keep_asking(again: bool = False) -> None:
         # What Gmail promised before still stands. Asked again in a few minutes.
         log.warning("gmail: it won't send notices of new mail: %s", e)
         kv_set(gdrive.key(REFUSED), str(e)[:300])
-        if again or not _promised():
+        if not _promised():
             kv_set(gdrive.key(UNTIL), None)
         return
     kv_set(gdrive.key(UNTIL), until.isoformat())
@@ -187,11 +174,13 @@ class Listener:
         self._error = ""
 
     def start(self) -> None:
-        """Start listening, or start again with the key as it is now."""
+        """Start listening, if there is a key."""
         with self._lock:
             self._stop.set()
             self._heard_at, self._error, self._since = None, "", time.monotonic()
             if not (k := key()):
+                if _given():
+                    log.error("gmail: new email isn't told of at once: HARBOUR_GMAIL_PUSH_KEY isn't the whole key")
                 return
             # The one before may be in the middle of a pull. It has its own event, and says no more once that is set.
             self._stop = threading.Event()
@@ -274,14 +263,19 @@ def _address(message: dict) -> str | None:
 listener = Listener()
 
 
-def status() -> dict:
-    """For Settings: whether it is set up, whether it works for each Gmail account of this library, and why not."""
-    problems, waiting = [listener.error()], False
-    for account in gdrive.with_service("gmail"):
-        with gdrive.using(account):
-            if not working():
-                waiting = True
-                problems.append(kv_get(gdrive.key(REFUSED)) if listener.settled() else "")
-    on = key() is not None
-    return {"on": on, "working": on and not waiting, "error": next(filter(None, problems), "") if on else "",
-            "project": project_number(), "can_set_up": tenant.is_owner()}
+def error() -> str:
+    """For Settings: why Gmail doesn't tell Harbour about every account of this library, when it has been set up to."""
+    if not (given := _given()):
+        return ""
+    try:
+        read_key(given)
+    except BadKey as e:
+        return str(e)
+    if said := listener.error():
+        return said
+    if listener.settled():
+        for account in gdrive.with_service("gmail"):
+            with gdrive.using(account):
+                if not working() and (refused := kv_get(gdrive.key(REFUSED))):
+                    return refused
+    return ""

@@ -19,3 +19,6 @@ export const ACCOUNT_SERVICES: { key: GoogleService; label: string; icon: ReactN
 
 /** What's wrong with an account, without being told to go to Settings: Reconnect is right beside it here. */
 export const withoutTheWay = (error: string) => error.replace(/\s*Reconnect \S+ in Settings\.$/, '') || 'Google needs you to sign in again.'
+
+/** How Gmail is set up to tell Harbour of new email, once for everyone on the server. */
+export const INSTANT_EMAIL_GUIDE = 'https://github.com/alexflorisca/harbour/blob/main/docs/google.md#6-have-new-email-arrive-at-once'

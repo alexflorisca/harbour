@@ -9,8 +9,8 @@ import { Card, CodeCopy, Field } from '../parts'
 import { useGoogleConnect } from '../../../lib/useGoogleConnect'
 import { GoogleAccountRow } from './AccountRow'
 import { DriveSettings } from './DriveSettings'
-import { InstantEmail } from './InstantEmail'
-import { GOOGLE_SERVICES, listed } from './services'
+import { InstantEmailProblem } from './InstantEmail'
+import { GOOGLE_SERVICES, INSTANT_EMAIL_GUIDE, listed } from './services'
 
 const input = 'field'
 const APIS = 'drive.googleapis.com,gmail.googleapis.com,calendar-json.googleapis.com,people.googleapis.com'
@@ -45,7 +45,7 @@ function SetupSteps({ address, onSaved }: { address: string; onSaved: () => void
         save.mutate()
       }}
     >
-      <p>Harbour signs in to Google through a Google Cloud project of your own. It’s free and takes about ten minutes, once.</p>
+      <p>Harbour signs in to Google through a Google Cloud project of your own. It’s free and takes about fifteen minutes, once.</p>
       {address !== here && (
         <p className="rounded-lg bg-raised px-3 py-2 text-ink">
           Google will send you back to {address}, but this page is open at {here}. Open Harbour at {address}, or set HARBOUR_PUBLIC_URL to
@@ -69,6 +69,13 @@ function SetupSteps({ address, onSaved }: { address: string; onSaved: () => void
           authorised redirect URI: <CodeCopy text={`${address}/api/integrations/gdrive/callback`} />
         </li>
         <li>Paste the client ID and secret it shows here. Google shows the secret only once.</li>
+        <li>
+          Once you’re connected,{' '}
+          <a href={INSTANT_EMAIL_GUIDE} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+            run one command
+          </a>{' '}
+          so Gmail tells Harbour the moment an email arrives.
+        </li>
       </ol>
       <Field label="Client ID">
         <input
@@ -181,7 +188,7 @@ export function Google({ caps }: { caps: Capabilities | undefined }) {
             {caps?.contacts_connected ? '' : 'Contacts aren’t allowed yet: sign in to it again and leave the Contacts box ticked.'}
           </p>
           {connected && (anyDrive || backupProblem) && <DriveSettings onReconnect={() => connect.mutate()} />}
-          {list.some((a) => a.services.gmail.on && a.services.gmail.granted) && <InstantEmail />}
+          {list.some((a) => a.services.gmail.on && a.services.gmail.granted) && <InstantEmailProblem />}
         </>
       )}
     </Card>
