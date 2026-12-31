@@ -30,6 +30,8 @@ async function pretendMeeting(page: Page, inMs: number) {
   return { made, event, sheet: page.getByRole('dialog', { name: event.title }) }
 }
 
+test.afterEach(({ page }) => page.unrouteAll({ behavior: 'ignoreErrors' }))
+
 const setup = (page: Page) => page.getByRole('dialog', { name: 'Transcribe a meeting' })
 
 test('one press on an event about to start makes its note and records', async ({ page }) => {
@@ -87,11 +89,11 @@ test('turning on notifications from an event brings the offer when the meeting i
   await expect.poll(told).toEqual(['Kitchen plans'])
 })
 
-test('the buttons can be reached from the keyboard', async ({ page }) => {
+test('the buttons can be reached with the arrow keys', async ({ page }) => {
   const { sheet } = await pretendMeeting(page, 48 * HOUR)
   const transcribe = sheet.getByRole('button', { name: 'Transcribe' })
   await expect(transcribe).toBeVisible()
-  for (let i = 0; i < 8 && !(await transcribe.evaluate((b) => b === document.activeElement)); i++) await page.keyboard.press('Tab')
+  for (let i = 0; i < 8 && !(await transcribe.evaluate((b) => b === document.activeElement)); i++) await page.keyboard.press(i % 2 ? 'ArrowRight' : 'ArrowDown')
   await expect(transcribe).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(setup(page)).toBeVisible()
