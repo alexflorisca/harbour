@@ -647,6 +647,12 @@ export interface SidebarLayout {
   group: Record<string, string>
 }
 
+/** Home's buttons, by id: those on it in order, and those taken off. One in neither is where it usually is. */
+export interface HomeButtons {
+  shown: string[]
+  hidden: string[]
+}
+
 export interface AiSettings {
   provider: string
   available: boolean
@@ -732,6 +738,8 @@ export interface Capabilities {
   modules_off: string[]
   /** How the sidebar is arranged, or null for the usual sidebar. */
   sidebar?: SidebarLayout | null
+  /** The buttons chosen for Home, or null for the usual ones. */
+  home_buttons?: HomeButtons | null
   /** Keyboard shortcuts that were changed, by id (lib/shortcuts.ts), or null when none are. */
   shortcuts?: Record<string, string[]> | null
   /** What amounts are shown in. */
