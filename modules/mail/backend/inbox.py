@@ -67,6 +67,10 @@ MOST_ARRIVED = 10
 LOOK_SECONDS = 3
 # And after one didn't answer.
 LOOK_AGAIN_SECONDS = 15
+# How often a mailbox that lets Harbour know by itself is asked all the same, as its notices can be late or lost: with the
+# page open, and without.
+TOLD_LOOK_SECONDS = 15
+TOLD_SECONDS = 60
 # Read mail older than this, with nothing left to do, counts as dealt with even if it wasn't answered.
 STALE_DAYS = 3
 HEADERS = ["From", "To", "Cc", "Subject", "Reply-To", "List-Unsubscribe", "List-Unsubscribe-Post", "List-Id", "Precedence",
@@ -336,14 +340,22 @@ def queue_refresh() -> bool:
     return queued
 
 
-def watch() -> bool:
+def watch(told_every: float = TOLD_SECONDS) -> bool:
     """Refresh as soon as anything happens in a mailbox. Asking how it stands is one small request, so this can run every
-    few seconds."""
-    queued = False
+    few seconds. One that lets Harbour know by itself is only asked every `told_every` seconds."""
+    queued, asked = False, _news().asked
     for account in accounts():
         with gdrive.using(account):
+            if time.monotonic() - asked.get(account, float("-inf")) < told_every and mailboxes.current().tells():
+                continue
+            asked[account] = time.monotonic()
             queued = _watch() or queued
     return queued
+
+
+def new_mail() -> bool:
+    """Something has happened in the mailbox of the account in effect, which has just said so."""
+    return gdrive.current() in accounts() and _watch()
 
 
 def _watch() -> bool:
@@ -410,6 +422,8 @@ class _News:
     changes: int = 0
     next_look: float = 0
     trouble: bool = False
+    # When each account's mailbox was last asked.
+    asked: dict[str, float] = field(default_factory=dict)
     looking: threading.Lock = field(default_factory=threading.Lock)
 
 
@@ -440,7 +454,7 @@ def look() -> None:
         return
     try:
         news.trouble = False
-        if watch():
+        if watch(TOLD_LOOK_SECONDS):
             worker.wake()
     finally:
         news.next_look = time.monotonic() + (LOOK_AGAIN_SECONDS if news.trouble else LOOK_SECONDS)

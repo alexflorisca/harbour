@@ -102,6 +102,9 @@ class Module:
     watch: Callable[[], bool] | None = None
     """Called about every 15 seconds for each library that uses the module, to notice changes elsewhere quickly (new
     mail, say). It must be cheap: one small request at most. Returns True if it queued a job."""
+    new_mail: Callable[[], bool] | None = None
+    """Called with a mail account in effect, the moment its mailbox says that something has happened there. Returns True if it
+    queued a job."""
     start_library: Callable[[], None] | None = None
     """Run for each library when the server starts, and when someone signs in for the first time."""
     capabilities: Callable[[], dict] | None = None
@@ -278,6 +281,15 @@ def watch() -> bool:
                 queued = m.watch() or queued
             except Exception:
                 log.exception("%s couldn't check for changes", m.name)
+    return queued
+
+
+def new_mail() -> bool:
+    """Tells each module this library uses that something has happened in the mailbox in effect."""
+    queued = False
+    for m in on():
+        if m.new_mail:
+            queued = m.new_mail() or queued
     return queued
 
 

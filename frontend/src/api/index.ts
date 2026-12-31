@@ -33,6 +33,7 @@ import type {
   DuplicateGroup,
   EntityPage,
   FoundRecord,
+  GmailPush,
   GmailStatus,
   MailAccount,
   OutlookSignIn,
@@ -371,6 +372,10 @@ export const api = {
   /** The Google Cloud client Harbour signs in through. */
   googleSetClient: (client_id: string, client_secret: string) =>
     request<void>('/api/integrations/google/client', json('PUT', { client_id, client_secret })),
+  /** Whether Gmail tells Harbour when an email arrives, and turning that on with the key its set-up command printed. */
+  gmailPush: () => request<GmailPush>('/api/google/push'),
+  gmailPushSetUp: (key: string) => request<GmailPush>('/api/google/push', json('PUT', { key })),
+  gmailPushStop: () => request<GmailPush>('/api/google/push', { method: 'DELETE' }),
   /** One Google sign-in for Drive, Gmail, Calendar and Contacts; `back` is the page to return to. */
   googleConnect: (back = '/settings?tab=connections') => request<{ url: string }>(`/api/integrations/google/connect${query({ back })}`),
   contactsStatus: () => request<ContactsStatus>('/api/contacts/status'),

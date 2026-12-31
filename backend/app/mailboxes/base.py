@@ -132,6 +132,10 @@ class Mailbox(ABC):
     def state(self) -> State:
         """How the mailbox stands. Asked every few seconds, so it is one small request."""
 
+    def tells(self) -> bool:
+        """Whether the mailbox lets Harbour know by itself when something happens in it, so it needn't be asked so often."""
+        return False
+
     def arrived(self, since: str) -> list[Ref]:
         """What came into the inbox since a marker `state` gave, newest first, to show before the whole inbox is listed
         again. It may name mail that was there before. A mailbox that can't tell in one small request names none."""
