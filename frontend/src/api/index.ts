@@ -63,6 +63,7 @@ import type {
   Revision,
   SavedSearch,
   SidebarLayout,
+  HomeButtons,
   Units,
   Stats,
   Suggestions,
@@ -244,6 +245,7 @@ export const api = {
   setShortcuts: (keys: Record<string, string[]>) =>
     request<{ shortcuts: Record<string, string[]> | null }>('/api/settings/shortcuts', json('PUT', { keys })),
   setSidebarLayout: (layout: SidebarLayout) => request<{ sidebar: SidebarLayout | null }>('/api/settings/sidebar', json('PUT', layout)),
+  setHomeButtons: (buttons: HomeButtons) => request<{ home_buttons: HomeButtons | null }>('/api/settings/home-buttons', json('PUT', buttons)),
   setTodayOrder: (o: { day: string; keys: string[] }) =>
     sendOrKeep<TodayOrder>({ method: 'PUT', path: '/api/today-order', body: o, what: 'Reorder today' }, () => o),
   duplicates: () => request<DuplicateGroup[]>('/api/duplicates'),

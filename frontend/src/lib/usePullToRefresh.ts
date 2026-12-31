@@ -35,6 +35,8 @@ export function usePullToRefresh<T extends HTMLElement>(onRefresh: () => Promise
     }
     const onStart = (e: TouchEvent) => {
       if (busy || el.scrollTop > 0 || e.touches.length > 1) return
+      // Something being dragged into place, such as a button on Home, isn't a pull.
+      if ((e.target as Element).closest('[data-drags]')) return
       startY = e.touches[0].clientY
     }
     const onMove = (e: TouchEvent) => {
