@@ -24,6 +24,9 @@ final class Meetings: NSObject, UNUserNotificationCenterDelegate {
     private var started: Set<String> = []
     /// Held while a meeting is planned, so macOS doesn't put the app to sleep behind other windows.
     private var awake: NSObjectProtocol?
+    private var checks: Timer?
+    /// How often the page is asked to look for meetings added, planned or moved elsewhere.
+    private static let every: TimeInterval = 10 * 60
     private var capture: CallCapture?
     private var asked = false
 
@@ -34,6 +37,10 @@ final class Meetings: NSObject, UNUserNotificationCenterDelegate {
         self.show = show
         self.bringUp = bringUp
         super.init()
+        // A page that can't be seen has its own timers stopped, so it's reminded from here.
+        checks = Timer.scheduledTimer(withTimeInterval: Self.every, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tell("harbour:check-meetings", "") }
+        }
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         let transcribe = UNNotificationAction(identifier: "transcribe", title: "Transcribe", options: [.foreground])

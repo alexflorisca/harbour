@@ -110,6 +110,11 @@ test('the Mac app has a planned meeting recorded when it starts, unless it was m
   await page.waitForTimeout(500)
   expect(made).toEqual([])
   start = event.start
+  // Told to look again, it passes on the new time.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent('harbour:check-meetings')))
+  const lastTold = () =>
+    page.evaluate(() => (window as unknown as { sent: { meetings?: { start: string }[] }[] }).sent.findLast((m) => m.meetings)?.meetings?.[0]?.start)
+  await expect.poll(lastTold).toBe(event.start)
   await begin()
   await expect(page.getByRole('button', { name: /^Stop/ })).toBeVisible()
   expect(made).toEqual([expect.objectContaining({ title: 'Kitchen plans', by_itself: true })])

@@ -264,8 +264,8 @@ function Body({
           <p className="min-w-0 flex-1">
             <span className="font-medium">Transcribed when it starts.</span>{' '}
             {startsAlone
-              ? 'Keep Harbour running and this Mac awake then. If they aren’t, it starts once they are.'
-              : 'The Harbour app on your Mac does it, if it’s running and the Mac is awake. A phone or a browser can’t start by itself, so there you’re asked.'}
+              ? 'Keep Harbour running and this Mac awake and unlocked then. Otherwise it starts once they are.'
+              : 'The Harbour app on your Mac does it, if it’s running and the Mac is awake and unlocked. A phone or a browser can’t start by itself, so there you’re asked.'}
           </p>
           <button onClick={() => plan.mutate(false)} disabled={plan.isPending} className="btn-fix">
             Cancel
@@ -273,7 +273,7 @@ function Body({
         </div>
       )}
       {planned && over && d && !d.note && (
-        <p className="mt-3 text-sm text-muted">This was to be transcribed, but there’s no recording. Harbour has to be running on a Mac that’s awake.</p>
+        <p className="mt-3 text-sm text-muted">This was to be transcribed, but there’s no recording. Harbour has to be running on a Mac that’s awake and unlocked.</p>
       )}
       {call && !over && !planned && caps.data?.transcription && unasked && (
         <p className="mt-2 text-xs text-muted">

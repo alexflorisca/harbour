@@ -17,8 +17,6 @@ export function useSystemNotifications(on: boolean, open: (start: StartMeeting) 
     queryFn: () => api.meetingsToday(7),
     enabled: on,
     refetchInterval: 15 * 60_000,
-    // The Mac app's window is often closed, and has to hear of a meeting that is moved all the same.
-    refetchIntervalInBackground: !!mac,
   })
   const meetings = upcoming.data?.meetings
   const find = (key: string) => meetings?.find((m) => meetingKey(m) === key)
@@ -47,6 +45,8 @@ export function useSystemNotifications(on: boolean, open: (start: StartMeeting) 
     const opened = found(false)
     // Its Transcribe button, rather than the notification itself.
     const transcribe = found(true)
+    // The Mac app says when to look again: its window is often closed, and web views stop a hidden page's timers.
+    const check = () => void qc.refetchQueries({ queryKey: ['meetings', 'upcoming'] })
     const begin = async () => {
       // As it is now, or as it was last known if the server can't say.
       const fresh = await api.meetingsToday(7).catch(() => null)
@@ -63,12 +63,14 @@ export function useSystemNotifications(on: boolean, open: (start: StartMeeting) 
     window.addEventListener('harbour:open-meeting', opened)
     window.addEventListener('harbour:transcribe-meeting', transcribe)
     window.addEventListener('harbour:dismiss-meeting', later)
+    window.addEventListener('harbour:check-meetings', check)
     window.addEventListener('harbour:begin-meeting', begin)
     window.addEventListener('harbour:unplan-meeting', unplan)
     return () => {
       window.removeEventListener('harbour:open-meeting', opened)
       window.removeEventListener('harbour:transcribe-meeting', transcribe)
       window.removeEventListener('harbour:dismiss-meeting', later)
+      window.removeEventListener('harbour:check-meetings', check)
       window.removeEventListener('harbour:begin-meeting', begin)
       window.removeEventListener('harbour:unplan-meeting', unplan)
     }
