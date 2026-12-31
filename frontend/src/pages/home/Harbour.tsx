@@ -256,18 +256,21 @@ export function moored(events: CalendarEvent[], v: View) {
     { end: 0, row: 0 },
   ]
   // The lighthouse stands on the right, and its shore is half its picture.
-  const room = Math.max(v.side * 0.9 - towerOf(v) * 0.55, CLEAR)
-  return events.map((event) => {
+  const edge = 26
+  const room = Math.max(v.side * 0.9 - towerOf(v) * 0.55 - edge, 0)
+  const boats = events.map((event) => {
     const part = along(parseISO(event.start))
     const right = part >= 0.5
-    const [from, to] = right ? [v.right + 32, v.right + 32 + room] : [32, v.side - 32]
+    const [from, to] = right ? [v.right + edge, v.right + edge + room] : [edge, v.side - edge]
     const last = rows[right ? 1 : 0]
     let x = Math.max(from + (part * 2 - (right ? 1 : 0)) * (to - from), last.end ? last.end + CLEAR : 0)
     if (x > to) {
       last.row++
-      x = from + (last.row % 2) * 16
+      x = from + Math.min((last.row % 2) * 16, to - from)
     }
     last.end = x
     return { event, x, y: v.horizon + last.row * 58 }
   })
+  // There may be no more water for the last ones.
+  return boats.filter((b) => b.y + 28 < v.h)
 }

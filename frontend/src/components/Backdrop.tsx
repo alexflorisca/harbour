@@ -1,9 +1,15 @@
 import clsx from 'clsx'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 
-/** The middle of the page, and the least room beside it that a picture needs, in rem. */
+/** The middle of the page in rem, as `middle-ground` in index.css has it: it gives up a little of its own edge to leave
+ * the sides `SIDES` pixels between them. */
 const MIDDLE = 46
-const LEAST_SIDE = 13
+const LEAST_MIDDLE = 43
+const SIDES = 288
+/** The least room at each side that a picture needs, and its least height, in pixels. An ordinary laptop window has them
+ * with the sidebar out, at every text size: only the middle grows with the text. */
+const LEAST_SIDE = 80
+const LEAST_HEIGHT = 480
 
 /** The page as the picture sees it, in pixels: `side` is the room either side of the middle, `right` where the right side
  * starts, and `horizon` how far down the water begins. */
@@ -19,8 +25,9 @@ export interface View {
 function measure(main: HTMLElement) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
   const { offsetWidth: w, offsetHeight: h } = main
-  const side = (w - MIDDLE * rem) / 2
-  return side >= LEAST_SIDE * rem && h >= 30 * rem ? { w, h, side, right: w - side } : null
+  const middle = Math.min(MIDDLE * rem, Math.max(LEAST_MIDDLE * rem, w - SIDES))
+  const side = (w - middle) / 2
+  return side >= LEAST_SIDE && h >= LEAST_HEIGHT ? { w, h, side, right: w - side } : null
 }
 
 /** Calls `onSize` at once and each time the page changes size. */
@@ -86,7 +93,7 @@ export function Backdrop({
   const v = useView(main, horizon)
   if (!v) return null
   const at = sun?.(v)
-  const size = at?.size ?? 68
+  const size = Math.min(at?.size ?? 68, v.side * 0.55)
   return (
     <div
       className={clsx('harbour backdrop pointer-events-none absolute inset-0 animate-fade overflow-hidden', night && 'backdrop-night')}
@@ -148,7 +155,8 @@ export const QUAY = 42
 /** A quay out from one edge of the page, for a subject to stand on. */
 export function Quay({ v, on }: { v: View; on: 'left' | 'right' }) {
   const y = v.horizon + QUAY
-  const [from, to] = on === 'left' ? [0, v.side - 40] : [v.right + 40, v.w]
+  const short = Math.min(40, v.side * 0.12)
+  const [from, to] = on === 'left' ? [0, v.side - short] : [v.right + short, v.w]
   const posts = []
   for (let along = 45; along < to - from; along += 225) posts.push(on === 'left' ? to - along - 14 : from + along)
   return (
@@ -165,7 +173,7 @@ export function Quay({ v, on }: { v: View; on: 'left' | 'right' }) {
 export function Middle({ home }: { home?: boolean }) {
   return (
     <div className={clsx('relative shrink-0', home ? 'h-6' : 'h-1')} aria-hidden>
-      <div className="middle-ground absolute top-full left-1/2 h-dvh w-[46rem] -translate-x-1/2 rounded-t-3xl" />
+      <div className="middle-ground absolute top-full left-1/2 h-dvh -translate-x-1/2 rounded-t-3xl" />
     </div>
   )
 }

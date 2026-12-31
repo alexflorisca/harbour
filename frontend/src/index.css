@@ -322,6 +322,7 @@
   opacity: 1;
 }
 .middle-ground {
+  width: clamp(43rem, 100% - 288px, 46rem);
   background: var(--middle);
   box-shadow: var(--middle-shadow);
 }

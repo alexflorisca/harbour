@@ -124,9 +124,9 @@ export function GullsBehind({ main, of, tasks }: { main: HTMLElement | null; of:
   return (
     <Backdrop main={main} hills={3} sun={(v) => ({ x: v.right + v.side * 0.62 })}>
       {(v) => {
-        const apart = Math.min(100, (v.side * 0.87 - 70) / gulls.length)
+        const apart = Math.min(100, (v.side * 0.8) / gulls.length)
         // They may stand close, but not on each other.
-        const size = Math.min(2, Math.max(0.8, apart / 26))
+        const size = Math.min(2, Math.max(0.5, apart / 26))
         return (
           <Drawing>
             <Quay v={v} on="left" />
@@ -135,7 +135,7 @@ export function GullsBehind({ main, of, tasks }: { main: HTMLElement | null; of:
                 const [x, y, far] = SKY[i]
                 const to = g.done
                   ? [v.side * (0.1 + x * 0.008), v.horizon - 60 - (46 - y) * 7, far * 2]
-                  : [v.side * 0.13 + i * apart, v.horizon + QUAY - 4 * size, size]
+                  : [v.side * 0.07 + (i + 0.5) * apart, v.horizon + QUAY - 4 * size, size]
                 return (
                   <g
                     key={g.key}
