@@ -3,6 +3,7 @@ import type { CalendarEvent, Reminder, Task } from '../../api'
 import { dueOf, priorityOf, type TodayEntry } from '../../components/MostImportant'
 import type { HomeLine } from '../../module'
 import { eventPage } from '../../lib/events'
+import { SHOP_DONE } from '../../lib/shop'
 import { plural } from '../../lib/format'
 import { daysUntil } from '../../lib/tasks'
 
@@ -64,6 +65,8 @@ interface Day {
   due: number
   /** How many tasks were ticked today, once the day is far enough along to look back on. */
   done: number
+  /** Whether the food shop was done today, which isn't among them. */
+  shop?: boolean
   lines: HomeLine[]
   /** A call there is time for before the next event. */
   call?: Task | null
@@ -74,7 +77,7 @@ const inSentence = (text: string) => (text.charAt(0).toLowerCase() + text.slice(
 
 /** What is left of today, in a few short sentences: what's on, what's next, and what modules have to say. All-day
  * events are left out: a holiday needs no reminder while it's happening. */
-export function daySentences({ now, events, calendar, due, done, lines, call }: Day): Piece[][] {
+export function daySentences({ now, events, calendar, due, done, shop, lines, call }: Day): Piece[][] {
   const out: Piece[][] = []
   const timed = stillToCome(events, now)
   const under = timed.filter((e) => parseISO(e.start) <= now)
@@ -98,5 +101,6 @@ export function daySentences({ now, events, calendar, due, done, lines, call }: 
   else if (calendar && !timed.length && !events.some((e) => e.all_day))
     out.unshift([`Nothing ${events.length ? 'else ' : ''}in the calendar today.`])
   if (done) out.push([`${plural(done, 'thing')} done today.`])
+  if (shop) out.push([SHOP_DONE])
   return out
 }

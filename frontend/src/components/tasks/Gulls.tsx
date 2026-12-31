@@ -34,14 +34,28 @@ const SKY = [
  *
  * With nothing for today the rail is there without gulls, so that every list looks the same and nothing moves between them.
  *
+ * `toBuy` is the shopping list: what's ticked off that is one gull, for the shop.
+ *
  * `of` is the list they are on. Another list's gulls are there at once, in the same picture.
  */
-export function Gulls({ of, open, done, settled }: { of: string | null; open: Task[]; done: Task[]; settled: boolean }) {
-  const [shown, setShown] = useState(() => ({ of, tasks: todaysTasks(open, done) }))
-  if (shown.of !== of) setShown({ of, tasks: todaysTasks(open, done) })
+export function Gulls({
+  of,
+  open,
+  done,
+  toBuy,
+  settled,
+}: {
+  of: string | null
+  open: Task[]
+  done: Task[]
+  toBuy: string
+  settled: boolean
+}) {
+  const [shown, setShown] = useState(() => ({ of, tasks: todaysTasks(open, done, toBuy) }))
+  if (shown.of !== of) setShown({ of, tasks: todaysTasks(open, done, toBuy) })
   useEffect(() => {
-    if (settled) setShown({ of, tasks: todaysTasks(open, done) })
-  }, [of, open, done, settled])
+    if (settled) setShown({ of, tasks: todaysTasks(open, done, toBuy) })
+  }, [of, open, done, toBuy, settled])
   const { tasks } = shown
   const gulls = onRail(tasks)
   // A few sit together at one end; more of them close up, and get smaller once the rail is full.

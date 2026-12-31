@@ -98,6 +98,7 @@ describe('the day in a few sentences', () => {
   it('calls a day clear only with nothing in it at all', () => {
     expect(say('10:00')).toEqual(['A clear day.'])
     expect(say('18:00', { events: [lunch], done: 2 })).toEqual(['A clear evening.', '2 things done today.'])
+    expect(say('18:00', { events: [lunch], shop: true })).toEqual(['A clear evening.', 'Food shop done.'])
     expect(say('10:00', { due: 2 })).toEqual(['Nothing in the calendar today.'])
   })
 
