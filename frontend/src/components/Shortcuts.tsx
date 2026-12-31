@@ -25,7 +25,6 @@ const SEARCH: Shortcut[] = [
 ]
 const NOTES: Shortcut[] = [
   ['⌘click', 'Select several'],
-  ['⌘⌫', 'Move to trash'],
   ['⌘B ⌘I', 'Bold and italic'],
   ['⌘G ⇧⌘G', 'Next and previous match'],
 ]

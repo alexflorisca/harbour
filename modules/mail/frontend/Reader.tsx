@@ -43,7 +43,7 @@ import SheetHeader from '@/components/SheetHeader'
 import Sheet from '@/components/Sheet'
 import { isOnTop } from '@/lib/leaving'
 import { leaveRow } from '@/lib/rows'
-import { letterFor } from '@/lib/shortcuts'
+import { letterFor, trashPressed } from '@/lib/shortcuts'
 import { useKeydown } from '@/lib/useKeydown'
 import { usePinchZoom } from '@/lib/usePinchZoom'
 import { showError } from '@/lib/showError'
@@ -235,7 +235,7 @@ export default function Reader({
   useKeydown((e) => {
     // Not while an answer is being written, or with a menu or another sheet over the email.
     if (answering || text.trim() || !sheet || !isOnTop(sheet) || document.querySelector('[role="menu"]')) return
-    const trash = (e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && !e.repeat && ['Backspace', 'Delete'].includes(e.key)
+    const trash = trashPressed(e)
     const letter = e.repeat ? null : (letterFor(e, 'mail', 'rfelsu') ?? letterFor(e, 'lists', 'jk'))
     const run = trash ? canAct && !!c && !c.trashed && (() => away('trash')) : !!letter && byKey[letter]
     if (!run) return

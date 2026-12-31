@@ -47,17 +47,11 @@ export function useTask(task: Task, subtasks?: Task[]) {
     for (const s of subtasks ?? []) await api.addTask({ ...again(s), parent_id: id })
     if (task.done) await api.updateTask(id, { done: true })
   }
+  // Not with the options of `mutate`, which are dropped once the row or the sheet has gone, and Undo with them.
   const drop = (said: string) =>
-    remove.mutate(undefined, {
-      onError: showError,
-      onSuccess: () =>
-        toast(said, {
-          action: {
-            label: 'Undo',
-            onClick: () => restore().then(refresh, showError),
-          },
-        }),
-    })
+    remove
+      .mutateAsync()
+      .then(() => void toast(said, { action: { label: 'Undo', onClick: () => restore().then(refresh, showError) } }), showError)
   const addSub = useMutation({
     mutationFn: (text: string) => api.addTask({ text, parent_id: task.id, quick: true }),
     onSuccess: refresh,

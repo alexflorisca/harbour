@@ -34,7 +34,6 @@ const mail = defineModule({
       ['F', 'Forward'],
       ['S', 'Star'],
       ['U', 'Mark as unread'],
-      ['⌘⌫', 'Move to trash'],
       ['⌘↵', 'Send'],
     ],
   },

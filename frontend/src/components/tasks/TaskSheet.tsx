@@ -37,6 +37,10 @@ export function TaskSheet({ task, subtasks, onClose }: { task: Task; subtasks: T
     // Back to the list, which says it's done and offers Undo.
     if (!ticked) onClose()
   }
+  const trash = () => {
+    drop('Task deleted')
+    onClose()
+  }
   const edit = () => {
     // So a name is deleted whole.
     for (const part of mentionParts(task.text, task.mentions)) if (typeof part !== 'string') rememberPicked(part.name)
@@ -48,7 +52,7 @@ export function TaskSheet({ task, subtasks, onClose }: { task: Task; subtasks: T
   const from = source ? [{ title: task.link_title || 'Email', from: '', at: task.created_at, link: task.link! }] : []
 
   return (
-    <Sheet label={task.text} onClose={close} size="lg" swipeToClose={!editing}>
+    <Sheet label={task.text} onClose={close} size="lg" swipeToClose={!editing} onTrash={trash}>
       <SheetHeader
         before={
           <button
@@ -103,16 +107,7 @@ export function TaskSheet({ task, subtasks, onClose }: { task: Task; subtasks: T
             </h2>
           )
         }
-        actions={
-          <ToolButton
-            icon={<Trash2 size={15} />}
-            label="Delete task"
-            onClick={() => {
-              drop('Task deleted')
-              onClose()
-            }}
-          />
-        }
+        actions={<ToolButton icon={<Trash2 size={15} />} label="Delete task" onClick={trash} />}
         onClose={onClose}
       />
       <div className="-mx-5 mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">
