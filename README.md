@@ -33,7 +33,7 @@ Notes, scanned post, recordings, tasks, calendar, email, money and more, all sea
 | **Email** | Gmail, there the moment it arrives, sorted into people, newsletters, promotions and paper trail, with a short summary |
 | **Money** | Left to spend until payday, worked out from your bank or a statement |
 | **Everyday life** | Recipes and meal plans, habits, plants, receipts and a private journal |
-| **Everywhere** | Web app that works offline, apps for Android, iPhone, Mac, Windows and Linux, a Chrome clipper, and [MCP](docs/features.md#ai-agents-mcp) for AI agents |
+| **Everywhere** | Web app that works offline, apps for Android, iPhone, Mac, Windows and Linux, a Chrome clipper, a [Raycast extension](extension/raycast/README.md), and [MCP](docs/features.md#ai-agents-mcp) for AI agents |
 
 Most of these are modules you can turn off. The [full list](docs/features.md) has the detail.
 

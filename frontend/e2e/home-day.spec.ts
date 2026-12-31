@@ -86,6 +86,8 @@ test('a morning has its appointments, habits and a birthday, all within reach of
   await expect(habits.getByRole('button')).toHaveText(['Stretch'])
   await shot(page, 'morning')
 
+  await expect(page.getByText('Priya Example’s birthday is on')).toBeVisible()
+
   // Every row, in the order they are read.
   const names = [/Team catch-up/, /Dentist/, /Coffee/, /Post the parcel/, /Stretch/, /Priya/]
   for (const name of names) {
@@ -93,13 +95,13 @@ test('a morning has its appointments, habits and a birthday, all within reach of
     await expect(page.locator(':focus')).toHaveAccessibleName(name)
   }
 
-  await page.getByRole('button', { name: 'Plan a present' }).click()
-  await expect(page.getByText(/^Added “Get a present for Priya Example” for tomorrow/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Plan a present' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Buy a gift' }).click()
+  await expect(page.getByText(/^Added “Buy a gift for Priya Example” for tomorrow/)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Buy a gift' })).toHaveCount(0)
   const present = async () => (await (await request.get('/api/tasks')).json()).filter((t: { text: string }) => /Priya/.test(t.text))
-  expect(await present()).toMatchObject([{ due: iso(plus(1)), text: 'Get a present for @Priya Example' }])
+  expect(await present()).toMatchObject([{ due: iso(plus(1)), text: 'Buy a gift for @Priya Example' }])
   await page.getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByRole('button', { name: 'Plan a present' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Buy a gift' })).toBeVisible()
   expect(await present()).toEqual([])
 
   await habits.getByRole('button', { name: 'Mark “Stretch” done' }).click()
@@ -124,6 +126,17 @@ test('an evening looks back, lets tasks wait and says how tomorrow starts', asyn
   await page.getByRole('button', { name: 'Move them to tomorrow' }).click()
   await expect(page.getByText('can wait.')).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()
-  await page.getByRole('button', { name: '2 tasks' }).click()
-  await expect(page.getByRole('region', { name: 'Most important today' }).getByRole('heading')).toHaveText('2 tasks for today')
+
+  // Opened to look at them, they can still all be moved.
+  const waiting = page.getByRole('region', { name: 'Can wait' })
+  await waiting.getByRole('button', { name: '2 tasks' }).click()
+  await expect(waiting.getByRole('button', { name: /^Mark/ })).toHaveCount(2)
+  await shot(page, 'evening-open')
+  await waiting.getByRole('button', { name: '2 tasks' }).click()
+  await expect(waiting.getByRole('button', { name: /^Mark/ })).toHaveCount(0)
+  await waiting.getByRole('button', { name: '2 tasks' }).click()
+  await waiting.getByRole('button', { name: 'Move them to tomorrow' }).click()
+  await expect(waiting).toHaveCount(0)
+  const due = (await (await request.get('/api/tasks')).json()).map((t: { due: string }) => t.due)
+  expect(due).toEqual([iso(plus(1)), iso(plus(1))])
 })

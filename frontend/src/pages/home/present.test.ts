@@ -12,7 +12,7 @@ const priya = (days: number): Birthday => ({
 })
 
 it('plans a present two days ahead, and never for a day gone by', () => {
-  expect(presentFor(priya(4), now)).toEqual({ text: 'Get a present for @Priya Example', due: '2027-01-01' })
+  expect(presentFor(priya(4), now)).toEqual({ text: 'Buy a gift for @Priya Example', due: '2027-01-01' })
   expect(presentFor(priya(1), now).due).toBe('2026-12-30')
 })
 

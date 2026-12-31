@@ -17,6 +17,7 @@ import { Gmail } from './settings/google/Gmail'
 import { Google } from './settings/google/Google'
 import { Mailboxes } from './settings/mailboxes/Mailboxes'
 import { Invites } from './settings/Invites'
+import { Raycast } from './settings/Raycast'
 import { UnitsCard } from './settings/Units'
 import { SidebarCard } from './settings/Sidebar'
 import { CalendarFeed } from './settings/CalendarFeed'
@@ -106,6 +107,7 @@ export default function SettingsPage() {
                 {caps.data?.gmail_connected && <Gmail />}
                 <CalendarFeed />
                 <ClaudeApp />
+                <Raycast />
                 <AgentAccess
                   mcpUrl={caps.data?.mcp_url ?? ''}
                   backendDir={caps.data?.backend_dir ?? ''}
