@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { api, ApiError } from './api'
@@ -28,7 +28,11 @@ export default function App() {
 
   useEffect(pageOpened, [location.pathname, location.search])
 
-  const signedOut = caps.error instanceof ApiError && caps.error.status === 401
+  // Asking again, as on coming back to the app, clears the last answer until the next one is here. Until then someone
+  // signed out still is: the sign-in screen mustn't go from under them.
+  const [wasSignedOut, setWasSignedOut] = useState(false)
+  const signedOut = caps.error ? caps.error instanceof ApiError && caps.error.status === 401 : !caps.data && wasSignedOut
+  if (signedOut !== wasSignedOut) setWasSignedOut(signedOut)
   // What was kept on the device goes when the sign-in does.
   useEffect(() => {
     if (signedOut) void forgetSaved(qc)
