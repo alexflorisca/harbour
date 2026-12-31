@@ -235,9 +235,11 @@ def test_no_api_route_answers_without_signing_in(server):
     assert client.post("/mcp/", json={}).status_code == 401
 
 
-def test_a_friend_is_welcomed_once_and_the_owner_never(server):
+def test_each_person_is_welcomed_once(server):
     owner, friend = server(), server()
     sign_in(owner, "g-owner", OWNER)
+    assert owner.get("/api/settings").json()["welcomed"] is False
+    owner.post("/api/settings/welcomed")
     assert owner.get("/api/settings").json()["welcomed"] is True
     owner.post("/api/accounts/invites", json={"email": "friend@example.com"})
     sign_in(friend, "g-friend", "friend@example.com")

@@ -102,8 +102,8 @@ def get_capabilities():
         "auth_required": bool(common.settings.app_token) or accounts.enabled(),
         # Who is signed in, when accounts are on.
         "account": accounts.profile(user) if (user := tenant.current()) else None,
-        # Someone invited to this Harbour sees a short welcome on their first visit. The owner set it up, so needs none.
-        "welcomed": not accounts.enabled() or tenant.is_owner() or bool(kv_get("welcomed")),
+        # The first time a library is opened, a short welcome shows. Ones already in use are marked by db.init_db.
+        "welcomed": bool(kv_get("welcomed")),
         "mcp_url": common.settings.public_url.rstrip("/") + "/mcp/",
         # Shown in the setup steps for AI agents, which only the owner can follow.
         "backend_dir": str(Path(__file__).resolve().parents[2]) if tenant.is_owner() else "",
@@ -112,7 +112,7 @@ def get_capabilities():
 
 @routes.post("/api/settings/welcomed", status_code=204)
 def set_welcomed():
-    """The welcome has been seen, on any device, and doesn't show again."""
+    """The welcome has been seen or skipped, on any device, and doesn't show again."""
     kv_set("welcomed", "1")
 
 

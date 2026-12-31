@@ -9,6 +9,7 @@ const dataDir = mkdtempSync(join(tmpdir(), 'recall-e2e-'))
 
 export default defineConfig({
   testDir: 'e2e',
+  globalSetup: './e2e/skipWelcome.ts',
   fullyParallel: false,
   workers: 1,
   timeout: 30_000,

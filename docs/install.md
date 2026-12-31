@@ -97,7 +97,7 @@ Friends can have their own Harbour on your server, each with a separate library 
 3. Make the server reachable for them over HTTPS, with a domain, Tailscale sharing or Tailscale Funnel. Set `HARBOUR_PUBLIC_URL` to that address, and add `<that address>/api/integrations/gdrive/callback` as a redirect URI on your Google client.
 4. Invite them under **Settings → Invites**. The invite message is copied for you: they open the link, tap **Sign in with Google**, and that's it.
 
-On their first visit they get a short welcome, and Home shows what Harbour is reading for them, with how long it should take.
+On their first visit they get the same short welcome as you did, and Home shows what Harbour is reading for them, with how long it should take.
 
 You run the server, so you could open their library's files. Tell them that.
 
