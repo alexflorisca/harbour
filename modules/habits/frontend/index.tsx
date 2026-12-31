@@ -4,6 +4,7 @@ import { api } from './api'
 import { firstDay } from './progress'
 import HabitsPage from './Habits'
 import { search } from './search'
+import { today } from './today'
 
 const habits = defineModule({
   name: 'habits',
@@ -16,6 +17,7 @@ const habits = defineModule({
     },
   },
   search,
+  today,
   pages: [{ path: '/habits', element: <HabitsPage /> }],
   links: [{ icon: Sprout, label: 'Habits', key: 'i', to: '/habits', position: 35, home: 70, group: 'Life', rail: true, palette: true }],
 })

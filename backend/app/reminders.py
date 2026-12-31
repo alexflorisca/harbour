@@ -144,10 +144,9 @@ def upcoming(include_done: bool = False, days_back: int = 7, limit: int = 200, p
     return rows if past_events else [r for r in rows if not happened(r, at)]
 
 
-def today_bookings() -> list[dict]:
-    """Today's bookings that haven't happened yet."""
-    today = date.today().isoformat()
-    return [r for r in upcoming(days_back=0) if r["event"] and r["due"] == today]
+def bookings_on(day: date) -> list[dict]:
+    """The bookings on a day, today or later, that haven't happened yet."""
+    return [r for r in upcoming(days_back=0) if r["event"] and r["due"] == day.isoformat()]
 
 
 def add(item_id: str, due: str, text: str, reminder_id: str | None = None) -> dict:

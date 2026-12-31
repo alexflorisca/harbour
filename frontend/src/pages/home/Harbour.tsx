@@ -76,11 +76,6 @@ export function Harbour({ now, events, glides }: { now: Date; events: CalendarEv
           <svg viewBox="0 0 28 28" className="size-7" aria-hidden>
             <Boat />
           </svg>
-          {i === 0 && (
-            <span className="absolute top-full mt-0.5 text-2xs font-semibold text-ink tabular-nums" aria-hidden>
-              {format(parseISO(event.start), 'HH:mm')}
-            </span>
-          )}
         </Link>
       ))}
     </div>
@@ -215,7 +210,7 @@ export function HarbourBehind({ main, now }: { main: HTMLElement | null; now: Da
   )
 }
 
-/** How far apart boats are, so that each can be tapped and its time read. */
+/** How far apart boats are, so that each can be tapped. */
 const CLEAR = 48
 
 export function BoatsAtSides({ main, now, events }: { main: HTMLElement | null; now: Date; events: CalendarEvent[] }) {
@@ -238,9 +233,6 @@ export function BoatsAtSides({ main, now, events }: { main: HTMLElement | null; 
               <svg viewBox="0 0 28 28" className="size-11" aria-hidden>
                 <Boat />
               </svg>
-              <span className="text-xs font-semibold text-ink tabular-nums" aria-hidden>
-                {time}
-              </span>
             </Link>
           )
         })

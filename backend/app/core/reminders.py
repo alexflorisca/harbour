@@ -2,6 +2,7 @@
 
 import secrets
 import sqlite3
+from datetime import date, timedelta
 
 from fastapi import HTTPException, Query
 from fastapi.responses import Response
@@ -64,14 +65,23 @@ def reminder_to_calendar(reminder_id: str, account: str | None = Query(default=N
 
 @routes.get("/api/calendar/today")
 def calendar_today():
-    """Today's Google Calendar events, with today's bookings from emails that the calendar doesn't have yet. Only the
-    bookings when Calendar isn't connected or can't be reached, so Today still loads."""
+    return _calendar_on(date.today())
+
+
+@routes.get("/api/calendar/tomorrow")
+def calendar_tomorrow():
+    return _calendar_on(date.today() + timedelta(days=1))
+
+
+def _calendar_on(day: date) -> dict:
+    """A day's Google Calendar events, with that day's bookings from emails that the calendar doesn't have yet. Only the
+    bookings when Calendar isn't connected or can't be reached, so Home still loads."""
     version = gcal.version()
-    bookings = reminders.today_bookings()
+    bookings = reminders.bookings_on(day)
     if not gcal.connected():
         return {"version": version, "connected": False, "events": reminders.with_bookings([], bookings, read=False)}
     try:
-        return {"version": version, "connected": True, "events": reminders.with_bookings(gcal.events(), bookings)}
+        return {"version": version, "connected": True, "events": reminders.with_bookings(gcal.events(day), bookings)}
     except gdrive.DriveError as e:
         return {"version": version, "connected": True, "events": reminders.with_bookings([], bookings, read=False),
                 "error": str(e).replace("Drive API", "Google Calendar")}

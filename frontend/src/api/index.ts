@@ -209,6 +209,7 @@ export const api = {
   /** `account` is which Google account's calendar, when there are several. */
   reminderToCalendar: (id: string, account?: string) =>
     request<Reminder>(`/api/reminders/${id}/calendar${query({ account })}`, { method: 'POST' }),
+  calendarTomorrow: () => request<{ connected: boolean; events: CalendarEvent[]; error?: string }>('/api/calendar/tomorrow'),
   calendarToday: () => request<{ version?: string; connected: boolean; events: CalendarEvent[]; error?: string }>('/api/calendar/today'),
   claudeApp: () => request<ClaudeApp>('/api/claude'),
   answerClaude: (asked: ClaudeAsked) => request<{ go: string }>('/api/claude/answer', json('POST', asked)),
@@ -381,6 +382,8 @@ export const api = {
   /** Notes and Drive files whose names start with these words, to pick after an @. */
   mentionable: (q: string, emails = false) => request<Mentionable[]>(`/api/mentions${query({ q, emails: emails || undefined })}`),
   contacts: (q = '') => request<Contact[]>(`/api/contacts${query({ q })}`),
+  /** Those whose birthday is known. */
+  birthdays: () => request<Contact[]>('/api/contacts/birthdays'),
   /** One person: a contact by id, or `mail:` and an address. */
   contact: (id: string) => request<Contact>(`/api/contacts/person${query({ id })}`),
   /** Say that two things don't belong together, each as a kind and an id (`task:…`), or take that back. */
