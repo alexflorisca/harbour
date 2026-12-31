@@ -6,6 +6,7 @@ from fastapi.responses import Response
 from .. import gmail_index, mailboxes, related
 from ..db import connect, kv_set
 from ..importers import gdrive
+from ..mailboxes import gmail_push
 from ..modules import Module, Routes
 from ..scheduler import queue_once
 from ..web import file_headers
@@ -32,6 +33,7 @@ def gmail_disconnect(account: str = "main"):
     removed in the Google account, since Drive shares the connection."""
     with gdrive.using(_account(account)):
         kv_set(gdrive.key("gmail_off"), "1")
+        gmail_push.stop_asking()
         gmail_index.forget()
 
 

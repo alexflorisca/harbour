@@ -7,6 +7,7 @@ import re
 import time
 from collections.abc import Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
 from email.message import EmailMessage
 from typing import Literal
 from urllib.parse import quote
@@ -16,6 +17,7 @@ from .. import tenant
 from ..db import kv_get, kv_set
 from ..importers import gdrive
 from ..receipt_text import RECEIPT_PHRASES, SUBJECT_WORDS
+from . import gmail_push
 from .base import AWAY, PROMOTIONS, Changes, Gone, Listing, Mailbox, Page, Place, Ref, State, TooOld, is_gone
 from .pace import Pace, someone_waits
 
@@ -118,6 +120,16 @@ def send_large(message: bytes, thread_id: str | None = None) -> dict:
 # ---------- small helpers ----------
 
 
+def watch(topic: str) -> datetime:
+    """Have Gmail put a notice in this topic whenever something happens in the inbox. Returns when it will stop."""
+    said = _post("/watch", {"topicName": topic, "labelIds": ["INBOX"], "labelFilterBehavior": "INCLUDE"})
+    return datetime.fromtimestamp(int(said["expiration"]) / 1000, UTC)
+
+
+def unwatch() -> None:
+    _post("/stop", {})
+
+
 def _pages(path: str, key: str, **params) -> Iterator[list[dict]]:
     token = None
     while True:
@@ -179,9 +191,12 @@ class Gmail(Mailbox):
         return gdrive.GMAIL_MODIFY_SCOPE in gdrive.granted_scopes()
 
     def state(self) -> State:
-        # One quota unit. Gmail's own push needs a public address, which Harbour doesn't have.
+        # One quota unit. How Gmail can tell instead is in gmail_push.
         profile = _get("/profile")
         return State(profile.get("emailAddress") or "", str(profile.get("historyId") or ""), profile.get("messagesTotal"))
+
+    def tells(self) -> bool:
+        return gmail_push.working()
 
     def arrived(self, since: str) -> list[Ref]:
         # Unlike a search, which can take some seconds to know of new mail, this has it at once.

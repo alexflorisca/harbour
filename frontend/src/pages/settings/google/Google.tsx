@@ -9,6 +9,7 @@ import { Card, CodeCopy, Field } from '../parts'
 import { useGoogleConnect } from '../../../lib/useGoogleConnect'
 import { GoogleAccountRow } from './AccountRow'
 import { DriveSettings } from './DriveSettings'
+import { InstantEmail } from './InstantEmail'
 import { GOOGLE_SERVICES, listed } from './services'
 
 const input = 'field'
@@ -180,6 +181,7 @@ export function Google({ caps }: { caps: Capabilities | undefined }) {
             {caps?.contacts_connected ? '' : 'Contacts aren’t allowed yet: sign in to it again and leave the Contacts box ticked.'}
           </p>
           {connected && (anyDrive || backupProblem) && <DriveSettings onReconnect={() => connect.mutate()} />}
+          {list.some((a) => a.services.gmail.on && a.services.gmail.granted) && <InstantEmail />}
         </>
       )}
     </Card>

@@ -213,6 +213,7 @@ module = Module(
           "mail_offers": offers.read_new},
     tick=tick,
     watch=inbox.watch,
+    new_mail=inbox.new_mail,
     forget_unsent=forget_unsent,
     alerts=alerts,
     exports=exported.part,
