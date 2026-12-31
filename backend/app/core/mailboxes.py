@@ -40,7 +40,7 @@ def list_mailboxes():
     ours = microsoft.client()
     return {"accounts": [_info(a) for a in mailboxes.others()],
             "outlook": {"configured": ours is not None, "can_set_up": tenant.is_owner() and not microsoft.client_from_environment(),
-                        "redirect_uri": microsoft.redirect_uri()}}
+                        "own": microsoft.client_from_environment() or microsoft.own_client(), "redirect_uri": microsoft.redirect_uri()}}
 
 
 class MicrosoftClient(BaseModel):
@@ -48,17 +48,28 @@ class MicrosoftClient(BaseModel):
     client_secret: str = Field(default="", max_length=300)
 
 
-@routes.put("/api/mailboxes/outlook/client", status_code=204)
-def set_microsoft_client(body: MicrosoftClient):
-    """Save the app registered with Microsoft, so setting Outlook up needs no file edits or restart."""
+def _may_set_up() -> None:
     if not tenant.is_owner():
         raise HTTPException(403, "only the person who runs this Harbour can set Outlook up")
     if microsoft.client_from_environment():
         raise HTTPException(409, "Outlook’s app ID is set in backend/.env; change it there")
+
+
+@routes.put("/api/mailboxes/outlook/client", status_code=204)
+def set_microsoft_client(body: MicrosoftClient):
+    """Use an app the person registered with Microsoft instead of Harbour's, with no file edits or restart."""
+    _may_set_up()
     client_id = body.client_id.strip()
     if not microsoft.CLIENT_ID.fullmatch(client_id):
         raise HTTPException(400, "That isn’t an application ID: it looks like 00000000-0000-0000-0000-000000000000")
     microsoft.save_client(client_id, body.client_secret.strip())
+
+
+@routes.delete("/api/mailboxes/outlook/client", status_code=204)
+def drop_microsoft_client():
+    """Go back to the app that comes with Harbour."""
+    _may_set_up()
+    microsoft.forget_client()
 
 
 def _begin(account: str) -> dict:

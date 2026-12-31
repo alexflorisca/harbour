@@ -42,9 +42,11 @@ export function Mailboxes() {
           ))}
         </ul>
       )}
-      {settingUp && can && !can.configured && can.can_set_up && (
+      {settingUp && can?.can_set_up && (
         <OutlookSetup
           redirectUri={can.redirect_uri}
+          own={can.own}
+          onCancel={() => setSettingUp(false)}
           onSaved={() => {
             setSettingUp(false)
             refresh()
@@ -65,6 +67,11 @@ export function Mailboxes() {
             Work and school accounts may need an administrator to allow Harbour first. Nothing is ever deleted for good, and nothing is sent
             unless you send it.
           </p>
+          {can.configured && can.can_set_up && (
+            <button onClick={() => setSettingUp(true)} className="text-xs text-muted hover:text-ink hover:underline">
+              {can.own ? 'Change your Microsoft registration' : 'Use your own Microsoft registration'}
+            </button>
+          )}
         </>
       )}
       {list.isError && <p className="text-sm text-muted">Couldn’t load your email accounts. {(list.error as Error).message}</p>}

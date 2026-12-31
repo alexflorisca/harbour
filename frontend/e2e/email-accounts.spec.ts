@@ -5,12 +5,12 @@ import { expect, test } from '@playwright/test'
 test('an Outlook account is added with a code, turned off and disconnected', async ({ page }) => {
   const account = { id: 'ms-1', kind: 'outlook', email: 'robin@outlook.example', name: 'Robin', label: '', on: true, error: null, can_act: true }
   let accounts: (typeof account)[] = []
-  let configured = false
+  let own = false
   let typed = false
-  const outlook = () => ({ configured, can_set_up: true, redirect_uri: 'http://localhost/back' })
+  const outlook = () => ({ configured: true, own, can_set_up: true, redirect_uri: 'http://localhost/back' })
   await page.route('**/api/mailboxes', (r) => r.fulfill({ json: { accounts, outlook: outlook() } }))
   await page.route('**/api/mailboxes/outlook/client', (r) => {
-    configured = true
+    own = r.request().method() === 'PUT'
     return r.fulfill({ status: 204 })
   })
   await page.route('**/api/mailboxes/outlook/connect', (r) =>
@@ -31,9 +31,12 @@ test('an Outlook account is added with a code, turned off and disconnected', asy
   await page.goto('/settings?tab=connections')
 
   const add = page.getByRole('button', { name: 'Add an Outlook account' })
-  await add.click()
+  await page.getByRole('button', { name: 'Use your own Microsoft registration' }).click()
   await page.getByLabel('Application (client) ID').fill('00001111-aaaa-2222-bbbb-3333cccc4444')
   await page.locator('form', { has: page.getByLabel('Application (client) ID') }).getByRole('button', { name: 'Save' }).click()
+  await page.getByRole('button', { name: 'Change your Microsoft registration' }).click()
+  await page.getByRole('button', { name: 'Use Harbour’s', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Use your own Microsoft registration' })).toBeVisible()
   await add.click()
   await expect(page.getByText('ABCD-1234')).toBeVisible()
   await expect(page.getByRole('link', { name: 'Open Microsoft' })).toHaveAttribute('href', 'https://microsoft.com/devicelogin')

@@ -406,9 +406,11 @@ export const api = {
   googleRemoveAccount: (account: string) => request<void>(`/api/google/accounts/${encodeURIComponent(account)}`, { method: 'DELETE' }),
   /** Email accounts besides Google's, and whether Outlook can be added. */
   mailboxes: () =>
-    request<{ accounts: MailAccount[]; outlook: { configured: boolean; can_set_up: boolean; redirect_uri: string } }>('/api/mailboxes'),
+    request<{ accounts: MailAccount[]; outlook: { configured: boolean; can_set_up: boolean; own: boolean; redirect_uri: string } }>('/api/mailboxes'),
   outlookSetClient: (client_id: string, client_secret: string) =>
     request<void>('/api/mailboxes/outlook/client', json('PUT', { client_id, client_secret })),
+  /** Go back to the Microsoft registration that comes with Harbour. */
+  outlookDropClient: () => request<void>('/api/mailboxes/outlook/client', { method: 'DELETE' }),
   outlookConnect: () => request<OutlookSignIn>('/api/mailboxes/outlook/connect', json('POST', {})),
   /** Whether the code has been typed at Microsoft yet. */
   outlookConnected: (id: string) =>

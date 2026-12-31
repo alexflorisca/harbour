@@ -31,8 +31,9 @@ log = logging.getLogger(__name__)
 
 KIND = "ms"
 WHO = "Microsoft"
-# The app Harbour's makers register, so nobody else has to. Empty until there is one.
-SHIPPED_CLIENT_ID = ""
+# The app Harbour's maker registered with Microsoft, so nobody else has to. It names Harbour and isn't a secret: signing in
+# with it still takes a person typing a code at Microsoft, and only that person's Harbour gets what comes back.
+SHIPPED_CLIENT_ID = "1c8eec86-fccd-4d48-9580-411fb5497efd"
 GRAPH = "https://graph.microsoft.com/v1.0"
 # "common" takes both personal accounts and those of an organisation.
 LOGIN = "https://login.microsoftonline.com/common/oauth2/v2.0"
@@ -88,6 +89,16 @@ def save_client(client_id: str, client_secret: str) -> None:
     with open(os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
         json.dump({"client_id": client_id, "client_secret": client_secret}, f)
     fresh.replace(path)
+
+
+def forget_client() -> None:
+    """Go back to Harbour's own app. Accounts signed in through the other go on with it, as each keeps its app's
+    ID, unless that one had a secret: those are asked to sign in again."""
+    _client_file().unlink(missing_ok=True)
+
+
+def own_client() -> bool:
+    return _pasted() is not None
 
 
 def configured() -> bool:
@@ -157,6 +168,9 @@ def _why(said: dict) -> str:
         return "Your organisation doesn't allow signing in this way. Ask your IT team, or connect a personal account."
     if code in ("AADSTS700016", "AADSTS900023"):
         return "Microsoft doesn't know the app ID set in Harbour. Check it in Settings."
+    if code == "AADSTS70002":
+        return ("The app registered with Microsoft doesn't allow signing in with a code yet. Turn on \"Allow public client flows\" "
+                "under its Authentication settings.")
     if code == "AADSTS7000218":
         return "Microsoft wants the app's secret. Add it in Settings, or allow public client flows for the app."
     if code in ("AADSTS7000215", "AADSTS7000222"):
