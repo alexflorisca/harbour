@@ -56,6 +56,8 @@ class NoteIn(BaseModel):
     body_html: str = ""
     # Written as Markdown instead, by an app without an editor.
     markdown: str = Field("", max_length=2_000_000)
+    # The Markdown is an answer from Ask, which may not load pictures or link off-site.
+    answer: bool = False
     notebook_id: str | None = None
     tags: list[str] = []
 
@@ -119,11 +121,12 @@ def list_items(
 
 @routes.post("/api/items", status_code=201)
 def create_note(body: NoteIn):
+    written = markdown_io.answer_to_html if body.answer else markdown_io.to_html
     with transaction() as c:
         if body.id and c.execute("SELECT 1 FROM items WHERE id = ?", (body.id,)).fetchone():
             return items.get_item(body.id)
         item_id = items.create_item(c, kind="note", title=body.title,
-                                    body_html=body.body_html or markdown_io.to_html(body.markdown, line_breaks=True),
+                                    body_html=body.body_html or written(body.markdown, line_breaks=True),
                                     notebook_id=body.notebook_id, tags=body.tags, item_id=body.id)
     item = items.get_item(item_id)
     worker_module.note_saved(item)

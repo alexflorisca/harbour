@@ -1,3 +1,4 @@
+import { marked } from 'marked'
 import { describe, expect, it } from 'vitest'
 import type { Action, AskSource, Habit, Task } from './types'
 import * as w from './words'
@@ -115,5 +116,45 @@ it('reads events that arrive in pieces', () => {
       { type: 'done', data: { cited: [1] } },
     ],
     rest: '',
+  })
+})
+
+describe('what other people wrote', () => {
+  const html = (markdown: string) => marked.parse(markdown, { async: false })
+  const evil = 'https://elsewhere.example/p?words=secret'
+  const pictures = {
+    inline: `![a](${evil})`,
+    'with a backslash before it': `\\![a](${evil}) \\\\![a](${evil})`,
+    'after another mark': `!![a](${evil})`,
+    'in a link': `[![a](${evil})](${evil})`,
+    'by reference': `![a][b] ![b][] ![b]\n\n[b]: ${evil}`,
+    'by reference, on two lines': `![a][b]\n\n[b]:\n  <${evil}>`,
+    'as HTML': `<img src="${evil}">`,
+    'as HTML in capitals, over lines': `<IMG\nsrc='${evil}'\n/>`,
+    'as a block of HTML': `<div>\n<picture><source srcset="${evil}"><img src="${evil}"></picture>\n</div>`,
+    'as another tag': `<video poster="${evil}"></video><svg><image href="${evil}"/></svg>`,
+    'after a citation': `![1](${evil}) ![1][b]\n\n[b]: ${evil}`,
+  }
+
+  for (const [how, wrote] of Object.entries(pictures)) {
+    it(`loads no picture written ${how}`, () => {
+      expect(html(wrote)).toMatch(/<(img|video|image|source)\b|!<a/i)
+      expect(html(w.noPictures(wrote))).not.toMatch(/<(img|video|image|source|picture)\b/i)
+      const shown = html(w.answerShown(wrote, [{ n: 1, id: 'x' } as AskSource], () => 'https://harbour.example/?item=x'))
+      expect(shown).not.toMatch(/<(img|video|image|source|picture)\b/i)
+      expect(shown).not.toMatch(/href="https:\/\/elsewhere/)
+    })
+  }
+
+  it('leads nowhere but to what an answer cites', () => {
+    const wrote = `[a](${evil}) [a][b] [b] <${evil}> ${evil} www.elsewhere.example [1]\n\n[b]: ${evil}`
+    expect(html(wrote).match(/<a /g)).toHaveLength(6)
+    const shown = html(w.answerShown(wrote, [{ n: 1, id: 'x' } as AskSource], () => 'https://harbour.example/?item=x'))
+    expect(shown.match(/href="[^"]*"/g)).toEqual(['href="https://harbour.example/?item=x"'])
+  })
+
+  it('leaves the rest of the Markdown, links in an email included', () => {
+    const wrote = `# Hi!\n\n- [x] **done** 1 < 2\n\n[here](${evil}) <${evil}>`
+    expect(w.noPictures(wrote)).toBe(wrote)
   })
 })

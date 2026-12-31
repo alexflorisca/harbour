@@ -164,6 +164,32 @@ export function savedAs(kind: string, label: string, text: string): Action {
 /** Markdown that shows `text` as it is. */
 export const plainly = (text: string) => text.replace(/([\\`*_{}[\]()#+\-!|<>~])/g, '\\$1')
 
+/** Unseen, and never breaks a line. Between two characters that mean something in Markdown together, it leaves them as words. */
+const APART = '\u2060'
+
+/**
+ * Markdown that loads no pictures. Raycast fetches them by itself, which tells whoever sent an email that it was read.
+ * Without its "![" or its opening "<", no way of writing one is left, whatever comes before it or further down. A
+ * backslash wouldn't do: one already there would undo it.
+ */
+export const noPictures = (markdown: string) =>
+  markdown.replace(/!(?=\[)/g, `!${APART}`).replace(/<(?=[a-z/!?])(?!(?:https?:\/\/|mailto:)[^\s<>]*>)/gi, `<${APART}`)
+
+/**
+ * An answer's Markdown with no links or pictures of its own, as in the app: a source someone else wrote could have
+ * talked the AI into an address with words from other notes in it.
+ */
+export const noLinks = (answer: string) =>
+  answer
+    .replace(/\](?=[(:])/g, `]${APART}`)
+    .replace(/<(?=\S)/g, `<${APART}`)
+    .replace(/:(?=\/\/)/g, `:${APART}`)
+    .replace(/\bwww(?=\.)/gi, `$&${APART}`)
+
+/** An answer to show: its [2]s lead to what they cite, and nothing else leads anywhere or loads. */
+export const answerShown = (answer: string, sources: AskSource[], url: (s: AskSource) => string) =>
+  noPictures(withLinks(noLinks(answer), sources, url))
+
 /** An answer with its [2]s leading to what they cite. */
 export const withLinks = (answer: string, sources: AskSource[], url: (s: AskSource) => string) =>
   answer.replace(/\[(\d+)\](?!\()/g, (as, n) => {

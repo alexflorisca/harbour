@@ -107,3 +107,13 @@ def test_a_note_written_in_markdown_reads_back_the_same(server, owner):  # noqa:
     assert read["title"] == "Trip"
     assert "[ ] passports" in read["markdown"] and "[x] tickets" in read["markdown"] and "**Leave** by nine" in read["markdown"]
     assert app.get("/api/keys/about").json()["modules_off"] == []
+
+
+def test_an_answer_kept_as_a_note_loads_and_links_nothing_from_elsewhere(server, owner):  # noqa: F811
+    wrote = ("![a](https://x.example/1) ![a][b] <img src='https://x.example/2'> [there](https://x.example/3) "
+             "[here](/tasks) [odd](//x.example)\n\nhttps://x.example/4\n\nhttps://youtu.be/abcdefghijk\n\n"
+             "- [ ] **pay**\n\n[b]: https://x.example/5")
+    app = with_key(server, owner.post("/api/keys", json={"name": "Raycast"}).json()["key"])
+    body = app.post("/api/items", json={"title": "Q", "markdown": wrote, "answer": True}).json()["body_html"]
+    assert "<img" not in body and "youtube" not in body and body.count("<a ") == 1 and 'href="/tasks"' in body
+    assert 'data-checked="false"' in body and "<strong>pay</strong>" in body and "there" in body

@@ -3,10 +3,10 @@ import { Action, ActionPanel, Detail, Form, Icon, showHUD, useNavigation, Keyboa
 import { useEffect, useRef, useState } from 'react'
 import { answer, api, during, itemPage, openPage, pageUrl, say, type Turn } from '../lib/harbour'
 import type { AskSource, Plan } from '../lib/types'
-import { plainly, shorten, withLinks } from '../lib/words'
+import { answerShown, plainly, shorten } from '../lib/words'
 import { Review } from './Review'
 
-const sourcePage = (s: AskSource) => (s.source === 'record' ? (s.link ?? '/home') : itemPage(s.id))
+const sourcePage = (s: AskSource) => (s.source === 'record' ? (s.link?.startsWith('/') ? s.link : '/home') : itemPage(s.id))
 
 export function Answer({ question, history = [] }: { question: string; history?: Turn[] }) {
   const { push } = useNavigation()
@@ -48,7 +48,7 @@ export function Answer({ question, history = [] }: { question: string; history?:
   const shown = sources.filter((s) => cited.includes(s.n))
   const body = toAdd
     ? 'That’s something to add rather than a question. Press return to check it before it’s saved.'
-    : withLinks(text, sources, (s) => pageUrl(sourcePage(s))) + (problem ? `\n\n*${plainly(problem)}*` : '') ||
+    : answerShown(text, sources, (s) => pageUrl(sourcePage(s))) + (problem ? `\n\n*${plainly(problem)}*` : '') ||
       (finished ? '*No answer came back.*' : `*${doing}…*`)
 
   return (
@@ -92,6 +92,7 @@ export function Answer({ question, history = [] }: { question: string; history?:
                   api.addNote({
                     title: question,
                     markdown: text.replace(/\s?\[\d+\]/g, ''),
+                    answer: true,
                   }),
                 )
               }

@@ -108,7 +108,7 @@ export const api = {
   related: (item: string) => get<Item[]>(`/api/items/${id(item)}/related`, { limit: 10 }),
   read: (item: string) => get<{ title: string; markdown: string }>(`/api/items/${id(item)}/markdown`),
 
-  addNote: (note: { title?: string; markdown: string; notebook_id?: string; tags?: string[] }) =>
+  addNote: (note: { title?: string; markdown: string; answer?: boolean; notebook_id?: string; tags?: string[] }) =>
     post<Item>('/api/items', { id: newId(), ...note }),
   notebooks: () => get<Notebook[]>('/api/notebooks'),
   tags: () => get<{ id: string; name: string }[]>('/api/tags'),

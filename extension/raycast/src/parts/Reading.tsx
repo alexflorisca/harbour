@@ -2,12 +2,12 @@
 import { Action, ActionPanel, Detail, Icon, List } from '@raycast/api'
 import { useCachedPromise, usePromise } from '@raycast/utils'
 import { api, itemPage } from '../lib/harbour'
-import { plainly } from '../lib/words'
+import { noPictures, plainly } from '../lib/words'
 import { Empty, ItemRow, OpenInHarbour } from './pieces'
 
 export function NoteText({ id, title }: { id: string; title: string }) {
   const { data, error, isLoading } = usePromise(api.read, [id])
-  const body = error ? plainly(error.message) : data ? data.markdown || '*Nothing is written here.*' : ''
+  const body = error ? plainly(error.message) : data ? noPictures(data.markdown) || '*Nothing is written here.*' : ''
   return (
     <Detail
       isLoading={isLoading}
