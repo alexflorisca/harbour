@@ -11,14 +11,15 @@ import {
   startOfWeek,
   startOfYear,
 } from 'date-fns'
+import { saysYear } from '@/lib/year'
 import type { Entry } from './api'
 
-/** "Today", "Yesterday", "Monday 15 December", and the year once it isn't this one. */
+/** "Today", "Yesterday", "Monday 15 December", and the year once that is long ago. */
 export function dayName(day: string, today: string): string {
   if (day === today) return 'Today'
   const d = parseISO(day)
   if (day === format(addDays(parseISO(today), -1), 'yyyy-MM-dd')) return 'Yesterday'
-  return format(d, day.slice(0, 4) === today.slice(0, 4) ? 'EEEE d MMMM' : 'EEEE d MMMM yyyy')
+  return format(d, saysYear(d, parseISO(today)) ? 'EEEE d MMMM yyyy' : 'EEEE d MMMM')
 }
 
 /** Entries, already newest first, gathered under their days. */

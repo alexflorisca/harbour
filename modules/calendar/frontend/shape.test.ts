@@ -66,6 +66,8 @@ describe('moments', () => {
     expect(got[0]).toMatchObject({ kind: 'event', past: true })
     expect(got[1]).toEqual({ kind: 'now' })
     expect(got[2]).toMatchObject({ kind: 'free', label: '1 h 30 min free' })
+    // The seconds of this minute don't take one off.
+    expect(moments(d, new Date('2026-12-14T11:00:40'))[2]).toMatchObject({ label: '1 h 30 min free' })
   })
 
   it('marks an event under way as now, with no separate line', () => {

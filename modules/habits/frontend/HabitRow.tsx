@@ -5,6 +5,7 @@ import { useState } from 'react'
 import Collapse from '@/components/Collapse'
 import { row } from '@/lib/rows'
 import { plural } from '@/lib/format'
+import { saysYear } from '@/lib/year'
 import { type Habit, type HabitFields } from './api'
 import { HabitForm } from './HabitForm'
 import { iso, monday } from './progress'
@@ -38,7 +39,7 @@ export function HabitRow({
   const done = new Set(daysAt(h, time))
   const doneToday = done.has(today)
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday(parseISO(today)), i))
-  const started = format(parseISO(h.started), h.started.slice(0, 4) === today.slice(0, 4) ? 'd MMMM' : 'd MMMM yyyy')
+  const started = format(parseISO(h.started), saysYear(parseISO(h.started), parseISO(today)) ? 'd MMMM yyyy' : 'd MMMM')
   const thisWeek = week.filter((d) => done.has(iso(d))).length
 
   return (

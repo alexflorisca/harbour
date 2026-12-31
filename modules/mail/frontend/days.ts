@@ -1,4 +1,5 @@
-import { differenceInCalendarDays, format, isThisYear, parseISO } from 'date-fns'
+import { differenceInCalendarDays, format, parseISO } from 'date-fns'
+import { saysYear } from '@/lib/year'
 import type { Inbox, Thread } from './api'
 
 export interface Day {
@@ -53,7 +54,7 @@ export function byDay(threads: Thread[], now = new Date()): Day[] {
 /** When a conversation was last written in, less what its heading says. */
 export const whenOf = (at: string, dated: boolean) => {
   const d = new Date(at)
-  return format(d, !dated ? 'HH:mm' : isThisYear(d) ? 'd MMM' : 'd MMM yyyy')
+  return format(d, !dated ? 'HH:mm' : saysYear(d) ? 'd MMM yyyy' : 'd MMM')
 }
 
 /** Until when an offer lasts: "Ends today", "Ends Sunday", "Ends 4 Jan", "Ended 4 Jan". */

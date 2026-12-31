@@ -104,7 +104,10 @@ export default function ReceiptView({ item, receipt, onTitle }: { item: Item; re
   }
 
   // Named by itself after its shop and total, which are both on the page already: only the shop is said, and only once.
-  const named = item.title_is_auto && title === item.title && !!draft.shop && title.startsWith(draft.shop)
+  const named =
+    !!draft.shop &&
+    title === item.title &&
+    (item.title_is_auto ? title.startsWith(draft.shop) : title === [draft.shop, draft.total].filter(Boolean).join(' · '))
 
   const saveTitle = () => {
     const t = title.trim()

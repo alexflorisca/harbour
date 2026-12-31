@@ -25,7 +25,7 @@ export function PlanButton({ itemId, scale }: { itemId: string; scale: number })
         onClick={(e) => setAnchor(e.currentTarget)}
         aria-haspopup="menu"
         aria-expanded={!!anchor}
-        className="press flex items-center gap-1.5 rounded-full bg-raised px-4 py-2.5 text-[0.85em] text-muted hover:text-ink"
+        className="press flex items-center gap-1.5 rounded-full bg-raised px-4 py-2.5 text-[0.85em] text-muted hover:text-ink @3xl:px-3"
       >
         <CalendarPlus size={15} /> Plan
       </button>

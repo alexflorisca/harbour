@@ -132,13 +132,13 @@ export default function RecipeView({ item, data: recipe, onEdit }: { item: Item;
                       setCooking(true)
                       body.current?.scrollTo(0, 0)
                     }}
-                    className="press flex items-center gap-2 rounded-full btn-accent bg-accent px-5 py-2.5 text-[0.9em] font-semibold text-white"
+                    className="press flex items-center gap-2 rounded-full btn-accent bg-accent px-5 py-2.5 text-[0.9em] @3xl:px-4 font-semibold text-white"
                   >
                     <ChefHat size={18} /> Start cooking
                   </button>
                   <button
                     onClick={onEdit}
-                    className="press flex items-center gap-1.5 rounded-full bg-raised px-4 py-2.5 text-[0.85em] text-muted hover:text-ink"
+                    className="press flex items-center gap-1.5 rounded-full bg-raised px-4 py-2.5 text-[0.85em] text-muted hover:text-ink @3xl:px-3"
                   >
                     <Pencil size={15} /> Edit
                   </button>

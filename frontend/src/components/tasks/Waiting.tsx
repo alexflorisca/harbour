@@ -7,7 +7,7 @@ import { daysUntil } from '../../lib/tasks'
 import { openLink } from '../../lib/openLink'
 import DatePicker from '../DatePicker'
 import PopMenu, { PopMenuItem } from '../PopMenu'
-import { WAITS, type Change } from './choices'
+import { Waits, WAITS, WAITS_ICON, type Change } from './choices'
 import { keepsStill, TaskQuestion } from './TaskQuestion'
 
 interface Props {
@@ -101,10 +101,17 @@ export function WaitChoice({ shown, ...props }: Props & { shown?: boolean }) {
       <button
         onMouseDown={keepsStill}
         onClick={(e) => open(e.currentTarget)}
+        title={waiting || shown ? undefined : 'Waiting for someone'}
         className={waiting || shown ? 'flex items-center gap-1 hover:text-ink' : `items-center gap-1 hover:text-ink ${WAITS}`}
       >
-        <Hourglass size={11} />
-        {waiting ? `Waiting${waiting.who ? ` for ${waiting.who}` : ''}, back ${backOn(waiting.until)}` : 'Waiting for someone'}
+        <Hourglass className={waiting || shown ? 'size-[11px] shrink-0' : WAITS_ICON} />
+        {waiting ? (
+          `Waiting${waiting.who ? ` for ${waiting.who}` : ''}, back ${backOn(waiting.until)}`
+        ) : shown ? (
+          'Waiting for someone'
+        ) : (
+          <Waits>Waiting for someone</Waits>
+        )}
       </button>
       {menu}
     </>
