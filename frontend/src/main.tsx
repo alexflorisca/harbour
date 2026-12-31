@@ -7,7 +7,7 @@ import { ApiError } from './api'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
 import { onChange } from './lib/changes'
-import { keepSizeWhileTyping } from './lib/ios'
+import { keepCaretInSight, keepSizeWhileTyping } from './lib/ios'
 import { watchReach } from './lib/reach'
 import { searchKeyHidesKeyboard } from './lib/searchKey'
 import '@fontsource-variable/inter'
@@ -26,6 +26,7 @@ applyTheme(getTheme())
 applyPalette(getPalette())
 applyTextSize(getTextSize())
 keepSizeWhileTyping()
+keepCaretInSight()
 searchKeyHidesKeyboard()
 
 // When the session ends while the app is open (signed out elsewhere, or it expired), any refused request sends

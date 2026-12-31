@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import Choose from '../Choose'
 import { api, type Task } from '../../api'
 import DatePicker from '../DatePicker'
+import { openPicker } from '../../lib/ios'
 import { daysUntil, dueLabel, REPEAT_CHOICES, repeatLabel } from '../../lib/tasks'
 
 export type Changes = Parameters<typeof api.updateTask>[1]
@@ -55,7 +56,7 @@ export function TimeChoice({ task, onChange, shown }: Props) {
   const open = () => {
     const el = input.current!
     el.value = task.time ?? ''
-    el.showPicker()
+    openPicker(el)
   }
   // A computer's picker changes it with every hour and minute turned to, so it's saved once that stops.
   const picked = (time: string | null) => {

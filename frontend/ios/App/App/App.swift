@@ -11,7 +11,8 @@ struct HarbourApp: App {
             HarbourView()
                 // A new number makes a new web view, which starts on the address in use now.
                 .id(server.restarts)
-                .ignoresSafeArea()
+                // Not the keyboard's: the page gets shorter for it, or iOS slides the whole page up, header and all.
+                .ignoresSafeArea(.container)
                 .background(Color("Launch").ignoresSafeArea())
         }
     }

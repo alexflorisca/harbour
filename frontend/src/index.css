@@ -38,7 +38,8 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --default-transition-duration: 240ms;
   --default-transition-timing-function: var(--ease-sheet);
-  --animate-enter: enter 0.5s var(--ease-sheet) both;
+  /* Not `both`: an effect kept after the end traps anything `fixed` inside, such as a page of a PDF, under the header. */
+  --animate-enter: enter 0.5s var(--ease-sheet) backwards;
   --animate-pop: pop 0.32s var(--ease-sheet) both;
   --animate-fade: fade 0.28s ease-out both;
   --animate-peek: peek 0.3s var(--ease-sheet) both;
