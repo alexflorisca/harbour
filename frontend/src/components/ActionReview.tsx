@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { CalendarDays, ChevronDown, Flag, Hash, Loader2, Pencil, Repeat, UserRound } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import Choose from './Choose'
@@ -13,6 +13,9 @@ export { default as Sheet } from './Sheet'
 import Sheet from './Sheet'
 import { CloseButton } from './SheetHeader'
 import { plural } from '../lib/format'
+import { alongParts } from '../lib/parts'
+import { topmost } from '../lib/rows'
+import { useKeydown } from '../lib/useKeydown'
 
 const kindOf = (a: VoiceAction) => (a.type === 'module' ? a.kind : a.type)
 
@@ -51,13 +54,13 @@ export default function ActionReview({
   return (
     // Closing would lose what was said or scanned, so a slip of the finger can't.
     <Sheet label={label} onClose={onClose} swipeToClose={false}>
-      <div className="flex items-start gap-2">
+      <div className="flex items-start gap-2" onKeyDown={alongParts}>
         <div className="min-w-0 flex-1 text-sm text-muted italic">{source}</div>
         <CloseButton onClick={onClose} />
       </div>
       <p className="mt-3 text-xs text-muted">Edit any wording, untick what you don’t want, then save.</p>
       {note && <p className="mt-1 text-xs text-muted">{note}</p>}
-      <Actions {...rest} onSaved={onSaved} onCancel={onClose} />
+      <Actions {...rest} ownSheet onSaved={onSaved} onCancel={onClose} />
     </Sheet>
   )
 }
@@ -67,10 +70,13 @@ export function Actions({
   initial,
   kinds = [],
   notes = [],
+  ownSheet,
   onSaved,
   onCancel,
 }: {
   initial: VoiceAction[]
+  /** They have a sheet to themselves, so Enter saves as soon as it opens. */
+  ownSheet?: boolean
   onSaved: (what: string) => void
   onCancel: () => void
 } & Choices) {
@@ -81,7 +87,7 @@ export function Actions({
 
   const save = async () => {
     const chosen = actions.filter((a) => a.keep && a.text.trim()).map(({ keep: _, ...a }) => a)
-    if (!chosen.length) return
+    if (!chosen.length || saving) return
     setSaving(true)
     try {
       const made = await api.voiceApply(chosen)
@@ -121,11 +127,34 @@ export function Actions({
   }
 
   const kept = actions.filter((a) => a.keep).length
+  const saveButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (ownSheet) saveButton.current?.focus({ preventScroll: true })
+  }, [ownSheet])
+
+  /** Enter saves from anywhere but a button, which it presses. ⇧Enter is a new line, and so is Enter on a touch keyboard. */
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    alongParts(e)
+    if (e.key !== 'Enter' || e.defaultPrevented || e.shiftKey || e.nativeEvent.isComposing) return
+    const on = e.target as HTMLElement
+    // Still held from sending the words: nothing is saved before it has been seen.
+    if (e.repeat) return e.preventDefault()
+    if (on.matches('button, a') || (on.matches('textarea') && window.matchMedia('(pointer: coarse)').matches)) return
+    e.preventDefault()
+    void save()
+  }
+  // After a tap on nothing in particular, no part has the focus.
+  useKeydown((e) => {
+    if (e.key !== 'Enter' || e.repeat || e.defaultPrevented || e.target !== document.body) return
+    if (!saveButton.current || document.querySelector('[role="menu"]') || !topmost()?.contains(saveButton.current)) return
+    e.preventDefault()
+    void save()
+  }, ownSheet)
   const update = (i: number, change: Partial<VoiceAction & { keep: boolean }>) =>
     setActions((all) => all.map((a, j) => (j === i ? ({ ...a, ...change } as typeof a) : a)))
 
   return (
-    <>
+    <div className="contents" onKeyDown={onKeyDown}>
       <ul className="-mx-2 mt-2 min-h-0 flex-1 space-y-1 overflow-y-auto">
         {actions.map((a, i) => (
           <li key={i} className="flex items-start gap-3 rounded-xl px-2 py-1.5">
@@ -219,6 +248,8 @@ export function Actions({
           Cancel
         </button>
         <button
+          ref={saveButton}
+          data-first
           onClick={save}
           disabled={!kept || saving}
           className="inline-flex items-center gap-2 rounded-full btn-accent bg-accent px-5 py-2 text-sm font-medium text-white transition disabled:opacity-40"
@@ -227,7 +258,7 @@ export function Actions({
           Save {kept > 1 ? `${kept} items` : ''}
         </button>
       </div>
-    </>
+    </div>
   )
 }
 
