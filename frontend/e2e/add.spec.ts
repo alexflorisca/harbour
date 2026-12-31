@@ -94,6 +94,9 @@ test.describe('on a tablet', () => {
     const menu = page.getByRole('menu', { name: 'New' })
     await expect(menu.getByRole('menuitem', { name: 'Scan' })).toBeVisible()
     await expect(menu.getByRole('menuitem', { name: 'Upload' })).toHaveCount(0)
+    await pretendToRead(page, 'list', [])
+    await page.goto('/tasks')
+    await expect(page.getByRole('button', { name: 'Scan a to-do list' })).toBeVisible()
   })
 })
 
@@ -118,5 +121,12 @@ test.describe('on a computer', () => {
     // Pages keep their own button, as nothing floats over them here.
     await page.goto('/notebooks')
     await expect(page.getByRole('button', { name: 'New notebook' })).toHaveCount(1)
+    // Nor is there a camera to scan a to-do list with.
+    await pretendToRead(page, 'list', [])
+    const read = page.waitForResponse('**/api/settings')
+    await page.goto('/tasks')
+    await read
+    await expect(page.getByPlaceholder(/^New task/)).toBeVisible()
+    await expect(page.getByRole('button', { name: /to-do list/ })).toHaveCount(0)
   })
 })
