@@ -272,6 +272,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
                         task={t}
                         showList={!list}
                         dated={g.dated}
+                        toBuy={onShopping}
                         subtasks={childrenOf(t.id)}
                         old={old.data?.id === t.id ? old.data.since : undefined}
                       />
