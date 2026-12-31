@@ -405,3 +405,16 @@ def test_made_up_text_is_read_quickly():
         start = time.monotonic()
         markdown_note("x", piece * (200_000 // len(piece)))
         assert time.monotonic() - start < 8, piece
+
+
+def test_a_zip_inside_a_zip_made_to_fill_the_disk_is_left_out(monkeypatch):
+    from app.importers import archive
+
+    monkeypatch.setattr(archive, "MOST_UNPACKED", 1000)
+    bomb = zipped({"Page.md": "Hello"}).getvalue() + b"\0" * 1_000_000
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("ExportBlock-1-Part-1.zip", bomb)
+        z.writestr("ExportBlock-1-Part-2.zip", zipped({"Kept.md": "Hello"}).getvalue())
+    with archive.open_zip(io.BytesIO(out.getvalue())) as found:
+        assert list(found.entries) == ["Kept.md"] and found.left_out["damaged"] == 1

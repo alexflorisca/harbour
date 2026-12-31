@@ -318,7 +318,9 @@ def test_text_made_to_be_slow_to_read_is_read_quickly():
     """While a pattern searches, nothing else in the server runs, so an email or page could otherwise freeze it."""
     import time
 
-    from app import article, entities, extract, gmail_index, receipt_text, shopping_words, titles
+    from app import article, auto_tags, email_dates, entities, extract, gmail_index, ingredients, private, receipt_text, shopping_words, titles
+    from app.importers import notes
+    from app.modules.calendar.backend import invitation, places
     from app.modules.cooking.backend import mealplan, page_data, page_text
     from app.modules.mail.backend import render
 
@@ -346,6 +348,22 @@ def test_text_made_to_be_slow_to_read_is_read_quickly():
             shopping_words.thing(words)
         titles.clean_title("Title" + gap * n + "x")
         entities._written_as_name("Will. " + gap * n + "x Will", "will")
+    day = email_dates.date(2027, 1, 1)
+    for gap in (" ", "\n", "\u2003"):
+        for word in ("booking", "ref", "flight"):
+            text = f"Flight on 14 January 2027. {word}{gap * 20_000}x"
+            assert email_dates.booking("Booking confirmed: your flight", text, day)
+            email_dates.change("Your booking has been cancelled", text, day)
+        auto_tags._text({"body_text": "Words" + gap.replace("\n", " ") * n + "x", "extracted_text": ""})
+        notes.markdown_note("Page" + gap * n + "x", "# Heading" + gap * n + "x")
+        ingredients.plural("onion" + gap * n + "x")
+        assert not titles.needs_title("-" + gap * n + "x", True)
+    private.masked("National insurance number: 123" + "A" * n)
+    places.journey("Flight", "A" * n)
+    places.stay("Hotel", "A'" * n)
+    for bad in ("ATTENDEE" + ";a=,,,,,,,," * 200, "ATTENDEE;a=" + "," * n, "a" * n, "DTSTART;TZID=" + "a/" * n + ":20270101T100000"):
+        with pytest.raises(invitation.Unreadable):
+            invitation.read(f"BEGIN:VCALENDAR\nBEGIN:VEVENT\n{bad}\nEND:VEVENT\nEND:VCALENDAR")
     assert time.monotonic() - started < 15
     header = gmail_index._headers({"headers": [{"name": "Subject", "value": "1" * n}, {"name": "To", "value": "a" * n}]})
     assert len(header["subject"]) == gmail_index.MAX_HEADER and len(header["to"]) == n

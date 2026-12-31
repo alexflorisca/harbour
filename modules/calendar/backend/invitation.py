@@ -56,7 +56,7 @@ class Invitation:
     guests: list[dict] = field(default_factory=list)
 
 
-PROPERTY = re.compile(r'([\w-]+)((?:;[\w-]+=(?:"[^"]*"|[^";:]*)(?:,(?:"[^"]*"|[^";:,]*))*)*):(.*)', re.DOTALL)
+PROPERTY = re.compile(r'([\w-]+)((?:;[\w-]+=(?:"[^"]*"|[^";:,]*)(?:,(?:"[^"]*"|[^";:,]*))*)*):(.*)', re.DOTALL)
 PARAM = re.compile(r';([\w-]+)=((?:"[^"]*"|[^";:])*)')
 ESCAPED = re.compile(r"\\([nN,;\\])")
 
@@ -115,8 +115,8 @@ def read(text: str) -> Invitation:
 
 def _zone(name: str) -> ZoneInfo:
     """A zone by the name calendars give it. Outlook uses Windows' own names, and some put a path in front."""
-    parts = name.strip("/").split("/")
-    for known in (win_tz.get(name), *("/".join(parts[n:]) for n in range(len(parts)))):
+    parts = name.strip("/").rsplit("/", 3)
+    for known in (win_tz.get(name), *("/".join(parts[-n:]) for n in (3, 2, 1))):
         try:
             if known:
                 return ZoneInfo(known)

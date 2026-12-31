@@ -17,18 +17,18 @@ PICTURE = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".heic", ".bmp", ".
 MAX_NOTE_BYTES = 2 * 1024 * 1024
 MAX_TITLE = 300
 FRONT_MATTER = re.compile(r"\A---[ \t]*\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)", re.DOTALL)
-FIRST_HEADING = re.compile(r"\A\s*#[ \t]+(.+?)[ \t#]*(?:\r?\n|\Z)")
+FIRST_HEADING = re.compile(r"\A\s*#[ \t]++(.*[^ \t#\r\n])[ \t#]*(?:\r?\n|\Z)")
 # An inline #tag, as Obsidian and Bear write them: a letter first, so "#1" and headings ("# Title") aren't tags,
 # and not straight after a word or "/", so "page#part" in an address isn't one either.
 HASHTAG = re.compile(r"(?<![\w&#/\\])#([^\W\d_][\w/-]*)")
 # Notion ends every exported page and folder name with its 32 character id.
-NOTION_ID = re.compile(r"\s+([0-9a-f]{32})$")
+NOTION_ID = re.compile(r"(?<!\s)\s+([0-9a-f]{32})$")
 
 # What Obsidian adds to Markdown. An embed or link by name: ![[picture.png|300]], [[Note#part|shown words]].
 OBSIDIAN_REF = re.compile(r"(!?)\[\[([^\[\]|#\n]+)(#[^\[\]|\n]*)?(?:\|([^\[\]\n]*))?\]\]")
 CALLOUT = re.compile(r"^([ \t]*(?:>[ \t]*)+)\[!([\w-]+)\][+-]?[ \t]*(.*)$", re.MULTILINE)
 HIGHLIGHT = re.compile(r"==(?=[^\s=])([^=\n]{1,1000})(?<=\S)==")
-BLOCK_ID = re.compile(r"[ \t]+\^[a-z0-9]{6}[ \t]*$", re.MULTILINE)
+BLOCK_ID = re.compile(r"(?<![ \t])[ \t]+\^[a-z0-9]{6}[ \t]*$", re.MULTILINE)
 # A link to a file whose name has spaces, which Markdown wants in <> and some apps leave bare.
 SPACED_LINK = re.compile(r"\]\((?![<#]|[a-z][a-z0-9+.-]*:)([^()<>\"\n]{1,400}\.\w{1,8})\)", re.IGNORECASE)
 IMAGE_SIZE = re.compile(r"(!\[[^\[\]\n|]*)\|[\dx]+\]")

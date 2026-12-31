@@ -149,6 +149,10 @@ def _valid_priority(value: int | None) -> int:
     return value
 
 
+# More than this of what is typed for one task isn't read, as only 500 characters are kept.
+LONGEST_TYPED = 2000
+
+
 def _valid_text(value: str) -> str:
     text = value.strip()[:500]
     if not text:
@@ -191,7 +195,7 @@ def add(text: str, due: str | None = None, list_name: str | None = None, item_id
     if quick:
         from . import mentions
 
-        blank, back = mentions.blanked(text)
+        blank, back = mentions.blanked(text[:LONGEST_TYPED])
         parsed = parse(blank, known_lists=[l["name"] for l in lists()])
         text, due, list_name = back(parsed["text"]), due or parsed["due"], list_name or parsed["list"]
         repeat = repeat or parsed["repeat"]

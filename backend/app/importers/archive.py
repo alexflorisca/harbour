@@ -27,6 +27,10 @@ SKIP_NAMES = {".DS_Store", "Thumbs.db", "desktop.ini", "Icon\r"}
 INNER_ZIP = re.compile(r"(?:^|/)ExportBlock-[^/]*\.zip$|-Part-\d+\.zip$|\.textpack$", re.IGNORECASE)
 
 
+# A zip inside a zip may always unpack to this many bytes, however small it was.
+MOST_UNPACKED = 100 * 1024 * 1024
+
+
 class Refused(Exception):
     """An archive that can't come across cleanly, with what to do instead, for the person to read."""
 
@@ -119,6 +123,10 @@ def _add_zip(archive: Archive, zf: zipfile.ZipFile, opened: list, within: str = 
         if info.is_dir() or _skip(path):
             continue
         if not inner and INNER_ZIP.search(path):
+            # A zip hardly gets smaller when zipped again. One that did was made to fill the disk.
+            if info.file_size > max(MOST_UNPACKED, info.compress_size * 10):
+                archive.left_out["damaged"] += 1
+                continue
             part = tempfile.TemporaryFile()  # noqa: SIM115 (kept open while the archive is)
             opened.append(part)
             with zf.open(info) as f:

@@ -3,7 +3,7 @@
 
 import re
 
-WORD = r"[A-ZÀ-ÖØ-Þ][^\W\d_]*(?:[’'.-][^\W\d_]+)*\.?"
+WORD = r"[A-ZÀ-ÖØ-Þ][^\W\d_]{0,40}(?:[’'.-][^\W\d_]{1,40}){0,4}\.?"
 JOIN = r"(?:de|do|da|del|della|di|la|le|les|los|las|el|al|upon|on|sur|the|am|an|der)"
 PLACE = rf"(?:The )?{WORD}(?:[ ](?:{JOIN}[ ]){{0,2}}{WORD}){{0,3}}"
 CODE = r"(?:\s*\([A-Z]{3}\))?"
