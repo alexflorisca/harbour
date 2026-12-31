@@ -42,6 +42,7 @@ export const LISTS: Action[] = [
   { id: 'lists.j', what: 'Next', usual: ['J'], also: '↓' },
   { id: 'lists.k', what: 'Previous', usual: ['K'], also: '↑' },
   { id: 'lists.x', what: 'Tick off a task or habit', usual: ['X'] },
+  { id: 'lists.trash', what: 'Move what’s open to the trash', usual: ['⌘⌫'] },
 ]
 
 /** Where G and a letter goes. Only the letter can change. */
@@ -138,6 +139,8 @@ export function pressed(e: KeyboardEvent): string | null {
   const place = /^(?:Key|Digit)(.)$/.exec(e.code ?? '')?.[1]
   let key = /^F\d{1,2}$/.test(e.key) ? e.key : e.key?.length === 1 && e.key !== ' ' ? e.key.toUpperCase() : ''
   if (place && (e.altKey || (/[A-Z]/.test(place) && !/^[A-Z]$/.test(key)))) key = place
+  // By itself it only ever deletes text.
+  if (mod && (e.key === 'Backspace' || e.key === 'Delete')) key = '⌫'
   // With ⌘ held, ⇧/ may still say "/".
   if (key === '/' && e.shiftKey && mod) key = '?'
   if (!key) return null
@@ -157,6 +160,12 @@ export function appPressed(e: KeyboardEvent): AppAction | null {
   if (found) return found.id
   // Some browsers on a Mac keep ⌘? for their Help menu.
   return chord === '⌘/' && keysOf(appAction('app.shortcuts')).includes('⌘?') ? 'app.shortcuts' : null
+}
+
+/** Whether what's open is to go to the trash. While typing the same keys delete words. */
+export function trashPressed(e: KeyboardEvent): boolean {
+  const chord = takesText(e.target) || e.repeat ? null : pressed(e)
+  return !!chord && keysOf(LISTS.find((a) => a.id === 'lists.trash')!).includes(chord)
 }
 
 /**
@@ -194,7 +203,7 @@ export function refuse(chord: string, action: Action, all: Action[], now = chang
     if (!/^[A-Z]$/.test(chord)) return 'Choose a letter, to press after G'
     if (chord === 'G') return 'G comes first already'
   } else if (chord === 'G') return 'G starts “Go to”'
-  else if (TAKEN.includes(chord)) return 'That’s used for text or for the window'
+  else if (TAKEN.includes(chord) || (chord.endsWith('⌫') && !action.usual.includes(chord))) return 'That’s used for text or for the window'
   // Each module's keys work on its own pages, so they only have to differ from each other and from the app's.
   const meets = (other: string) =>
     here === 'go' || other === 'go' ? here === other : here === other || [here, other].some((p) => p === 'app' || p === 'lists')

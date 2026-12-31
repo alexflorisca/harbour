@@ -208,8 +208,8 @@ function Recorder({
           e.preventDefault()
           e.stopPropagation()
           if (e.key === 'Escape') return onCancel()
-          if (e.key === 'Backspace' || e.key === 'Delete') return onRemove?.()
           const chord = pressed(e.nativeEvent)
+          if (!chord && (e.key === 'Backspace' || e.key === 'Delete')) return onRemove?.()
           if (!chord || e.repeat) return
           const why = refuse(chord)
           if (why) setProblem(`${named(chord)}: ${why}`)

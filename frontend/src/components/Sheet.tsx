@@ -4,7 +4,8 @@ import { createPortal } from 'react-dom'
 import { isOnTop, sheetHost } from '../lib/leaving'
 import { useSheetSwipe, type SwipeSides } from '../lib/useSheetSwipe'
 import { useGiveBack } from '../lib/giveBack'
-import { useEscape } from '../lib/useKeydown'
+import { trashPressed } from '../lib/shortcuts'
+import { useEscape, useKeydown } from '../lib/useKeydown'
 
 /** How many things are open under what is drawn here and including it, from the shell's `Overlays`. */
 export const Depth = createContext<number | undefined>(undefined)
@@ -22,6 +23,7 @@ export default function Sheet({
   swipeToClose = true,
   sideways,
   onSubmit,
+  onTrash,
   children,
 }: {
   label: string
@@ -36,12 +38,19 @@ export default function Sheet({
   /** On a touch screen, what sliding the sheet to either side does. Off along with `swipeToClose`. */
   sideways?: SwipeSides
   onSubmit?: (e: FormEvent<HTMLFormElement>) => void
+  /** What ⌘⌫ does: moves what is open to the trash. */
+  onTrash?: () => void
   children: ReactNode
 }) {
   const depth = useContext(Depth)
   const [panel, setPanel] = useState<HTMLElement | null>(null)
   // With several open, Escape is for the one on top.
   useEscape(() => panel && isOnTop(panel) && onClose())
+  useKeydown((e) => {
+    if (!onTrash || !panel || !isOnTop(panel) || document.querySelector('[role="menu"]') || !trashPressed(e)) return
+    e.preventDefault()
+    onTrash()
+  })
   useGiveBack(panel)
   useSheetSwipe(panel, panel?.parentElement ?? null, swipeToClose, onClose, sideways)
   const props = {

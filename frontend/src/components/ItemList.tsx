@@ -15,7 +15,7 @@ import { openBeside, SideContext } from '../lib/split'
 import { tasksOnly } from '../lib/tasks'
 import { useIsMobile } from '../lib/useIsMobile'
 import { arrowRow, onRow } from '../lib/rows'
-import { letterFor, useHints } from '../lib/shortcuts'
+import { letterFor, trashPressed, useHints } from '../lib/shortcuts'
 import { dialogOpen, takesText, useKeydown } from '../lib/useKeydown'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import BulkBar from './BulkBar'
@@ -184,12 +184,12 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
   useKeydown((e) => {
     if (takesText(e.target)) return
     const letter = letterFor(e, 'lists', 'jk')
-    if (!letter && (e.metaKey || e.ctrlKey)) {
-      if ((e.key !== 'Backspace' && e.key !== 'Delete') || dialogOpen()) return
+    if (trashPressed(e)) {
+      if (dialogOpen()) return
       e.preventDefault()
-      trashOpen()
-      return
+      return trashOpen()
     }
+    if (!letter && (e.metaKey || e.ctrlKey)) return
     const delta = e.key === 'ArrowDown' || letter === 'j' ? 1 : e.key === 'ArrowUp' || letter === 'k' ? -1 : 0
     // On a row of the side page, the keys move through that page instead.
     // Filling the page as pictures, they're moved through before one is opened, like any other list.

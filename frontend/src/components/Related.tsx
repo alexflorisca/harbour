@@ -334,7 +334,12 @@ function Who({ about, named, icon: Icon, name, phones, from }: WhoProps) {
       </span>
       <span className="flex shrink-0 flex-col items-end gap-1">
         {phones.map((n) => (
-          <a key={n} href={phoneHref(n)} className="tap relative flex items-center gap-1.5 text-accent tabular-nums hover:underline">
+          <a
+            key={n}
+            {...row()}
+            href={phoneHref(n)}
+            className="tap relative flex items-center gap-1.5 text-accent tabular-nums hover:underline"
+          >
             <Phone size={14} aria-hidden /> {n}
           </a>
         ))}

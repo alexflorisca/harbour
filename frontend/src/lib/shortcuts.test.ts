@@ -46,6 +46,8 @@ test('keys are read as they are written, on any keyboard', () => {
   expect(pressed(key('о', 'KeyJ'))).toBe('J')
   expect(pressed(key('?', 'Slash', shift))).toBe('?')
   expect(pressed(key('/', 'Slash', { ...meta, ...shift }))).toBe('⌘?')
+  expect(pressed(key('Backspace', 'Backspace', meta))).toBe('⌘⌫')
+  expect(pressed(key('Backspace', 'Backspace'))).toBeNull()
   for (const [k, code] of [
     ['Enter', 'Enter'],
     ['ArrowUp', 'ArrowUp'],
@@ -73,6 +75,8 @@ test('keys that already do something are refused, and it says what', () => {
   expect(refuse('C', named('mail.e'), all)).toContain('Write an email')
   expect(refuse('E', named('app.here'), all)).toContain('Archive')
   expect(refuse('⌘C', named('app.note'), all)).toBeTruthy()
+  expect(refuse('⌘⌫', named('app.note'), all)).toBeTruthy()
+  expect(refuse('⌘⌫', named('lists.trash'), all)).toBeNull()
   expect(refuse('G', named('app.here'), all)).toBeTruthy()
   expect(refuse('⌘J', named('app.note'), all)).toBeNull()
   // Two modules' pages are never both open, and the letters after G are apart from everything.
