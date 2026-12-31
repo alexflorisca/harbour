@@ -108,7 +108,7 @@ function Steps({
     >
       <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
         {/* Like Home's, which appears in its place at the end, but leaving room for the words. */}
-        <div className="relative h-[calc(min(17.5rem,30dvh)+env(safe-area-inset-top))] short:h-10">
+        <div className="relative h-[calc(min(17.5rem,26dvh)+env(safe-area-inset-top))] md:h-[min(17.5rem,30dvh)] short:h-10">
           <div className="absolute inset-0 short:hidden">
             <Harbour now={at(HOURS[step])} events={[]} glides />
           </div>

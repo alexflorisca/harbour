@@ -1,12 +1,13 @@
-import { CreditCard, ListChecks, Mail, Plane, Receipt, Users, type LucideIcon } from 'lucide-react'
+import { CalendarDays, ChefHat, CreditCard, FileText, Mail, Mic, Receipt, ShoppingCart, type LucideIcon } from 'lucide-react'
 
 const JOINED: { from: LucideIcon; to: LucideIcon; text: string }[] = [
-  { from: Mail, to: Plane, text: 'A booking email becomes a trip' },
-  { from: Users, to: ListChecks, text: 'A meeting becomes tasks' },
-  { from: CreditCard, to: Receipt, text: 'A payment finds its receipt' },
+  { from: Mic, to: FileText, text: 'Say it or type it, then find it with one search' },
+  { from: Mail, to: CalendarDays, text: 'Tasks, email and calendar show only what matters now' },
+  { from: ChefHat, to: ShoppingCart, text: 'Recipes fill your shopping list, and habits stay on track' },
+  { from: CreditCard, to: Receipt, text: 'Payments find their receipts' },
 ]
 
-/** What Harbour is for, in a sentence and three examples. */
+/** What Harbour is for, in a sentence and four examples. */
 export function Purpose() {
   return (
     <>
@@ -17,7 +18,7 @@ export function Purpose() {
         All your notes, tasks, email, calendar and more connected and in one calm place. Everything only when it’s needed and easily
         searchable.
       </p>
-      <ul className="mt-7 space-y-4">
+      <ul className="mt-6 space-y-3">
         {JOINED.map(({ from: From, to: To, text }, i) => (
           <li key={text} className="flex animate-enter items-center gap-4" style={{ animationDelay: `${180 + i * 140}ms` }}>
             <span className="flex shrink-0 items-center" aria-hidden>
@@ -32,7 +33,7 @@ export function Purpose() {
                 <To size={18} strokeWidth={1.75} />
               </span>
             </span>
-            <span className="text-[0.9375rem] font-medium">{text}</span>
+            <span className="min-w-0 text-[0.9375rem] leading-snug font-medium text-pretty">{text}</span>
           </li>
         ))}
       </ul>
