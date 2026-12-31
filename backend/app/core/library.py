@@ -11,7 +11,7 @@ from fastapi import File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
-from .. import ai, autofile, connections, drive_edit, items, listing, modules, offline, private, receipts, tenant
+from .. import ai, autofile, connections, drive_edit, items, listing, markdown_io, modules, offline, private, receipts, tenant
 from .. import organise as organise_ai
 from .. import worker as worker_module
 from ..config import get_settings
@@ -54,6 +54,10 @@ class NoteIn(BaseModel):
     id: str | None = Field(default=None, pattern=NEW_ID)
     title: str = ""
     body_html: str = ""
+    # Written as Markdown instead, by an app without an editor.
+    markdown: str = Field("", max_length=2_000_000)
+    # The Markdown is an answer from Ask, which may not load pictures or link off-site.
+    answer: bool = False
     notebook_id: str | None = None
     tags: list[str] = []
 
@@ -117,10 +121,12 @@ def list_items(
 
 @routes.post("/api/items", status_code=201)
 def create_note(body: NoteIn):
+    written = markdown_io.answer_to_html if body.answer else markdown_io.to_html
     with transaction() as c:
         if body.id and c.execute("SELECT 1 FROM items WHERE id = ?", (body.id,)).fetchone():
             return items.get_item(body.id)
-        item_id = items.create_item(c, kind="note", title=body.title, body_html=body.body_html,
+        item_id = items.create_item(c, kind="note", title=body.title,
+                                    body_html=body.body_html or written(body.markdown, line_breaks=True),
                                     notebook_id=body.notebook_id, tags=body.tags, item_id=body.id)
     item = items.get_item(item_id)
     worker_module.note_saved(item)
@@ -146,6 +152,17 @@ def recently_edited(limit: int = Query(5, ge=1, le=50)):
 @routes.get("/api/items/{item_id}")
 def get_item(item_id: str):
     return items.get_item(item_id)
+
+
+@routes.get("/api/items/{item_id}/markdown")
+def item_as_markdown(item_id: str):
+    """What an item says, for an app that shows Markdown: its own words, then what was read from its files."""
+    item = items.get_item(item_id)
+    if item["email"] and item["email"].get("body"):
+        return {"title": item["title"], "markdown": item["email"]["body"]}
+    parts = [markdown_io.to_markdown(item["body_html"]) if item["body_html"] else "",
+             item["extracted_markdown"] or item["extracted_text"]]
+    return {"title": item["title"], "markdown": "\n\n".join(p.strip() for p in parts if p and p.strip())}
 
 
 @routes.patch("/api/items/{item_id}")

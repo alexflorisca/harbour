@@ -56,6 +56,22 @@ def to_html(text: str, line_breaks: bool = False) -> str:
     return str(soup).strip()
 
 
+def answer_to_html(text: str, line_breaks: bool = False) -> str:
+    """An answer from Ask as a note's body, with no pictures and no links but Harbour's own, as in the app's
+    answerNote.ts: a source someone else wrote could have talked the AI into an address with words from other notes in
+    it. Any HTML in it stays as text."""
+    md = MarkdownIt("commonmark", {"breaks": line_breaks, "html": False}).enable(["table", "strikethrough"])
+    soup = BeautifulSoup(md.render(text), "html.parser")
+    for img in soup.find_all("img"):
+        img.replace_with(img.get("alt", ""))
+    for a in soup.find_all("a"):
+        if not re.match(r"/(?![/\\])", a.get("href", "")):
+            a.unwrap()
+    for ul in soup.find_all("ul"):
+        _checklists(soup, ul)
+    return str(soup).strip()
+
+
 def plain(text: str) -> str:
     """A line of Markdown as its words alone."""
     return BeautifulSoup(MarkdownIt("commonmark").renderInline(text), "html.parser").get_text().strip()
