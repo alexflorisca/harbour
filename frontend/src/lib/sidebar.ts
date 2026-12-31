@@ -172,12 +172,17 @@ export function useSidebarLayout(): SidebarLayout {
 export function useSaveSidebarLayout() {
   const qc = useQueryClient()
   return useMutation({
+    mutationKey: ['sidebar-layout'],
+    // One after another, so the last change is the one that stays.
+    scope: { id: 'sidebar-layout' },
     mutationFn: api.setSidebarLayout,
     onMutate: (sidebar) => {
+      void qc.cancelQueries({ queryKey: ['capabilities'] })
       qc.setQueryData<Capabilities>(['capabilities'], (c) => c && { ...c, sidebar })
     },
     onSuccess: ({ sidebar }) => {
-      qc.setQueryData<Capabilities>(['capabilities'], (c) => c && { ...c, sidebar })
+      // With another on its way, this is behind what is shown.
+      if (qc.isMutating({ mutationKey: ['sidebar-layout'] }) === 1) qc.setQueryData<Capabilities>(['capabilities'], (c) => c && { ...c, sidebar })
     },
     onError: (e) => {
       qc.invalidateQueries({ queryKey: ['capabilities'] })

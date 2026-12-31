@@ -24,6 +24,7 @@ export function TaskRow({
   task,
   showList,
   dated,
+  toBuy,
   subtasks,
   isSubtask,
   old,
@@ -32,6 +33,8 @@ export function TaskRow({
   showList?: boolean
   /** The heading above already says when it's due, so the row doesn't repeat it. */
   dated?: boolean
+  /** Something on the shopping list: what isn't set stays off the row, as things to buy hardly ever need a time or a priority. */
+  toBuy?: boolean
   subtasks?: Task[]
   isSubtask?: boolean
   /** When it was added, on the day to ask whether an old task is still wanted. */
@@ -115,16 +118,16 @@ export function TaskRow({
                 the row has focus, so a list reads as tasks rather than rows of controls. So does what already shows: a date the
                 heading says, and the priority in the ring. The wrapper hides too: an empty one would still take a gap
                 and push the rest of the line in. On desktop all of it sits beside the task, or under a long one. */}
-              <DueDate task={task} onChange={change} quiet={dated} />
-              <TimeChoice task={task} onChange={change} />
+              {(!toBuy || task.due) && <DueDate task={task} onChange={change} quiet={dated} />}
+              {(!toBuy || task.time) && <TimeChoice task={task} onChange={change} />}
               {!task.done && (
                 <>
-                  <RepeatChoice task={task} onChange={change} />
-                  <PriorityChoice task={task} onChange={change} />
+                  {(!toBuy || task.repeat) && <RepeatChoice task={task} onChange={change} />}
+                  {(!toBuy || !!task.priority) && <PriorityChoice task={task} onChange={change} />}
                 </>
               )}
-              {!task.done && !isSubtask && !task.shared_by && <WaitChoice task={task} onChange={change} />}
-              {!task.done && !isSubtask && (
+              {!toBuy && !task.done && !isSubtask && !task.shared_by && <WaitChoice task={task} onChange={change} />}
+              {!toBuy && !task.done && !isSubtask && (
                 <button
                   onClick={() => setAddingSub(true)}
                   title="Add a subtask"

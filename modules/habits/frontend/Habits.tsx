@@ -44,6 +44,8 @@ export default function HabitsPage() {
 
   const setDay = async (h: Habit, day: string, time: Time) => {
     const done = !daysAt(h, time).includes(day)
+    // A list already on its way would show it as it was.
+    await qc.cancelQueries({ queryKey: key })
     qc.setQueryData<Habit[]>(key, (list) => list?.map((x) => (x.id === h.id ? tick(x, day, time, done) : x)))
     try {
       await api.setHabitDay(h.id, day, done, time === 'any' ? undefined : time)
