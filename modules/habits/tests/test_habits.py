@@ -41,6 +41,19 @@ def test_habits_keep_days_without_streaks(client):
     assert client.get("/api/habits", params={"since": "2026-12-07"}).json()[0]["total"] == 2
 
 
+def test_the_weeks_before_come_counted(client):
+    h = client.post("/api/habits", json={"name": "Stretch", "time": "morning,evening"}).json()
+    client.post("/api/habits", json={"name": "Walk"})
+    # A Sunday, the Monday after, and later in that week; then a day on or after `since`.
+    for day in ("2026-11-29", "2026-11-30", "2026-12-04", "2026-12-07"):
+        client.put(f"/api/habits/{h['id']}/days/{day}")
+    client.put(f"/api/habits/{h['id']}/days/2026-12-06", params={"time": "evening"})
+
+    stretch, walk = client.get("/api/habits", params={"since": "2026-12-07"}).json()
+    assert stretch["earlier"] == {"2026-11-23": 1, "2026-11-30": 2.5}
+    assert stretch["days"] == ["2026-12-07"] and walk["earlier"] == {}
+
+
 def test_deleting_a_habit_takes_its_days_and_leaves_the_rest(client):
     from app.db import connect
 

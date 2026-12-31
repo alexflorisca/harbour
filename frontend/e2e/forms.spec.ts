@@ -55,3 +55,17 @@ test('tapping outside a form keeps what was typed, and two quick taps on its but
   const habits = await (await request.get('/api/habits?since=2026-01-01')).json()
   expect(habits.filter((h: { name: string }) => h.name === 'Oil the oars')).toHaveLength(1)
 })
+
+test('a habit opens to its week and all the time since it was started', async ({ page, request }) => {
+  const { id } = await (await request.post('/api/habits', { data: { name: 'Splice a rope' } })).json()
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+  for (const days of [21, 20, 7]) await request.put(`/api/habits/${id}/days/${ago(days)}`)
+  await page.goto('/habits')
+  const habit = page.locator(`[data-habit="${id}"]`)
+  const row = habit.locator('button[aria-expanded]')
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
+  await row.tap()
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+  await expect(habit.getByRole('img', { name: /^4 weeks so far/ })).toBeVisible()
+  await expect(habit.getByText(/^Done 3 times since /)).toBeVisible()
+})
