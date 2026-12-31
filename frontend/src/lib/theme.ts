@@ -1,4 +1,5 @@
-import { Capacitor, registerPlugin, SystemBars, SystemBarsStyle } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
+import { colourClock } from './clock'
 
 /** The Android app's own part in opening without a flash (OpeningPlugin.java). */
 interface OpeningPlugin {
@@ -42,9 +43,7 @@ export function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle('dark', dark)
   window.dispatchEvent(new Event('themechange'))
   rememberLook()
-  // The phone's own clock and icons sit over the page, so they follow the app's theme rather than the phone's.
-  if (Capacitor.isNativePlatform() && Capacitor.isPluginAvailable('SystemBars'))
-    void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {})
+  colourClock(dark)
 }
 
 export function getPalette(): Palette {

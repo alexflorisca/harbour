@@ -101,7 +101,7 @@ export default function DatePicker({
       onTouchStart={(e) => e.stopPropagation()}
       role="dialog"
       aria-label="Choose a date"
-      style={{ top: at?.top ?? -9999, left: at?.left ?? 0, width: WIDTH }}
+      style={{ top: at ? `max(${at.top}px, env(safe-area-inset-top))` : -9999, left: at?.left ?? 0, width: WIDTH }}
       className="fixed z-[70] origin-top-left animate-pop popover p-3"
     >
       <div className="mb-2 flex items-center gap-1">

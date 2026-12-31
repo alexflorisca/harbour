@@ -107,7 +107,7 @@ export default function PopMenu({
         ref={box}
         role="menu"
         aria-label={label}
-        style={{ top: at?.top ?? 0, left: at?.left ?? 0, visibility: at ? undefined : 'hidden' }}
+        style={{ top: at ? `max(${at.top}px, env(safe-area-inset-top))` : 0, left: at?.left ?? 0, visibility: at ? undefined : 'hidden' }}
         className={clsx(
           'popover fixed z-[70] max-h-[min(24rem,calc(100dvh-1rem))] max-w-[calc(100vw-1rem)] animate-pop overflow-y-auto p-1 text-sm text-ink',
           width,

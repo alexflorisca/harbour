@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { Download, FileText, X, Mic } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, pageImageUrl, type FileRef, type Item } from '../../api'
+import { useClockOnBlack } from '../../lib/clock'
 import { bytes, Highlight, hitRegex } from '../../lib/format'
 import { hasPdfViewer } from '../../lib/ios'
 import { readable } from './media'
@@ -128,6 +129,7 @@ export function PdfPages<Pages extends { count: number }>({
 }
 
 function PageZoom({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+  useClockOnBlack()
   return (
     <div className="fixed inset-0 z-50 overflow-auto bg-black pt-[env(safe-area-inset-top)]">
       <button

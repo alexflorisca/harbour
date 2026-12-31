@@ -1,5 +1,6 @@
 import { Check, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useClockOnBlack } from '@/lib/clock'
 import { plural } from '@/lib/format'
 import { newId } from '@/lib/newId'
 
@@ -17,6 +18,7 @@ interface Shot {
  * older Android app), so the phone's own camera can be used instead.
  */
 export default function Camera({ onDone, onUnavailable }: { onDone: (files: File[]) => void; onUnavailable: () => void }) {
+  useClockOnBlack()
   const video = useRef<HTMLVideoElement>(null)
   const stream = useRef<MediaStream | null>(null)
   const [ready, setReady] = useState(false)
