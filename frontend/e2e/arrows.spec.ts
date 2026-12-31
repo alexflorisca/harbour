@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { addDays, format } from 'date-fns'
 
 // Every page, sheet and picker is moved through with the arrows.
 
@@ -46,6 +47,33 @@ test('notes shown as pictures are moved through before one is opened, and from t
   await expect(page).toHaveURL(/item=/)
   await page.goto('/?view=notes')
   await page.getByRole('button', { name: 'Show as a list' }).click()
+})
+
+test('a day’s name in the calendar never covers the row the arrows are on', async ({ page, request }) => {
+  const day = (n: number) => format(addDays(new Date(), n), 'yyyy-MM-dd')
+  const made: string[] = []
+  for (let n = 1; n < 13; n++) {
+    const task = await request.post('/api/tasks', { data: { text: `Coil rope ${n}`, due: day(1 + (n % 3)), list: 'ropes' } })
+    made.push((await task.json()).id)
+  }
+  await page.setViewportSize({ width: 1000, height: 520 })
+  await page.goto('/calendar')
+  await expect(page.getByText('Coil rope 12')).toBeVisible()
+  /** How far the row is clear of the heading above it, which has to fit the line around it (6 px). */
+  const clear = () =>
+    page.evaluate(() => {
+      const row = document.activeElement!
+      const heading = row.closest('section')!.querySelector('h2')!.parentElement!
+      return row.getBoundingClientRect().top - heading.getBoundingClientRect().bottom
+    })
+  for (const key of ['ArrowDown', 'ArrowUp']) {
+    for (let n = 0; n < 12; n++) {
+      await press(page, key)
+      expect(await clear()).toBeGreaterThanOrEqual(6)
+    }
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/calendar-${key}.png` })
+  }
+  for (const id of made) await request.delete(`/api/tasks/${id}`)
 })
 
 test('tabs go along by ← and →', async ({ page }) => {

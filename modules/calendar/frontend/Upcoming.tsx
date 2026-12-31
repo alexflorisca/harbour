@@ -184,8 +184,9 @@ function DaySection({
   const aside = b.during.length ? b.during.join(', ') : farOff(d.day, now)
 
   return (
-    <section aria-label={format(date, 'EEEE d MMMM')} className="animate-enter pb-5">
-      <div className="sticky top-0 z-10 -mx-1 flex items-baseline gap-2 bg-bg px-1 py-2">
+    // The arrows stop a row below the day's name, which stays at the top.
+    <section aria-label={format(date, 'EEEE d MMMM')} className="animate-enter pb-5 [&_[data-row]]:scroll-mt-12">
+      <div className="sticky top-0 z-10 -mx-1 flex items-baseline gap-2 bg-bg px-1 pt-2 pb-1">
         <h2 className="shrink-0">
           <button onClick={onOpen} title="Open this day" className="press flex items-baseline gap-2 text-left">
             <span className={clsx('section-title', onToday && 'text-accent')}>{dayName(d.day)}</span>
@@ -195,7 +196,8 @@ function DaySection({
         {aside && <span className="ml-auto truncate text-xs text-muted">{aside}</span>}
       </div>
 
-      <ul>
+      {/* Room for the line around the first row, which the day's name would cover. */}
+      <ul className="pt-1.5">
         {b.trips.map((t) => (
           <Row key={t.id} line={dashed}>
             <TripLink trip={t} day={d.day} />
