@@ -33,7 +33,8 @@ import { useComeBack, useLaterMenu, useNudgeMenu } from './comeBack'
 import { whenWords } from './when'
 import { MessageBody } from './Body'
 import { Labels } from './Labels'
-import MakeFrom from './MakeFrom'
+import MakeEvent from './MakeEvent'
+import { makeTask } from './makeTask'
 import { fileSize } from './size'
 import MoreMenu from '@/components/item/MoreMenu'
 import { ToolButton } from '@/components/item/parts'
@@ -90,7 +91,7 @@ export default function Reader({
   const [shown, setShown] = useState<Set<string>>(new Set())
   const marked = useRef(false)
   const [labelling, setLabelling] = useState(false)
-  const [making, setMaking] = useState<'task' | 'event' | null>(null)
+  const [makingEvent, setMakingEvent] = useState(false)
   const [scroller, setScroller] = useState<HTMLElement | null>(null)
   const [content, setContent] = useState<HTMLElement | null>(null)
   // Not while answering: the answer is written in the conversation, at full size.
@@ -241,7 +242,7 @@ export default function Reader({
   return (
     <Sheet
       label={c?.subject ?? thread?.subject ?? 'Email'}
-      onClose={() => !labelling && !making && onClose()}
+      onClose={() => !labelling && !makingEvent && onClose()}
       size="lg"
       swipeToClose={!answering && !text.trim()}
       // As in the list: right archives, left keeps it for later.
@@ -281,13 +282,13 @@ export default function Reader({
                     },
                   {
                     icon: <ListPlus size={15} />,
-                    label: 'Add task',
-                    onClick: () => setMaking('task'),
+                    label: 'Create task',
+                    onClick: () => void makeTask(qc, id),
                   },
                   canAddEvent && {
                     icon: <CalendarPlus size={15} />,
                     label: 'Add event',
-                    onClick: () => setMaking('event'),
+                    onClick: () => setMakingEvent(true),
                   },
                   canAct && {
                     icon: <MailOpen size={15} />,
@@ -452,7 +453,7 @@ export default function Reader({
       )}
       {laterMenu.menu}
       {nudgeMenu.menu}
-      {making && c && <MakeFrom c={c} kind={making} onClose={() => setMaking(null)} />}
+      {makingEvent && c && <MakeEvent c={c} onClose={() => setMakingEvent(false)} />}
       {labelling && c && <Labels c={c} onClose={() => setLabelling(false)} />}
     </Sheet>
   )

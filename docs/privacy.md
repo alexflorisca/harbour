@@ -22,7 +22,7 @@ None of this applies when the AI runs on the same computer (Ollama, or another s
 | What promotions have on offer | By itself, for each new email that Gmail files under Promotions and is selling something | Doesn't send an email with any secret or detail; its subject is shown instead |
 | Who is waiting for a reply | By itself, for unanswered emails sent to you in the last two weeks: up to three of a conversation's latest messages | Skips a conversation with any secret or detail |
 | Whether an email means a task is done or waiting | By itself, for each new email to or from someone an open task is about, or in the conversation it was made from: that email and up to eight of those tasks | Doesn't send an email with any secret or detail, and goes by its wording here instead; leaves out tasks with any |
-| Tasks and events from an email | When Add task or Add event is tapped: up to four of the conversation's latest messages | Leaves out a conversation with a secret and says so; cuts details otherwise |
+| Tasks and events from an email | When Create task or Add event is tapped: up to four of the conversation's latest messages | Leaves out a conversation with a secret and says so; cuts details otherwise |
 | Steps of a task | When Break it down is tapped: the task's words and those of its subtasks | Sends nothing for a task with a secret; cuts details otherwise |
 | Meeting write-ups | After a meeting | Leaves out what was said in those turns |
 | Ask | When asked | Leaves out items with secrets and lists them under the answer; cuts details from the rest |

@@ -1,7 +1,8 @@
-"""What an open email could become: the tasks in it, and the event it is about.
+"""What an open email becomes when the person asks: a task, with others under it when it asks for several things, or the
+event it is about, which is shown to them to check first.
 
-Read only when the person asks to add one, and shown to them to check before anything is added. Without an AI, or when
-the email holds something that may not be sent to one, the subject and any date written out in full are used.
+Without an AI, or when the email holds something that may not be sent to one, the subject and any date written out in
+full are used.
 """
 
 import json
@@ -9,8 +10,9 @@ import logging
 import re
 from datetime import date, datetime
 
-from app import ai, email_dates, gcal, private
+from app import ai, email_dates, gcal, private, tasks
 from app.dates import written_date
+from app.db import now
 
 from . import conversation
 
@@ -20,17 +22,22 @@ log = logging.getLogger(__name__)
 MESSAGES = 4
 CHARS = 6000
 MOST_TASKS = 10
+# For an email with no subject.
+NO_WORDS = {"text": "Look at this email", "due": None, "time": None}
 TIME = re.compile(r"([01]\d|2[0-3]):[0-5]\d")
 
 SYSTEM = """You help someone turn an email into things on their to-do list or an event in their calendar. You get a \
 conversation, its latest messages, oldest first, and today's date. "the reader" is the person you help.
 
 Return:
+- summary: the conversation as one thing to do, whatever else you return: a single line that sums up all that is asked \
+of the reader and says who or what it is about ("Get the flat viewing ready for Sam"), starting with a verb, at most 12 \
+words, in the email's language.
 - tasks: what the reader has to do because of it, most important first. Each has text, a short instruction that makes \
 sense on its own months later ("Send Priya the signed lease", "Pay the water bill"), starting with a verb, at most 12 \
 words, in the email's language; due, the day it must be done by (YYYY-MM-DD) if the email gives one; and time (HH:MM, 24-hour) \
-if it gives one. Usually there is one task, and rarely more than three: join steps of one job. If a reply is wanted, \
-that is a task that says who to and about what. Leave out what the reader has already done, or what other people will \
+if it gives one. Give one for each separate thing that is asked, which is often just one: join steps of one job. If only \
+a reply is wanted, that is a task that says who to and about what. Leave out what the reader has already done, or what other people will \
 do. When nothing is asked of the reader, return none.
 - event: the one thing in the conversation that happens on a day the reader would go to or join (a meeting, dinner, \
 appointment, booking, party), as last agreed. Its title is what they would write in a calendar ("Dinner with Sam"), at \
@@ -45,6 +52,7 @@ NULLABLE = {"type": ["string", "null"]}
 SCHEMA = {
     "type": "object",
     "properties": {
+        "summary": {"type": "string"},
         "tasks": {"type": "array", "items": {
             "type": "object",
             "properties": {"text": {"type": "string"}, "due": NULLABLE, "time": NULLABLE},
@@ -55,13 +63,39 @@ SCHEMA = {
                            "minutes": {"type": ["integer", "null"]}, "last": NULLABLE, "location": {"type": "string"}},
             "required": ["title", "day", "at", "minutes", "last", "location"], "additionalProperties": False}]},
     },
-    "required": ["tasks", "event"], "additionalProperties": False,
+    "required": ["summary", "tasks", "event"], "additionalProperties": False,
 }
 
 
-def look(thread_id: str) -> dict:
-    """{"tasks", "event", "private"}: the tasks as Speak shapes them, at least one, and the event or None. `private` is
-    set when the AI wasn't shown the email."""
+def event(thread_id: str) -> dict:
+    """{"event", "private"}: the event to offer, or None. `private` is set when the AI wasn't shown the email."""
+    c, messages, said, kept_back = _look(thread_id)
+    return {"event": _event(said["event"]) if said else _plain_event(c["subject"], messages), "private": kept_back}
+
+
+def make_task(thread_id: str) -> dict:
+    """{"task", "under", "private"}: the task made from an email and linked to it, and how many were made under it. An
+    email that asks for one thing makes one task. One that asks for several makes one that sums them up, for the day the
+    first is due, with each of them under it."""
+    c, _, said, kept_back = _look(thread_id)
+    found = [t for t in map(_task, (said or {}).get("tasks") or []) if t][:MOST_TASKS]
+    summary = _task({"text": (said or {}).get("summary")}) or _task({"text": email_dates.clean_subject(c["subject"])}) or NO_WORDS
+    top, under = (found[0], []) if len(found) == 1 else (
+        {**summary, "due": min((t["due"] for t in found if t["due"]), default=None)}, found)
+    made = tasks.add(**top, link=c["link"], link_title=c["subject"])
+    at = now()
+    try:
+        for t in under:
+            tasks.add(**t, parent_id=made["id"], created_at=at)
+    except Exception:
+        # Half of what was asked would look like all of it.
+        tasks.delete(made["id"])
+        raise
+    return {"task": made, "under": len(under), "private": kept_back}
+
+
+def _look(thread_id: str) -> tuple[dict, list[dict], dict | None, bool]:
+    """The conversation, its latest messages, what the AI said of them, and whether it wasn't shown them."""
     c = conversation.read(thread_id)
     messages = c["messages"][-MESSAGES:]
     kept_back = ai.available() and ai.elsewhere() and any(private.withheld(c["subject"], m["text"]) for m in messages)
@@ -71,9 +105,7 @@ def look(thread_id: str) -> dict:
             said = _ask(c["subject"], messages)
         except Exception:  # noqa: BLE001 - the subject still makes a task
             log.warning("couldn't ask what an email could become", exc_info=True)
-    tasks = [t for t in map(_task, (said or {}).get("tasks") or []) if t][:MOST_TASKS]
-    return {"tasks": tasks or [_task({"text": email_dates.clean_subject(c["subject"])})],
-            "event": _event(said["event"]) if said else _plain_event(c["subject"], messages), "private": kept_back}
+    return c, messages, said, kept_back
 
 
 def _ask(subject: str, messages: list[dict]) -> dict | None:
@@ -101,8 +133,7 @@ def _time(value: object) -> str | None:
 def _task(t: dict) -> dict | None:
     text = " ".join(str(t.get("text") or "").split())[:300]
     due = _day(t.get("due"))
-    return {"type": "task", "text": text, "due": due, "time": _time(t.get("time")) if due else None, "repeat": None,
-            "list": None, "priority": 0} if text else None
+    return {"text": text, "due": due, "time": _time(t.get("time")) if due else None} if text else None
 
 
 def _event(e: dict | None) -> dict | None:
