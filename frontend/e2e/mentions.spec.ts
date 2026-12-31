@@ -204,7 +204,7 @@ test('one backspace deletes a whole name', async ({ page, request }) => {
   await page.getByText('Thank @Sam Reed').click({ position: { x: 5, y: 8 } })
   await page
     .getByRole('dialog')
-    .getByRole('button', { name: 'Thank @Sam Reed' })
+    .getByRole('button', { name: 'Change the words' })
     .click({ position: { x: 3, y: 8 } })
   await page.keyboard.press('Backspace')
   await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Task', exact: true })).toHaveValue('Thank ')
