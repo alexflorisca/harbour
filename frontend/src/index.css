@@ -249,6 +249,99 @@
     animation: fade 1.2s ease-out both;
   }
 }
+/* The harbour behind a whole page on a wide window (components/Backdrop.tsx), and the ground its middle stands on. How
+   strong the picture is and how far the middle stands out are set here and nowhere else. */
+:root {
+  --backdrop: 85%;
+  --middle: var(--panel);
+  --middle-card: color-mix(in oklab, var(--accent) 3%, var(--bg));
+  --middle-raised: color-mix(in oklab, var(--ink) 3%, var(--raised));
+  --middle-line: var(--line);
+  --middle-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 6%, transparent), 0 8px 50px color-mix(in oklab, var(--accent) 14%, transparent);
+}
+.dark {
+  --middle: color-mix(in oklab, var(--accent) 2%, color-mix(in oklab, var(--panel) 72%, var(--bg)));
+  --middle-card: color-mix(in oklab, var(--accent) 3%, color-mix(in oklab, var(--panel) 40%, var(--raised)));
+  --middle-raised: color-mix(in oklab, var(--ink) 5%, var(--raised));
+  --middle-line: color-mix(in oklab, var(--ink) 9%, var(--raised));
+  --middle-shadow: 0 0 60px rgb(0 0 0 / 0.35);
+}
+.backdrop {
+  opacity: var(--backdrop);
+  --high: 0%;
+  --mid: 2%;
+}
+/* The moon and stars are pale, so in the light theme the sky has to be darker for them. */
+.backdrop-night {
+  --high: 22%;
+  --mid: 14%;
+}
+.dark .backdrop-night {
+  --high: 0%;
+  --mid: 2%;
+}
+.backdrop-sky {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--accent) var(--high), var(--ground)),
+    color-mix(in oklab, var(--accent) var(--mid), var(--ground)) 35%,
+    color-mix(in oklab, var(--accent) 13%, var(--ground))
+  );
+}
+.backdrop-sea {
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--accent) 17%, var(--ground)), color-mix(in oklab, var(--accent) 3%, var(--ground)));
+}
+.backdrop-hills {
+  fill: color-mix(in oklab, var(--accent) 13%, var(--ground));
+}
+.backdrop-day-far {
+  fill: color-mix(in oklab, var(--accent) 12%, var(--ground));
+}
+.backdrop-day {
+  fill: color-mix(in oklab, var(--accent) 24%, var(--ground));
+}
+.backdrop-tide-far {
+  fill: color-mix(in oklab, var(--accent) 10%, var(--ground));
+}
+.backdrop-tide-top {
+  stop-color: color-mix(in oklab, var(--accent) 17%, var(--ground));
+}
+.backdrop-tide-foot {
+  stop-color: color-mix(in oklab, var(--accent) 3%, var(--ground));
+}
+.backdrop-star {
+  fill: var(--glow);
+}
+.basket-handle {
+  stroke: color-mix(in oklab, var(--accent) 45%, var(--ground));
+}
+.boat-behind {
+  opacity: calc(var(--backdrop) * 0.9);
+}
+.boat-behind:is(:hover, :focus-visible) {
+  opacity: 1;
+}
+.middle-ground {
+  background: var(--middle);
+  box-shadow: var(--middle-shadow);
+}
+/* What scrolls over the middle. Its page, cards and lines are a step lighter than elsewhere, to stand out from that ground.
+   The --color ones are worked out on :root, so they are said again. */
+.on-middle {
+  --bg: var(--middle);
+  --panel: var(--middle-card);
+  --raised: var(--middle-raised);
+  --line: var(--middle-line);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+}
+/* On a page of lists the ground is `panel`, and boxes on it are `bg`. */
+.on-middle.of-lists {
+  --bg: var(--middle-card);
+  --panel: var(--middle);
+}
 /* Drawn inside a card, whose colour it fades into. */
 .harbour.on-panel {
   --ground: var(--panel);

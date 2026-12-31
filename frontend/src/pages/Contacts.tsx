@@ -1,10 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import clsx from 'clsx'
 import { ChevronRight, Loader2, Plus, RefreshCw, Users } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api, type Contact, type ContactsStatus } from '../api'
 import Avatar from '../components/Avatar'
+import { Middle, OVER_BACKDROP, useBackdrop } from '../components/Backdrop'
 import Loading from '../components/Loading'
 import { row } from '../lib/rows'
 import { useScrolledHairline } from '../lib/scrolled'
@@ -19,7 +21,7 @@ import PhoneContactsOffer from '../components/PhoneContactsOffer'
 import { phoneHref } from '../lib/phones'
 import { showError } from '../lib/showError'
 import { SaveToGoogle } from './contacts/SaveToGoogle'
-import { Boats } from './contacts/Boats'
+import { Boats, BoatsAtSides, Waters } from './contacts/Boats'
 import { boats, emailed, lately } from './contacts/near'
 import { useWaiting } from './contacts/useWaiting'
 import { Worth } from './contacts/Worth'
@@ -30,6 +32,7 @@ const FIRST = 100
 
 export default function ContactsPage() {
   const { hairline, onScroll } = useScrolledHairline()
+  const { ref, main, wide } = useBackdrop()
   const [all, setAll] = useState(false)
   const qc = useQueryClient()
   const status = useQuery({
@@ -71,8 +74,10 @@ export default function ContactsPage() {
   )
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-panel">
+    <main ref={ref} className={clsx('flex min-w-0 flex-1 flex-col', wide ? OVER_BACKDROP : 'bg-panel')}>
+      {wide && <Waters main={main} />}
       <PageHeader
+        clear={wide}
         title="Contacts"
         icon={Users}
         hairline={hairline}
@@ -89,7 +94,9 @@ export default function ContactsPage() {
           </>
         }
       />
-      <div className="flex-1 overflow-y-auto" onScroll={onScroll}>
+      {wide && <Middle />}
+      <div className={clsx('flex-1 overflow-y-auto', wide && 'on-middle of-lists relative')} onScroll={onScroll}>
+        {wide && ready && afloat.length > 0 && <BoatsAtSides main={main} near={afloat} />}
         <div className="mx-auto max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
           {ready && s?.error && <p className="mb-3 rounded-xl bg-accent-soft px-3 py-2 text-sm">{s.error}</p>}
           <PhoneContactsOffer />
@@ -109,7 +116,7 @@ export default function ContactsPage() {
           ) : (
             <>
               <Worth people={people} />
-              {afloat.length > 0 && <Boats near={afloat} />}
+              {!wide && afloat.length > 0 && <Boats near={afloat} />}
               {near.length > 0 && list('Lately', near, true)}
               {rest.length > 0 && list('Everyone else', shown)}
               {rest.length > shown.length && (

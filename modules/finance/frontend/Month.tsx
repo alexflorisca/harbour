@@ -7,13 +7,15 @@ import { toast } from 'sonner'
 import Collapse from '@/components/Collapse'
 import { api, type Overview, type Upcoming } from './api'
 import Learn from './Learn'
-import { headline, money, symbol } from './format'
+import { headline, money } from './format'
 import { Section } from './shared'
-import { Tide } from './Tide'
+import { Tide, tideOf } from './Tide'
 import { dayLabel, PACE } from './ui'
 import { showError } from '@/lib/showError'
 
-export function Month({ o }: { o: Overview }) {
+/** `behind`: the tide is behind the whole page, so there's none here. */
+export function Month({ o, behind }: { o: Overview; behind?: boolean }) {
+  const tide = behind ? undefined : tideOf(o)
   const c = o.currency
   const qc = useQueryClient()
   const refresh = () => qc.invalidateQueries({ queryKey: ['finance'] })
@@ -33,9 +35,6 @@ export function Month({ o }: { o: Overview }) {
     { label: 'Set aside', value: o.set_aside, className: 'bg-accent/25' },
     { label: 'Spent', value: o.spent, className: 'bg-accent' },
   ].filter((p) => p.value > 0)
-  // How far through the month today is.
-  const [from, to, today] = [o.start, o.end, o.today].map((d) => parseISO(d).getTime())
-  const gone = (today - from) / Math.max(to - from, 1)
   const top = Math.max(...o.categories.map((x) => Math.max(x.spent, x.typical)), 1)
 
   return (
@@ -47,7 +46,7 @@ export function Month({ o }: { o: Overview }) {
         </p>
         <p className="mt-2 text-sm text-muted tabular-nums">{headline(o.left, o.per_day, o.days_left, c)}</p>
         {o.pace && <p className="mt-0.5 text-sm text-muted">{PACE[o.pace]}</p>}
-        {(o.basis === 'balance' || o.income > 0) && <Tide left={o.left / Math.max(o.left + o.spent, 1)} gone={gone} symbol={symbol(c)} />}
+        {tide && <Tide {...tide} />}
         {o.basis === 'balance' && (
           <AddsUp>
             <FromBalance o={o} />

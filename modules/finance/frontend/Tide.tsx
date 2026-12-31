@@ -1,8 +1,30 @@
+import { parseISO } from 'date-fns'
+import { useId } from 'react'
+import { Backdrop, Drawing } from '@/components/Backdrop'
 import { CoinPile } from '@/components/Coins'
 import { Boat } from '@/components/Scene'
+import type { Overview } from './api'
+import { symbol } from './format'
 
 /** The water's surface across 400, `y` down from the top, with a slow swell in it. */
 const surface = (y: number, swell: number) => `M0 ${y}q25-${swell} 50 0t50 0 50 0 50 0 50 0 50 0 50 0 50 0V100H0Z`
+
+interface Level {
+  /** The share of the month's spending money that is left. */
+  left: number
+  /** How far through the month today is. */
+  gone: number
+  symbol: string
+}
+
+/** What the tide shows, or nothing when there's no saying what is left. */
+export function tideOf(o: Overview): Level | undefined {
+  if (!o.has_data || (o.basis !== 'balance' && o.income <= 0)) return
+  const [from, to, today] = [o.start, o.end, o.today].map((d) => parseISO(d).getTime())
+  return { left: o.left / Math.max(o.left + o.spent, 1), gone: (today - from) / Math.max(to - from, 1), symbol: symbol(o.currency) }
+}
+
+const part = (n: number) => Math.min(1, Math.max(0, n))
 
 const FULL = 34
 const EMPTY = 84
@@ -12,10 +34,10 @@ const EMPTY = 84
  * as far across as the month has. The sun is a coin of the account's currency, and the water is read against a pile of
  * coins. The figures beside it say the same.
  */
-export function Tide({ left, gone, symbol }: { left: number; gone: number; symbol: string }) {
-  const y = EMPTY - (EMPTY - FULL) * Math.min(1, Math.max(0, left))
+export function Tide({ left, gone, symbol }: Level) {
+  const y = EMPTY - (EMPTY - FULL) * part(left)
   // Clear of both edges, where the picture fades and the post stands.
-  const x = 8 + 70 * Math.min(1, Math.max(0, gone))
+  const x = 8 + 70 * part(gone)
   return (
     <div data-light="dawn" className="harbour on-panel relative -mx-4 mt-1 h-28 overflow-hidden" aria-hidden>
       <div className="harbour-haze absolute inset-0" />
@@ -51,4 +73,62 @@ export function Tide({ left, gone, symbol }: { left: number; gone: number; symbo
       </svg>
     </div>
   )
+}
+
+/** The same behind the whole page, on a wide window. The boat skips the middle, which the figures are in. */
+export function TideBehind({ main, level }: { main: HTMLElement | null; level?: Level }) {
+  const id = useId()
+  const gone = part(level?.gone ?? 0)
+  return (
+    <Backdrop
+      main={main}
+      horizon={level ? 0.9 - 0.42 * part(level.left) : 0.8}
+      sun={(v) => ({ x: v.right + v.side * 0.6, y: v.horizon - 150, size: 88 })}
+      behind={(v) =>
+        level && (
+          <Drawing>
+            <g opacity=".6" transform={`translate(${v.right + v.side * 0.6} ${v.horizon - 150})`}>
+              <circle className="harbour-coin-rim" r="36" fill="none" strokeWidth="2.5" />
+              <text
+                className="harbour-coin-mark"
+                y="2"
+                fontSize={level.symbol.length > 1 ? 24 : 42}
+                fontWeight="700"
+                textAnchor="middle"
+                dominantBaseline="central"
+              >
+                {level.symbol}
+              </text>
+            </g>
+          </Drawing>
+        )
+      }
+      water={(v) => (
+        <Drawing>
+          <linearGradient id={id} x2="0" y2="1">
+            <stop className="backdrop-tide-top" />
+            <stop offset="1" className="backdrop-tide-foot" />
+          </linearGradient>
+          <path className="backdrop-tide-far" d={waves(v.w, v.h, v.horizon - 4, 14)} />
+          <path fill={`url(#${id})`} d={waves(v.w, v.h, v.horizon + 4, 10)} />
+        </Drawing>
+      )}
+    >
+      {(v) => {
+        const x = gone < 0.5 ? v.side * (0.12 + gone * 1.5) : v.right + v.side * (0.13 + (gone - 0.5) * 1.5)
+        return (
+          level && (
+            <svg viewBox="0 0 28 28" className="absolute size-19 -translate-x-1/2 text-accent" style={{ left: x, top: v.horizon - 56 }}>
+              <Boat />
+            </svg>
+          )
+        )
+      }}
+    </Backdrop>
+  )
+}
+
+/** Water across the page from `y` down, with a slow swell. */
+function waves(w: number, h: number, y: number, swell: number) {
+  return `M0 ${y}${`q40-${swell} 80 0t80 0`.repeat(Math.ceil(w / 160))}V${h}H0Z`
 }

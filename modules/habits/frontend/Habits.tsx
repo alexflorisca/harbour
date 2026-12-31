@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { parseISO } from 'date-fns'
 import { Plus, Sprout } from 'lucide-react'
@@ -10,13 +11,14 @@ import { ask } from '@/lib/ask'
 import { useScrolledHairline } from '@/lib/scrolled'
 import { useToday } from '@/lib/today'
 import { api, type Habit, type HabitFields } from './api'
+import { Middle, OVER_BACKDROP, useBackdrop } from '@/components/Backdrop'
 import PageHeader, { HeaderButton } from '@/components/PageHeader'
 import { useAsked } from '@/lib/search'
 import { showError } from '@/lib/showError'
 import Card from '@/components/Card'
 import { HabitRow } from './HabitRow'
 import { firstDay } from './progress'
-import { Island } from './Island'
+import { Island, IslandBehind } from './Island'
 import { HabitForm } from './HabitForm'
 import { byTime, daysAt, tick, TIME_LABEL, timesOf, todayLine, type Time } from './times'
 
@@ -26,6 +28,7 @@ import { byTime, daysAt, tick, TIME_LABEL, timesOf, todayLine, type Time } from 
  */
 export default function HabitsPage() {
   const { hairline, onScroll } = useScrolledHairline()
+  const { ref, main, wide } = useBackdrop()
   const qc = useQueryClient()
   // Follows the clock, so a page left open overnight ticks the new day, not yesterday.
   const today = useToday()
@@ -119,8 +122,10 @@ export default function HabitsPage() {
   const left = rows.filter(({ h, days }) => !days.includes(today) && (h.per_week === 7 || days.filter((d) => d >= since).length < h.per_week))
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-bg">
+    <main ref={ref} className={clsx('flex min-w-0 flex-1 flex-col', wide ? OVER_BACKDROP : 'bg-bg')}>
+      {wide && <IslandBehind main={main} habits={list} today={today} />}
       <PageHeader
+        clear={wide}
         title="Habits"
         icon={Sprout}
         ground="bg"
@@ -128,10 +133,11 @@ export default function HabitsPage() {
         actions={list.length > 0 && !floating && <HeaderButton icon={Plus} label="New habit" onClick={() => setAdding(true)} />}
       />
 
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto" onScroll={onScroll}>
-        {list.length > 0 && <Island habits={list} today={today} />}
+      {wide && <Middle />}
+      <div ref={scroller} className={clsx('min-h-0 flex-1 overflow-y-auto', wide && 'on-middle relative')} onScroll={onScroll}>
+        {!wide && list.length > 0 && <Island habits={list} today={today} />}
         {/* Holds the picture's place, so what's under it doesn't move when it comes. */}
-        {habits.isLoading && <div className="h-36" />}
+        {!wide && habits.isLoading && <div className="h-36" />}
         <div className="mx-auto w-full max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-6 md:pb-8">
           {list.length > 0 && <p className="mb-4 animate-enter px-1 text-lg font-medium">{todayLine(rows.map((r) => r.h), left.map((r) => r.h))}</p>}
 

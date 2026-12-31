@@ -2,7 +2,8 @@ import clsx from 'clsx'
 import { Fragment, useEffect, useState } from 'react'
 import type { Task } from '../../api'
 import { lightAt } from '../../lib/light'
-import { onRail, todayLine, todaysTasks } from './today'
+import { Backdrop, Drawing, QUAY, Quay } from '../Backdrop'
+import { onRail, todayLine, todaysTasks, type TodayTask } from './today'
 
 /** The rail, across the width of the picture in percent, and down from its top in pixels. */
 const FROM = 9
@@ -26,44 +27,54 @@ const SKY = [
 ]
 
 /**
- * Today's tasks as gulls on a harbour rail, one each. Ticking a task sends its gull off, and the others stay where
- * they are, until the rail is empty. The line of words above says the same.
+ * Today's tasks as the gulls show them.
  *
  * `settled` is false while either list is being fetched: a task leaves one before it joins the other, and its gull
  * shouldn't vanish in between.
- *
- * With nothing for today the rail is there without gulls, so that every list looks the same and nothing moves between them.
  *
  * `toBuy` is the shopping list: what's ticked off that is one gull, for the shop.
  *
  * `of` is the list they are on. Another list's gulls are there at once, in the same picture.
  */
-export function Gulls({
+export function useGulls({
   of,
   open,
-  done,
+  done = [],
   toBuy,
   settled,
 }: {
   of: string | null
-  open: Task[]
-  done: Task[]
+  open?: Task[]
+  done?: Task[]
   toBuy: string
   settled: boolean
-}) {
-  const [shown, setShown] = useState(() => ({ of, tasks: todaysTasks(open, done, toBuy) }))
-  if (shown.of !== of) setShown({ of, tasks: todaysTasks(open, done, toBuy) })
+}): TodayTask[] {
+  const now = () => ({ of, known: !!open, tasks: todaysTasks(open ?? [], done, toBuy) })
+  const [shown, setShown] = useState(now)
+  if (shown.of !== of || (open && !shown.known)) setShown(now())
   useEffect(() => {
-    if (settled) setShown({ of, tasks: todaysTasks(open, done, toBuy) })
-  }, [of, open, done, toBuy, settled])
-  const { tasks } = shown
+    if (settled) setShown(now())
+  }, [of, open, done, toBuy, settled]) // eslint-disable-line react-hooks/exhaustive-deps
+  return shown.tasks
+}
+
+/**
+ * Today's tasks as gulls on a harbour rail, one each. Ticking a task sends its gull off, and the others stay where
+ * they are, until the rail is empty. The line of words above says the same, and is all there is when the picture is
+ * `behind` the whole page.
+ *
+ * With nothing for today the rail is there without gulls, so that every list looks the same and nothing moves between them.
+ */
+export function Gulls({ of, tasks, behind }: { of: string | null; tasks: TodayTask[]; behind?: boolean }) {
+  const line = <p className="animate-enter text-lg font-medium text-ink">{todayLine(tasks)}</p>
+  if (behind) return <div className="mb-4">{line}</div>
   const gulls = onRail(tasks)
   // A few sit together at one end; more of them close up, and get smaller once the rail is full.
   const apart = Math.min(8, (TO - FROM - 4) / gulls.length)
   const size = gulls.length > 8 ? 0.85 : 1
   return (
     <div className="mb-4">
-      <p className="animate-enter text-lg font-medium text-ink">{todayLine(tasks)}</p>
+      {line}
       <div
         data-light={lightAt(new Date().getHours())}
         className="harbour on-panel harbour-edges relative -mx-4 h-[112px] animate-fade overflow-hidden md:mx-0"
@@ -97,23 +108,67 @@ export function Gulls({
                     : { left: `${FROM + (i + 0.5) * apart}%`, top: RAIL - 4 * size, scale: size }
                 }
               >
-                <g className={clsx('transition-opacity duration-300', g.done && 'opacity-0')}>
-                  <Sitting />
-                </g>
-                <path
-                  className={clsx('harbour-gulls transition-opacity duration-300', !g.done && 'opacity-0')}
-                  d="M-9 2q5-7 9 0 4-7 9 0"
-                  fill="none"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
+                <Gull away={g.done} />
               </svg>
             )
           })}
         </Fragment>
       </div>
     </div>
+  )
+}
+
+/** The same behind the whole page, on a wide window: the rail is on the left, and they fly off over it. */
+export function GullsBehind({ main, of, tasks }: { main: HTMLElement | null; of: string | null; tasks: TodayTask[] }) {
+  const gulls = onRail(tasks)
+  return (
+    <Backdrop main={main} hills={3} sun={(v) => ({ x: v.right + v.side * 0.62 })}>
+      {(v) => {
+        const apart = Math.min(100, (v.side * 0.87 - 70) / gulls.length)
+        // They may stand close, but not on each other.
+        const size = Math.min(2, Math.max(0.8, apart / 26))
+        return (
+          <Drawing>
+            <Quay v={v} on="left" />
+            <Fragment key={of}>
+              {gulls.map((g, i) => {
+                const [x, y, far] = SKY[i]
+                const to = g.done
+                  ? [v.side * (0.1 + x * 0.008), v.horizon - 60 - (46 - y) * 7, far * 2]
+                  : [v.side * 0.13 + i * apart, v.horizon + QUAY - 4 * size, size]
+                return (
+                  <g
+                    key={g.key}
+                    className="transition-transform duration-[1400ms] ease-in-out"
+                    style={{ transform: `translate(${to[0]}px, ${to[1]}px) scale(${to[2]})` }}
+                  >
+                    <Gull away={g.done} />
+                  </g>
+                )
+              })}
+            </Fragment>
+          </Drawing>
+        )
+      }}
+    </Backdrop>
+  )
+}
+
+function Gull({ away }: { away: boolean }) {
+  return (
+    <>
+      <g className={clsx('transition-opacity duration-300', away && 'opacity-0')}>
+        <Sitting />
+      </g>
+      <path
+        className={clsx('harbour-gulls transition-opacity duration-300', !away && 'opacity-0')}
+        d="M-9 2q5-7 9 0 4-7 9 0"
+        fill="none"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </>
   )
 }
 

@@ -14,6 +14,7 @@ export default function PageHeader({
   icon: Icon,
   hairline = 'border-b border-transparent md:border-line',
   ground = 'panel',
+  clear,
   beside,
   actions,
   children,
@@ -23,6 +24,8 @@ export default function PageHeader({
   hairline?: string
   /** The page's ground: `bg` for pages of cards, `panel` for lists. The header is `panel` on desktop either way. */
   ground?: 'panel' | 'bg'
+  /** Lets the picture behind the page through (`Backdrop`). */
+  clear?: boolean
   /** Right after the title: a `HeaderPicker` that narrows the whole page. */
   beside?: ReactNode
   actions?: ReactNode
@@ -32,9 +35,9 @@ export default function PageHeader({
     <header
       className={clsx(
         'shrink-0 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 transition-[border-color] md:pt-3',
-        ground === 'bg' && 'md:bg-panel',
+        ground === 'bg' && !clear && 'md:bg-panel',
         children && 'space-y-3',
-        hairline,
+        clear ? 'relative border-b border-transparent' : hairline,
       )}
     >
       <div className="flex min-h-8 items-center gap-2">

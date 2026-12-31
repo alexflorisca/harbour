@@ -4,6 +4,7 @@ import { Eye, EyeOff, Landmark, Plus, Wallet } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
+import { Middle, OVER_BACKDROP, useBackdrop } from '@/components/Backdrop'
 import { EmptyState } from '@/components/EmptyState'
 import Loading from '@/components/Loading'
 import Tabs from '@/components/Tabs'
@@ -19,6 +20,7 @@ import { amountsHidden, hideAmountsClass, setAmountsHidden } from './ui'
 import Transactions from './Transactions'
 import PageHeader, { HeaderButton } from '@/components/PageHeader'
 import { Month } from './Month'
+import { TideBehind, tideOf } from './Tide'
 
 type Tab = 'month' | 'transactions' | 'plan' | 'accounts'
 
@@ -35,6 +37,7 @@ const TABS: { key: Tab; label: string }[] = [
  */
 export default function MoneyPage() {
   const { hairline, onScroll } = useScrolledHairline()
+  const { ref, main, wide } = useBackdrop()
   const [params, setParams] = useSearchParams()
   const tab = (TABS.find((t) => t.key === params.get('tab'))?.key ?? 'month') as Tab
   // Follows the clock, so a page left open overnight shows the new day's month and pace.
@@ -65,8 +68,14 @@ export default function MoneyPage() {
   const o = overview.data
 
   return (
-    <main className={clsx('flex min-w-0 flex-1 flex-col bg-bg', hideAmountsClass)} data-hide-amounts={hidden || undefined}>
+    <main
+      ref={ref}
+      className={clsx('flex min-w-0 flex-1 flex-col', wide ? OVER_BACKDROP : 'bg-bg', hideAmountsClass)}
+      data-hide-amounts={hidden || undefined}
+    >
+      {wide && <TideBehind main={main} level={o && tideOf(o)} />}
       <PageHeader
+        clear={wide}
         title="Money"
         icon={Wallet}
         ground="bg"
@@ -83,7 +92,8 @@ export default function MoneyPage() {
         }
       />
 
-      <div className="min-h-0 flex-1 overflow-y-auto" onScroll={onScroll}>
+      {wide && <Middle />}
+      <div className={clsx('min-h-0 flex-1 overflow-y-auto', wide && 'on-middle relative')} onScroll={onScroll}>
         <div className="mx-auto w-full max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-6 md:pb-8">
           <Loading query={overview} what="your accounts" />
           {o && !o.has_data && (
@@ -117,7 +127,7 @@ export default function MoneyPage() {
             <>
               <Tabs tabs={TABS.map((t) => ({ ...t, go: () => go(t.key) }))} current={tab} label="Money" />
               <div key={tab} className="mt-4 animate-fade space-y-3">
-                {tab === 'month' && <Month o={o} />}
+                {tab === 'month' && <Month o={o} behind={wide} />}
                 {tab === 'transactions' && (
                   <Transactions
                     key={params.get('q')}

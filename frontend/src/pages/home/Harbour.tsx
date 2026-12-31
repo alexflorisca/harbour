@@ -1,7 +1,9 @@
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
+import { useId, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import type { CalendarEvent } from '../../api'
+import { Afloat, Backdrop, Drawing, Glints as WideGlints, type View } from '../../components/Backdrop'
 import { Boat } from '../../components/Scene'
 import { eventPage } from '../../lib/events'
 import { along, lightAt, sunHeight } from '../../lib/light'
@@ -13,6 +15,12 @@ const MOST_BOATS = 5
 
 /** Keeps the sun, the moon and boats clear of the view's edges. */
 const across = (part: number) => 7 + part * 78
+
+/** The events that have a boat: those still to start today, the next ones first. */
+const atSea = (events: CalendarEvent[], now: Date) =>
+  stillToCome(events, now)
+    .filter((e) => parseISO(e.start) > now)
+    .slice(0, MOST_BOATS)
 
 /**
  * The view over the harbour that Home opens on. Its light follows the time of day, and the horizon is the day
@@ -27,9 +35,8 @@ export function Harbour({ now, events, glides }: { now: Date; events: CalendarEv
   // The moon hangs clear of the lighthouse and its beam.
   const x = night ? 60 : across(along(now))
 
-  const coming = stillToCome(events, now).filter((e) => parseISO(e.start) > now)
   let last = -1
-  const boats = coming.slice(0, MOST_BOATS).map((event) => {
+  const boats = atSea(events, now).map((event) => {
     last = Math.max(along(parseISO(event.start)), last + APART)
     return { event, x: across(Math.min(last, 1 + APART)) }
   })
@@ -55,7 +62,7 @@ export function Harbour({ now, events, glides }: { now: Date; events: CalendarEv
 
       <div className="harbour-sea absolute inset-x-0 bottom-0 h-(--sea)" />
       <Glints x={x} />
-      <Lighthouse lit={night || light === 'dusk'} />
+      <Lighthouse lit={night || light === 'dusk'} className="absolute right-0 bottom-[calc(var(--sea)-0.4rem)] h-[38%]" />
 
       {boats.map(({ event, x: at }, i) => (
         <Link
@@ -129,16 +136,17 @@ function Glints({ x }: { x: number }) {
   )
 }
 
-function Lighthouse({ lit }: { lit: boolean }) {
+function Lighthouse({ lit, className, style }: { lit: boolean; className: string; style?: CSSProperties }) {
+  const beam = useId()
   return (
-    <svg viewBox="0 0 150 120" className="absolute right-0 bottom-[calc(var(--sea)-0.4rem)] h-[38%]" aria-hidden>
+    <svg viewBox="0 0 150 120" className={className} style={style} aria-hidden>
       {lit && (
         <>
-          <linearGradient id="harbour-beam" x1="1" x2="0" y1="0" y2="0">
+          <linearGradient id={beam} x1="1" x2="0" y1="0" y2="0">
             <stop stopColor="var(--glow)" stopOpacity=".6" />
             <stop offset="1" stopColor="var(--glow)" stopOpacity="0" />
           </linearGradient>
-          <path className="harbour-beam" fill="url(#harbour-beam)" d="M108 24 0 6v42l108-18Z" />
+          <path className="harbour-beam" fill={`url(#${beam})`} d="M108 24 0 6v42l108-18Z" />
         </>
       )}
       <path className="harbour-land" d="M48 120c12-14 30-22 52-25s38-3 50-6v31Z" />
@@ -148,4 +156,118 @@ function Lighthouse({ lit }: { lit: boolean }) {
       <path className={lit ? 'harbour-lamp' : 'harbour-tower'} d="M104 20h10v11h-10z" />
     </svg>
   )
+}
+
+/** The lighthouse's size on a wide page, and how much of the right side it takes. */
+const towerOf = (v: View) => 285 * Math.min(1, v.side / 330)
+
+/** Where a time stands on a wide page: the first half of the day on the left, the rest on the right, clear of the middle. */
+function atSide(part: number, v: View, right = v.side * 0.8) {
+  return part < 0.5 ? v.side * 0.1 + part * 2 * v.side * 0.8 : v.right + v.side * 0.1 + (part - 0.5) * 2 * right
+}
+
+/** The same view behind the whole page, on a wide window. Its boats are `BoatsAtSides`, as they can be tapped. */
+export function HarbourBehind({ main, now }: { main: HTMLElement | null; now: Date }) {
+  const light = lightAt(now.getHours())
+  const night = light === 'night'
+  return (
+    <Backdrop
+      main={main}
+      hills={2}
+      night={night}
+      sun={night ? undefined : (v) => ({ x: atSide(along(now), v, v.side * 0.5), y: v.horizon - 20 - sunHeight(now) * v.horizon * 0.5, size: 76 })}
+      behind={(v) =>
+        night && (
+          <>
+            <Drawing>
+              {Array.from({ length: 46 }, (_, i) => {
+                const u = ((i * 61.8) % 100) / 100
+                return (
+                  <circle
+                    key={i}
+                    className="backdrop-star"
+                    cx={u < 0.5 ? u * 2 * (v.side - 20) : v.right + 20 + (u - 0.5) * 2 * v.side}
+                    cy={((((i * 37.3 + i * i * 0.7) % 90) / 100) * v.horizon * 0.8).toFixed(1)}
+                    r={i % 5 ? 1 : 1.6}
+                    opacity={0.14 + (i % 4) * 0.1}
+                  />
+                )
+              })}
+            </Drawing>
+            <div className="absolute size-18 -translate-x-1/2 opacity-70" style={{ left: v.side * 0.5, top: v.h * 0.2 }}>
+              <Moon />
+            </div>
+          </>
+        )
+      }
+    >
+      {(v) => (
+        <>
+          {night && <WideGlints x={v.side * 0.5} y={v.horizon} />}
+          <Lighthouse
+            lit={night || light === 'dusk'}
+            className="absolute right-0"
+            style={{ width: towerOf(v), height: towerOf(v) * 0.8, top: v.horizon + 6 - towerOf(v) * 0.8 }}
+          />
+        </>
+      )}
+    </Backdrop>
+  )
+}
+
+/** How far apart boats are, so that each can be tapped and its time read. */
+const CLEAR = 48
+
+export function BoatsAtSides({ main, now, events }: { main: HTMLElement | null; now: Date; events: CalendarEvent[] }) {
+  const boats = atSea(events, now)
+  if (!boats.length) return null
+  return (
+    <Afloat main={main} aria-label="Still to come today">
+      {(v) =>
+        moored(boats, v).map(({ event, x, y }, i) => {
+          const time = format(parseISO(event.start), 'HH:mm')
+          return (
+            <Link
+              key={`${event.id}@${event.start}`}
+              to={eventPage(event)}
+              aria-label={`${event.title}, ${time}`}
+              title={`${time} ${event.title}`}
+              className="boat-behind absolute flex w-11 -translate-x-1/2 animate-enter flex-col items-center text-accent"
+              style={{ left: x, top: y - 34, animationDelay: `${160 + i * 80}ms` }}
+            >
+              <svg viewBox="0 0 28 28" className="size-11" aria-hidden>
+                <Boat />
+              </svg>
+              <span className="text-xs font-semibold text-ink tabular-nums" aria-hidden>
+                {time}
+              </span>
+            </Link>
+          )
+        })
+      }
+    </Afloat>
+  )
+}
+
+/** Each boat at its hour. One that would be on another moves along, and starts a nearer row where the side ends. */
+export function moored(events: CalendarEvent[], v: View) {
+  const rows = [
+    { end: 0, row: 0 },
+    { end: 0, row: 0 },
+  ]
+  // The lighthouse stands on the right, and its shore is half its picture.
+  const room = Math.max(v.side * 0.9 - towerOf(v) * 0.55, CLEAR)
+  return events.map((event) => {
+    const part = along(parseISO(event.start))
+    const right = part >= 0.5
+    const [from, to] = right ? [v.right + 32, v.right + 32 + room] : [32, v.side - 32]
+    const last = rows[right ? 1 : 0]
+    let x = Math.max(from + (part * 2 - (right ? 1 : 0)) * (to - from), last.end ? last.end + CLEAR : 0)
+    if (x > to) {
+      last.row++
+      x = from + (last.row % 2) * 16
+    }
+    last.end = x
+    return { event, x, y: v.horizon + last.row * 58 }
+  })
 }

@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { api } from '../api'
 import BackupNotice from '../components/BackupNotice'
 import ClaudeNotice from '../components/ClaudeNotice'
+import { Middle, OVER_BACKDROP, useBackdrop } from '../components/Backdrop'
 import MenuButton from '../components/MenuButton'
 import SearchButton from '../components/SearchButton'
 import MostImportant, { dueOf, entryKey, inChosenOrder, useChosenOrder, type TodayEntry } from '../components/MostImportant'
@@ -21,7 +22,7 @@ import { daysUntil } from '../lib/tasks'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import { useModules } from '../modules'
 import { daySentences, forToday, greeting, isCarriedOver, moveLabel, stillToCome, suggestedOrder } from './home/day'
-import { Harbour } from './home/Harbour'
+import { BoatsAtSides, Harbour, HarbourBehind } from './home/Harbour'
 import { Places } from './home/Places'
 import { callForNow, effortOf, fitLine, moveOthersLabel, planDay, shownOf } from './home/plan'
 
@@ -52,6 +53,7 @@ export default function HomePage() {
     ])
   const { ref: scroller, pull, dragging, refreshing } = usePullToRefresh<HTMLDivElement>(refresh)
   const { scrolled, hairline, onScroll } = useScrolledHairline()
+  const { ref, main, wide } = useBackdrop()
 
   // Gone once ticked, at once: a second tap on a repeating task before the refetch would skip its next date.
   const [ticked, setTicked] = useState<Set<string>>(new Set())
@@ -148,12 +150,18 @@ export default function HomePage() {
       : []
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-bg">
+    <main ref={ref} className={clsx('flex min-w-0 flex-1 flex-col', wide ? OVER_BACKDROP : 'bg-bg')}>
+      {wide && <HarbourBehind main={main} now={now} />}
+      {wide && <Middle home />}
       <div
         ref={scroller}
         onScroll={onScroll}
-        className="min-h-0 flex-1 overflow-y-auto max-md:scroll-pt-[calc(3.5rem+env(safe-area-inset-top))]"
+        className={clsx(
+          'min-h-0 flex-1 overflow-y-auto max-md:scroll-pt-[calc(3.5rem+env(safe-area-inset-top))]',
+          wide && 'on-middle relative',
+        )}
       >
+        {wide && <BoatsAtSides main={main} now={now} events={events} />}
         <PullIndicator pull={pull} dragging={dragging} refreshing={refreshing} />
         {/* Stays at the top as the page scrolls under it, and lies clear over the view until then. */}
         <div
@@ -168,8 +176,8 @@ export default function HomePage() {
             <SearchButton />
           </div>
         </div>
-        <header className="relative h-[calc(17.5rem+env(safe-area-inset-top))] animate-fade md:h-88">
-          <Harbour now={now} events={events} />
+        <header className={clsx('relative animate-fade', wide ? 'h-38' : 'h-[calc(17.5rem+env(safe-area-inset-top))] md:h-88')}>
+          {!wide && <Harbour now={now} events={events} />}
           <div className="relative mx-auto max-w-2xl px-5 pt-[calc(3.5rem+env(safe-area-inset-top))] md:px-8 md:pt-10">
             <p className="text-sm font-medium text-muted">{format(now, 'EEEE d MMMM')}</p>
             <h1 className="mt-0.5 text-[2rem] leading-tight font-bold tracking-[-0.025em] md:text-4xl">{greeting(now.getHours())}</h1>

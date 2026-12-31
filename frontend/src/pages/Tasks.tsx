@@ -9,6 +9,7 @@ import QuickAdd from '../components/QuickAdd'
 import { useAddHere } from '../lib/addHere'
 import { shoppingName } from '../lib/shop'
 import { daysUntil, sameName, subtasksOf } from '../lib/tasks'
+import { Middle, OVER_BACKDROP, useBackdrop } from '../components/Backdrop'
 import Loading from '../components/Loading'
 import { PlaceholderRows } from '../components/Placeholder'
 import { useScrolledHairline } from '../lib/scrolled'
@@ -16,7 +17,8 @@ import { EmptyState } from '../components/EmptyState'
 import PageHeader, { HeaderButton } from '../components/PageHeader'
 import { settle, useGone } from '../components/tasks/gone'
 import { ShareList } from '../components/tasks/ShareList'
-import { Gulls } from '../components/tasks/Gulls'
+import { BasketBehind } from '../components/tasks/Basket'
+import { Gulls, GullsBehind, useGulls } from '../components/tasks/Gulls'
 import { TaskRow } from '../components/tasks/TaskRow'
 import { isShared, ListPills, sharedWords } from '../components/tasks/ListPills'
 import { useOpenTask } from '../components/tasks/useOpenTask'
@@ -94,6 +96,7 @@ const SHARED_EVERY_MS = 5_000
  * its own, with nothing about the other lists, or as a tab of the module's page that takes it in. */
 export default function TasksPage({ onScanList, shopping }: { onScanList?: () => void; shopping?: boolean }) {
   const { hairline, onScroll } = useScrolledHairline()
+  const { ref, main, wide } = useBackdrop()
   const qc = useQueryClient()
   const [params, setParams] = useSearchParams()
   const { id: focus } = useOpenTask()
@@ -133,6 +136,8 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
   useEffect(() => {
     if (openLoaded && doneLoaded) settle([...openLoaded, ...doneLoaded])
   }, [openLoaded, doneLoaded])
+  const gulls = useGulls({ of: list, open: openData, done: doneData, toBuy, settled: !open.isFetching && !done.isFetching })
+  const bought = (doneData ?? []).filter((t) => t.done_at && daysUntil(t.done_at) === 0 && sameName(t.list ?? '', toBuy)).length
   // The list being looked at. One with nothing on it yet isn't known to the server, and can be shared all the same.
   const current = list ? (lists.data?.find((l) => sameName(l.name, list)) ?? { name: list, open: 0 }) : null
   // Without accounts there's nobody to share with.
@@ -175,11 +180,13 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
   })
 
   return (
-    <main className={clsx('flex min-w-0 flex-1 flex-col', ground === 'bg' ? 'bg-bg' : 'bg-panel')}>
+    <main ref={ref} className={clsx('flex min-w-0 flex-1 flex-col', wide ? OVER_BACKDROP : ground === 'bg' ? 'bg-bg' : 'bg-panel')}>
+      {wide && (shopping ? <BasketBehind main={main} bought={bought} /> : <GullsBehind main={main} of={list} tasks={gulls} />)}
       <PageHeader
         title={within?.title ?? list ?? 'Tasks'}
         icon={within ? within.icon : shopping ? ShoppingCart : ListChecks}
         ground={ground}
+        clear={wide}
         hairline={hairline}
         actions={
           canShare && (
@@ -204,7 +211,12 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
           }}
         />
       )}
-      <div ref={scroller} className="flex-1 animate-fade overflow-y-auto" onScroll={onScroll}>
+      {wide && <Middle />}
+      <div
+        ref={scroller}
+        className={clsx('flex-1 animate-fade overflow-y-auto', wide && 'on-middle relative', wide && ground === 'panel' && 'of-lists')}
+        onScroll={onScroll}
+      >
         <div ref={setArea} className="mx-auto max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
           {!ready ? (
             <PlaceholderRows />
@@ -213,9 +225,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
               {!shopping && !!shownLists.length && (
                 <ListPills lists={shownLists} list={list} onPick={pick} area={area} tasks={openTasks ?? []} />
               )}
-              {!shopping && openData && (
-                <Gulls of={list} open={openData} done={doneData ?? []} toBuy={toBuy} settled={!open.isFetching && !done.isFetching} />
-              )}
+              {!shopping && openData && <Gulls of={list} tasks={gulls} behind={wide} />}
               <div ref={addBox} className="mb-6 flex items-start gap-2">
                 <QuickAdd
                   key={adding.at}
@@ -240,8 +250,8 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
               <Loading query={open} what="your tasks" />
               {openData && !here.length && !shoppingLeft.length && (
                 <EmptyState
-                  // With the picture above, a second one would be too much.
-                  scene={shopping ? 'list' : undefined}
+                  // With the picture above or behind, a second one would be too much.
+                  scene={shopping && !wide ? 'list' : undefined}
                   icon={<ListChecks size={22} />}
                   title={onShopping ? 'Nothing to buy' : list ? `Nothing left on ${list}` : 'All clear'}
                 >
