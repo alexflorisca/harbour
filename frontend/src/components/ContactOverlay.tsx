@@ -12,6 +12,7 @@ import { PersonForm } from './PersonForm'
 import { RelatedEvents, RelatedNotes, RelatedTasks } from './Related'
 import SheetHeader from './SheetHeader'
 import Sheet from './Sheet'
+import { row } from '../lib/rows'
 
 /** Someone, over whatever page they were tapped on: how to reach them, what's on with them, then all their email. */
 export function OpenContact({ id, onClose }: { id: string; onClose: () => void }) {
@@ -91,7 +92,7 @@ const ROW = '-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 text-[0.9375rem]
 function Reach({ icon: Icon, href, label, text }: { icon: LucideIcon; href: string; label: string; text: string }) {
   return (
     <li>
-      <a href={href} title={label} className={ROW}>
+      <a {...row()} href={href} title={label} className={ROW}>
         <Icon size={16} className="shrink-0 text-faint" />
         <span className="min-w-0 flex-1 break-words text-accent">{text}</span>
       </a>

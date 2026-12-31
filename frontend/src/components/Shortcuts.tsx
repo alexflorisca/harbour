@@ -21,6 +21,7 @@ const ANYWHERE: Shortcut[] = [
 
 const LISTS: Shortcut[] = [
   ['J K or ↓ ↑', 'Next and previous'],
+  ['← →', 'Along a grid or tabs'],
   ['↵', 'Open'],
   ['X', 'Tick off a task or habit'],
   ['Esc', 'Close, or clear the selection'],

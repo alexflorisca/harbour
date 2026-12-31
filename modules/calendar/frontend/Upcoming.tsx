@@ -15,6 +15,7 @@ import EventLink from './EventLink'
 import { knownDays } from './offline'
 import TripLink from './TripLink'
 import { duration, type Moment } from './shape'
+import { row } from '@/lib/rows'
 
 /** How many days are asked for at first, then each time the end of the list comes near, up to about a year. */
 const FIRST = 28
@@ -352,7 +353,7 @@ function EventRow({
 function Free({ onAdd, children }: { onAdd?: () => void; children: React.ReactNode }) {
   if (!onAdd) return <p className="flex h-full items-center py-1 text-sm text-muted">{children}</p>
   return (
-    <button onClick={onAdd} className="group press flex h-full w-full items-center gap-2 py-1 text-left text-sm text-muted hover:text-ink">
+    <button {...row()} onClick={onAdd} className="group press flex h-full w-full items-center gap-2 py-1 text-left text-sm text-muted hover:text-ink">
       <span className="truncate">{children}</span>
       <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-accent transition on-hover touch:opacity-70">
         <Plus size={12} /> Add
@@ -365,6 +366,7 @@ function Free({ onAdd, children }: { onAdd?: () => void; children: React.ReactNo
 function Quiet({ onClick, open, children }: { onClick: () => void; open: boolean; children: React.ReactNode }) {
   return (
     <button
+      {...row()}
       onClick={onClick}
       aria-expanded={open}
       className="press flex items-center gap-1 py-1.5 text-sm text-muted transition hover:text-ink"

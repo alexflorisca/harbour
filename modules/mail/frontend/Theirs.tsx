@@ -9,6 +9,7 @@ import Loading from '@/components/Loading'
 import { smartDate } from '@/lib/format'
 import { api } from './api'
 import { KEY } from './archive'
+import { row } from '@/lib/rows'
 
 /** Every conversation with one person, newest first, from all of Gmail rather than only the inbox. Each opens over them.
  * With `few`, only the latest few, without a word when there are none. `without` are conversations already shown elsewhere. */
@@ -62,6 +63,7 @@ export function Theirs({
         {threads.map((t) => (
           <li key={t.id} data-beside={beside ? '' : undefined}>
             <button
+              {...row()}
               onClick={() => (beside?.choosing ? beside.take(`mail:${t.id}`) : open(t.id))}
               aria-label={beside?.choosing ? `Take away ${t.subject}` : undefined}
               className="flex w-full items-start gap-2 py-2.5 text-left"
@@ -87,7 +89,7 @@ export function Theirs({
         ))}
       </ul>
       {theirs.hasNextPage && !few && (
-        <button onClick={() => theirs.fetchNextPage()} disabled={theirs.isFetchingNextPage} className="btn-text mx-auto mt-2 block">
+        <button {...row()} onClick={() => theirs.fetchNextPage()} disabled={theirs.isFetchingNextPage} className="btn-text mx-auto mt-2 block">
           {theirs.isFetchingNextPage ? 'Loading…' : 'Show more'}
         </button>
       )}

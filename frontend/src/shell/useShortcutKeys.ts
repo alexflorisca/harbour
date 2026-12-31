@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
-import { onRow, stepRow } from '../lib/rows'
+import { arrowMenu, arrowRow, isArrow, LIST_SEARCH, stepRow } from '../lib/rows'
 import { dialogOpen, sheetsOpen, plainKey, takesText, useKeydown } from '../lib/useKeydown'
 import type { Place } from './places'
 
@@ -16,8 +16,6 @@ interface Actions {
   addByAi: () => void
   /** Adds what the page is about; absent where a page adds nothing. */
   addHere?: () => void
-  /** On the list of notes, which moves through its own rows. */
-  onNotes: boolean
 }
 
 /** How long after G the letter for where to go can come. */
@@ -48,7 +46,17 @@ export function useGoKeys(places: Place[], menuOpen: boolean) {
 }
 
 /** The keyboard shortcuts that work on every page. */
-export function useShortcutKeys({ leaveFocus, openShortcuts, toggleShortcuts, togglePalette, newNote, speak, addTask, addByAi, addHere, onNotes }: Actions) {
+export function useShortcutKeys({
+  leaveFocus,
+  openShortcuts,
+  toggleShortcuts,
+  togglePalette,
+  newNote,
+  speak,
+  addTask,
+  addByAi,
+  addHere,
+}: Actions) {
   const withAlt: Record<string, (() => void) | undefined> = { KeyN: newNote, KeyR: speak, KeyT: addTask, KeyA: addByAi }
   useKeydown((e) => {
     if (e.key === 'Escape' && !dialogOpen() && leaveFocus()) return
@@ -64,16 +72,17 @@ export function useShortcutKeys({ leaveFocus, openShortcuts, toggleShortcuts, to
     else if (mod && e.key.toLowerCase() === 'k') run(togglePalette)
     // In a text field Option/AltGr types letters (ñ, ń), and AltGr reports as Ctrl+Alt.
     else if (e.altKey && !typing && !mod && alt) run(alt)
-    else if (!mod && !e.altKey && !typing && !dialogOpen()) {
+    // The arrows move through whatever is on top: a menu, a sheet's rows or the page's. Past either end they scroll it.
+    else if (isArrow(e.key) && !mod && !e.altKey && !e.shiftKey && !e.defaultPrevented && !e.isComposing) {
+      if (typing && !(e.key === 'ArrowDown' && (e.target as HTMLElement).matches(LIST_SEARCH))) return
+      if (sheetsOpen(true) > sheetsOpen() ? arrowMenu(e.key) : arrowRow(e.key)) e.preventDefault()
+    } else if (!mod && !e.altKey && !typing && !dialogOpen()) {
       if (e.key === '?') run(openShortcuts)
-      else if (e.key === '/') run(() => document.querySelector<HTMLInputElement>('input[data-list-search]')?.focus())
+      else if (e.key === '/') run(() => document.querySelector<HTMLInputElement>(LIST_SEARCH)?.focus())
       else if (e.key === 'n' && !e.repeat && addHere) run(addHere)
       else if (!e.defaultPrevented) {
-        // J, K and ↓ start on the first row in sight. Past either end the arrows scroll the page, as they do before a row
-        // is picked with ↑. In an open menu they're the menu's.
-        const arrow = e.shiftKey || sheetsOpen(true) ? 0 : e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' && onRow() ? -1 : 0
-        const by = e.key === 'j' ? 1 : e.key === 'k' ? -1 : arrow
-        if (by && (!onNotes || onRow()) && stepRow(by)) e.preventDefault()
+        const by = e.key === 'j' ? 1 : e.key === 'k' ? -1 : 0
+        if (by) run(() => void stepRow(by))
       }
     }
   })

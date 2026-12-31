@@ -4,6 +4,7 @@ import { api } from '../../api'
 import { useSidebarLayout } from '../../lib/sidebar'
 import { useModules } from '../../modules'
 import { placeRows } from './rows'
+import { row } from '../../lib/rows'
 
 /** The ways on from Home. */
 export function Places() {
@@ -20,6 +21,7 @@ export function Places() {
             {places.map(({ icon: Icon, label, to }) => (
               <Link
                 key={label}
+                {...row()}
                 to={to}
                 data-place={to}
                 className="group press flex min-w-0 flex-col items-center gap-2.5 text-[0.8125rem] text-muted hover:text-ink"

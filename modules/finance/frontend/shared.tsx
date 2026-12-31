@@ -4,6 +4,7 @@ import type { Category } from './api'
 
 import SheetHeader from '@/components/SheetHeader'
 import Sheet from '@/components/Sheet'
+import { row } from '@/lib/rows'
 
 /** A titled card on the Money page. */
 export { default as Section } from '@/components/Card'
@@ -37,7 +38,7 @@ export function CategorySheet({
       <p className="mt-0.5 text-xs text-muted">Others from the same place move too.</p>
       <div className="mt-4 flex flex-wrap gap-2 overflow-y-auto">
         {categories.map((c) => (
-          <button key={c.key} onClick={() => onPick(c.key)} aria-pressed={c.key === current} className="pill">
+          <button key={c.key} {...row()} onClick={() => onPick(c.key)} aria-pressed={c.key === current} className="pill">
             {c.label}
           </button>
         ))}

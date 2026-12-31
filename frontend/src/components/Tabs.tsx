@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { alongLine } from '../lib/rows'
 
 /**
  * Where each set of tabs last left its thumb. Tabs that switch pages (Tidy up, Recipes and Meal plan) are a new
@@ -74,6 +75,7 @@ export default function Tabs<K extends string>({
     <div
       ref={track}
       role="tablist"
+      onKeyDown={(e) => alongLine(e, (tab) => tab.click())}
       aria-label={label}
       className="fade-ends relative isolate flex gap-0.5 overflow-x-auto rounded-xl bg-raised p-1 [scrollbar-width:none]"
     >

@@ -12,6 +12,7 @@ import { PaymentSheet } from './Payment'
 import { CategorySheet, Section } from './shared'
 import { dayLabel, tidy } from './ui'
 import { showError } from '@/lib/showError'
+import { row } from '@/lib/rows'
 
 const PAGE = 100
 
@@ -82,6 +83,7 @@ export default function Transactions({
         <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-raised px-3 py-2 text-sm">
           <Search size={15} className="text-faint" />
           <input
+            data-list-search
             value={q}
             onChange={(e) => setQ(e.target.value)}
             enterKeyHint="search"
@@ -114,8 +116,9 @@ export default function Transactions({
                     <div className="min-w-0 flex-1">
                       {/* Its tap area is the whole row, with the category above it. */}
                       <button
+                        {...row()}
                         onClick={() => setOpened(t.id)}
-                        className="block max-w-full truncate text-left text-sm after:absolute after:inset-0 after:-mx-2 after:rounded-xl after:transition hover:after:bg-raised/50"
+                        className="row-own block max-w-full truncate text-left text-sm focus-visible:after:bg-accent/10 focus-visible:after:ring-2 focus-visible:after:ring-accent/70 after:absolute after:inset-0 after:-mx-2 after:rounded-xl after:transition hover:after:bg-raised/50"
                       >
                         {tidy(t.payee || t.description)}
                       </button>
@@ -149,7 +152,7 @@ export default function Transactions({
       )}
 
       {list.hasNextPage && (
-        <button onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage} className="btn-text mx-auto block">
+        <button {...row()} onClick={() => list.fetchNextPage()} disabled={list.isFetchingNextPage} className="btn-text mx-auto block">
           Show older
         </button>
       )}

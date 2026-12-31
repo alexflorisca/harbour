@@ -147,7 +147,7 @@ function Row({ contact: c, photos, recent }: { contact: Contact; photos: boolean
       <div className="min-w-0 flex-1">
         <p className="truncate font-medium">
           {/* The whole row opens them, with their addresses and numbers above it. */}
-          <Link {...row()} to={contactPage(c.id)} className="outline-none after:absolute after:inset-0">
+          <Link {...row()} to={contactPage(c.id)} className="row-own after:absolute after:inset-0">
             {name}
           </Link>
         </p>

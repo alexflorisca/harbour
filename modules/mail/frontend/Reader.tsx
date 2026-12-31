@@ -228,6 +228,8 @@ export default function Reader({
     k: onStep && (() => onStep(-1)),
   }
   const sheet = scroller?.closest<HTMLElement>('[role="dialog"]')
+  // The arrows scroll what is being read, rather than go to what was made from it.
+  useEffect(() => sheet?.setAttribute('data-reads', ''), [sheet])
   useKeydown((e) => {
     // Not while an answer is being written, or with a menu or another sheet over the email.
     if (answering || text.trim() || !sheet || !isOnTop(sheet) || document.querySelector('[role="menu"]')) return

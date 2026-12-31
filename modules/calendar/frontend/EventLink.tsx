@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { Link } from 'react-router-dom'
 import { type CalendarEvent } from '@/api'
 import { eventPage } from '@/lib/events'
+import { row } from '@/lib/rows'
 
 /** An event, which opens over the page it's on. */
 export default function EventLink({
@@ -14,7 +15,7 @@ export default function EventLink({
   className: string
 } & Omit<React.ComponentProps<typeof Link>, 'to'>) {
   return (
-    <Link data-event to={eventPage(event)} className={clsx('press block transition', className)} {...rest}>
+    <Link {...row()} data-event to={eventPage(event)} className={clsx('press block transition', className)} {...rest}>
       {children}
     </Link>
   )

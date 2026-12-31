@@ -37,7 +37,7 @@ export function NotebookCard({
         {...marked()}
         onClick={onOpen}
         className={clsx(
-          'press w-full overflow-hidden text-left transition',
+          'press row-card w-full overflow-hidden text-left transition',
           row ? 'flex items-center gap-3 rounded-xl p-2 pr-12 hover:bg-panel' : 'block rounded-2xl bg-panel shadow-card hover:shadow-lift',
         )}
       >

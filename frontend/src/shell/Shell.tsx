@@ -195,7 +195,6 @@ export function Shell() {
     addTask,
     addByAi,
     addHere: nav.view === 'trash' ? undefined : addHere?.run,
-    onNotes: location.pathname === '/',
   })
 
   const sidebar = (

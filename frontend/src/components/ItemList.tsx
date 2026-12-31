@@ -14,7 +14,7 @@ import { useLostTouch } from '../lib/reach'
 import { openBeside, SideContext } from '../lib/split'
 import { tasksOnly } from '../lib/tasks'
 import { useIsMobile } from '../lib/useIsMobile'
-import { onRow } from '../lib/rows'
+import { arrowRow, onRow } from '../lib/rows'
 import { dialogOpen, takesText, useKeydown } from '../lib/useKeydown'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import BulkBar from './BulkBar'
@@ -189,7 +189,8 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
     }
     const delta = e.key === 'ArrowDown' || e.key === 'j' ? 1 : e.key === 'ArrowUp' || e.key === 'k' ? -1 : 0
     // On a row of the side page, the keys move through that page instead.
-    if (!delta || e.altKey || dialogOpen() || onRow()) return
+    // Filling the page as pictures, they're moved through before one is opened, like any other list.
+    if (!delta || e.altKey || dialogOpen() || onRow() || wide) return
     e.preventDefault()
     step(delta)
   })
@@ -197,6 +198,7 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
   return (
     <section
       data-selecting={choosing || undefined}
+      data-page={wide || undefined}
       onDrop={(e) => {
         // Files dropped on a Drive folder go in it, rather than into Harbour's own library.
         if (!folder?.can.add || !e.dataTransfer.files.length) return
@@ -258,7 +260,14 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
         )}
         {NotebookHeader && selected.size === 0 && <NotebookHeader />}
         {/* On a phone the magnifier opens the one search, and the box shows only what it found here. */}
-        {(!mobile || nav.q || searchedIn === place) && <SearchBox label={searchLabel} wide={wide} onStep={step} onEnter={openFirst} />}
+        {(!mobile || nav.q || searchedIn === place) && (
+          <SearchBox
+            label={searchLabel}
+            wide={wide}
+            onStep={(by) => (wide ? by > 0 && arrowRow('ArrowDown') : step(by))}
+            onEnter={openFirst}
+          />
+        )}
       </header>
 
       <div
@@ -288,6 +297,7 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
                 query={list?.corrected || nav.q}
                 shared={shared}
                 photo={photos}
+                stepped={wide}
               />
             ))}
           </ul>

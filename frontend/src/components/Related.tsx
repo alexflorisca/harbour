@@ -12,6 +12,7 @@ import { whenLabel } from '../lib/tasks'
 import { useBeside } from './Beside'
 import { DriveText } from './DriveText'
 import { TaskLinks } from './TaskText'
+import { row } from '../lib/rows'
 
 // What goes with the person, event or task that is open: a few of each kind under a small heading, and nothing for a kind
 // there is none of.
@@ -88,7 +89,11 @@ export function RelatedPeople({ people, organisations }: Pick<TaskNeeds, 'people
             about={`person:${p.id}`}
             named={p.name}
             icon={User}
-            name={<Link to={contactPage(p.id)}>{p.name}</Link>}
+            name={
+              <Link {...row()} to={contactPage(p.id)}>
+                {p.name}
+              </Link>
+            }
             phones={p.phones}
           />
         )),
@@ -231,7 +236,7 @@ function Group({ title, all, cards, children }: { title: string; all?: string; c
       <div className="mb-1 flex items-baseline justify-between">
         <h3 className="group-label">{title}</h3>
         {all && (
-          <Link to={all} className="tap relative text-xs font-medium text-accent hover:underline">
+          <Link {...row()} to={all} className="tap relative text-xs font-medium text-accent hover:underline">
             See all
           </Link>
         )}
@@ -341,11 +346,11 @@ function Who({ about, named, icon: Icon, name, phones, from }: WhoProps) {
 /** A page in Harbour, or an address outside it, such as an email's, that Harbour may show itself. */
 function OpenLink({ to, label, className, children }: { to: string; label?: string; className?: string; children?: ReactNode }) {
   return to.startsWith('/') ? (
-    <Link to={to} aria-label={label} className={className}>
+    <Link {...row()} to={to} aria-label={label} className={className}>
       {children}
     </Link>
   ) : (
-    <a href={to} target="_blank" rel="noopener noreferrer" aria-label={label} className={className}>
+    <a {...row()} href={to} target="_blank" rel="noopener noreferrer" aria-label={label} className={className}>
       {children}
     </a>
   )

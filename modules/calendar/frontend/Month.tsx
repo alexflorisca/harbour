@@ -4,6 +4,7 @@ import { Moon } from 'lucide-react'
 import { type Day } from './api'
 import { level, type Level, things } from './shape'
 import { WEEKS, iso } from './dates'
+import { row } from '@/lib/rows'
 
 const SHADES: Record<Level, string> = {
   0: 'bg-raised/70 text-muted',
@@ -46,13 +47,14 @@ export function Weeks({
         return (
           <button
             key={key}
+            {...row()}
             role="gridcell"
             aria-label={label}
             aria-selected={key === selected}
             onClick={() => onPick(key)}
             style={{ animationDelay: `${Math.floor(n / 7) * 30}ms` }}
             className={clsx(
-              'press relative flex aspect-square animate-fade md:aspect-[3/2] flex-col items-center justify-center rounded-xl text-xs tabular-nums transition',
+              'press row-card flex aspect-square animate-fade md:aspect-[3/2] flex-col items-center justify-center rounded-xl text-xs tabular-nums transition',
               loading || !d ? 'bg-raised/50 text-faint' : clearDay ? 'border border-dashed border-accent/60 text-muted' : SHADES[level(d)],
               past && 'opacity-45',
               key === today && key !== selected && 'outline-1 -outline-offset-4 outline-current',
