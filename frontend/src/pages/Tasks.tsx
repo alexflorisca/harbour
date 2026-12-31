@@ -7,7 +7,8 @@ import { ask } from '../lib/ask'
 import { api, type Task, type TaskList } from '../api'
 import QuickAdd from '../components/QuickAdd'
 import { useAddHere } from '../lib/addHere'
-import { daysUntil, subtasksOf } from '../lib/tasks'
+import { shoppingName } from '../lib/shop'
+import { daysUntil, sameName, subtasksOf } from '../lib/tasks'
 import Loading from '../components/Loading'
 import { PlaceholderRows } from '../components/Placeholder'
 import { useScrolledHairline } from '../lib/scrolled'
@@ -118,7 +119,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
     queryFn: api.taskLists,
     refetchInterval: (q) => q.state.data?.some(isShared) && SHARED_EVERY_MS,
   })
-  const toBuy = lists.data?.find((l) => l.shopping)?.name ?? 'Shopping'
+  const toBuy = shoppingName(lists.data)
   const list = shopping ? toBuy : params.get('list')
   const refetchInterval = lists.data?.some((l) => isShared(l) && (!list || sameName(l.name, list))) && SHARED_EVERY_MS
   const { query: open, data: openData, loaded: openLoaded } = useTasks('open', list, refetchInterval)
@@ -206,7 +207,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
             <>
               {!shopping && !!shownLists.length && <Pills lists={shownLists} list={list} onPick={pick} />}
               {!shopping && openData && (
-                <Gulls of={list} open={openData} done={doneData ?? []} settled={!open.isFetching && !done.isFetching} />
+                <Gulls of={list} open={openData} done={doneData ?? []} toBuy={toBuy} settled={!open.isFetching && !done.isFetching} />
               )}
               <div ref={addBox} className="mb-6 flex items-start gap-2">
                 <QuickAdd
@@ -321,7 +322,6 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
   )
 }
 
-const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 const isShared = (l: TaskList) => !!l.shared_by || !!l.shared_with?.length
 const sharedWords = (l: TaskList) =>
   l.shared_by ? `Shared by ${l.shared_by}` : `Shared with ${new Intl.ListFormat('en-GB').format(l.shared_with ?? [])}`

@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { addDays, format, isToday, parseISO } from 'date-fns'
+import { addDays, format } from 'date-fns'
 import { Fragment, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { openInside } from '../lib/openLink'
@@ -16,6 +16,7 @@ import SetupProgress from '../components/SetupProgress'
 import { useScrolledHairline } from '../lib/scrolled'
 import { showError } from '../lib/showError'
 import { sayTicked } from '../lib/ticked'
+import { doneToday, shoppingName } from '../lib/shop'
 import { daysUntil } from '../lib/tasks'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import { useModules } from '../modules'
@@ -34,7 +35,8 @@ export default function HomePage() {
   // From late afternoon the day is looked back on as well as ahead.
   const evening = now.getHours() >= 17
   const done = useQuery({ queryKey: ['tasks', 'done', null], queryFn: () => api.tasks(true), enabled: evening })
-  const doneToday = (done.data ?? []).filter((t) => t.done_at && isToday(parseISO(t.done_at)))
+  const lists = useQuery({ queryKey: ['tasks', 'lists'], queryFn: api.taskLists, enabled: evening })
+  const finished = doneToday(done.data ?? [], shoppingName(lists.data))
   const reminders = useQuery({ queryKey: ['reminders', false], queryFn: () => api.reminders(false) })
   // Without this, a failed load reads as a day with nothing in it.
   const unloaded = [brief, reminders].find((q) => q.isError && !q.data)
@@ -138,7 +140,8 @@ export default function HomePage() {
           events,
           calendar: calendarKnown,
           due: todayTasks.length + todayReminders.length,
-          done: doneToday.length,
+          done: finished.tasks.length,
+          shop: finished.shop,
           call: callForNow(todayEntries, toCome, now),
           lines: modules.flatMap((m) => m.homeLine?.(b) ?? []),
         })

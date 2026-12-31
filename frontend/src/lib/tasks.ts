@@ -4,6 +4,9 @@ import type { Task } from '../api'
 /** Days from today to a YYYY-MM-DD date: negative when overdue. */
 export const daysUntil = (due: string) => differenceInCalendarDays(parseISO(due), new Date())
 
+/** Whether two names are the same list. */
+export const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
+
 /** "Today", "Tomorrow", "Fri", "14 Dec" or "14 Dec 2027": as short as is still clear. */
 export function dueLabel(due: string): string {
   const days = daysUntil(due)
