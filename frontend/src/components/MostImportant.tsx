@@ -90,7 +90,8 @@ export default function MostImportant({
 
   const commit = (keys: string[]) => {
     setMoving(keys)
-    save.mutate(keys)
+    // Others for today may be in a list of their own, and keep their order.
+    save.mutate([...keys, ...chosen.filter((k) => !byKey.has(k))])
   }
   const moveBy = (key: string, step: number) => {
     const i = order.indexOf(key)
