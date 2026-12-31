@@ -67,7 +67,7 @@ test('G and a letter goes to a page, and the letter does nothing else there', as
 test('tasks are added, moved through, opened and ticked by key', async ({ page, request }) => {
   for (const text of ['Varnish oars', 'Patch sail', 'Coil rope']) await request.post('/api/tasks', { data: { text, list: 'keys' } })
   await page.goto('/tasks?list=keys')
-  const rows = page.locator('main [data-row]')
+  const rows = page.locator('main [data-row]:visible')
   await expect(rows).toHaveCount(3)
   const [first, second] = await rows.allInnerTexts()
   const focused = page.locator('[data-row]:focus')
@@ -194,7 +194,7 @@ test('emails are read one after another, answered and archived by key', async ({
     return r.fulfill({ json: {} })
   })
   await page.goto('/email')
-  await expect(page.locator('main [data-row]')).toHaveCount(3)
+  await expect(page.locator('main [data-row]:visible')).toHaveCount(3)
   const email = (n: number) => page.getByRole('dialog', { name: `Mooring ${n}` })
 
   await page.keyboard.press('j')
@@ -219,9 +219,9 @@ test('emails are read one after another, answered and archived by key', async ({
   await page.goBack()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  await page.locator('main [data-row]').nth(1).focus()
+  await page.locator('main [data-row]:visible').nth(1).focus()
   await page.keyboard.press('e')
-  await expect(page.locator('main [data-row]')).toHaveCount(2)
+  await expect(page.locator('main [data-row]:visible')).toHaveCount(2)
   await expect(page.locator('[data-row]:focus')).toContainText('Mooring 3')
 })
 
@@ -254,7 +254,7 @@ test('the arrows go up and down through contacts', async ({ page, request }) => 
   for (const name of ['Ada Tern', 'Bram Tern', 'Cleo Tern'])
     await request.post('/api/contacts/own', { data: { name, org: '', phones: [], emails: [] } })
   await page.goto('/contacts')
-  const rows = page.locator('main [data-row]')
+  const rows = page.locator('main [data-row]:visible')
   await expect(rows.filter({ hasText: 'Tern' })).toHaveCount(3)
   const names = await rows.allInnerTexts()
   const focused = page.locator('[data-row]:focus')

@@ -17,7 +17,7 @@ export default function SearchBox({
   label: string
   wide: boolean
   /** An arrow key was pressed: move through the list below. */
-  onStep: (delta: 1 | -1) => void
+  onStep: (delta: 1 | -1) => unknown
   /** Enter was pressed, and the list is for what the box says. */
   onEnter: () => void
 }) {

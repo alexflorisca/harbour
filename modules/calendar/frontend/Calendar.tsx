@@ -31,6 +31,7 @@ import Upcoming from './Upcoming'
 import type { Span } from './useDragEvent'
 import { whenOf } from './words'
 import { showError } from '@/lib/showError'
+import { arrowRow, isArrow } from '@/lib/rows'
 
 type View = 'upcoming' | 'day' | 'week' | 'month'
 
@@ -203,7 +204,8 @@ export default function CalendarPage() {
     }[e.key]
     if (!run) return
     e.preventDefault()
-    run()
+    // With a day or an event picked, the arrows go to the one beside it first.
+    if (!isArrow(e.key) || !arrowRow(e.key)) run()
   })
 
   const keepClear = async (on: string, part: Part, clear: boolean) => {

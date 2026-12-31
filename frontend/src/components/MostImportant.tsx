@@ -9,6 +9,7 @@ import { useDriveNames } from '../lib/driveLinks'
 import { itemIcon } from '../lib/format'
 import { daysUntil } from '../lib/tasks'
 import { useToday } from '../lib/today'
+import { leaveRow, row } from '../lib/rows'
 
 export type TodayEntry = { kind: 'task'; task: Task } | { kind: 'reminder'; reminder: Reminder }
 
@@ -156,6 +157,7 @@ export default function MostImportant({
             i === shown && (
               <li key="fold">
                 <button
+                  {...row()}
                   onClick={() => setRestOpen(!restOpen)}
                   aria-expanded={restOpen}
                   className="flex w-full items-center gap-1.5 py-2.5 text-left text-sm text-muted hover:text-ink"
@@ -247,6 +249,7 @@ function Row({
           />
           <div className="under-links flex min-w-0 flex-1 items-center gap-2 hover:text-accent">
             <button
+              {...row({ x: () => (leaveRow(), onTick()) })}
               onClick={onOpen}
               aria-label={[text, entry.kind === 'task' && entry.task.time].filter(Boolean).join(', ')}
               className="absolute inset-0 rounded-lg"

@@ -3,14 +3,17 @@ import { addDays, addMonths, format, isValid, parseISO, startOfMonth, startOfWee
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { useLatest } from '../lib/useLatest'
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 const WIDTH = 304
+/** How many days each key goes on by; Page Up and Page Down go by a month. */
+const DAYS: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, PageUp: 0, PageDown: 0 }
 
 /**
  * A month of days to pick from, laid out like the Calendar's month view (Monday first, rounded day tiles, today
  * outlined, the chosen day in the accent) and drawn in the app's theme, unlike the browser's own date picker.
- * Opens under `anchor`, kept on screen; Esc or a click outside closes it.
+ * The arrow keys move through the days. Opens under `anchor`, kept on screen; Esc or a click outside closes it.
  */
 export default function DatePicker({
   anchor,
@@ -32,6 +35,21 @@ export default function DatePicker({
   const [month, setMonth] = useState(() => startOfMonth(chosen ?? new Date()))
   const [at, setAt] = useState<{ top: number; left: number } | null>(null)
   const box = useRef<HTMLDivElement>(null)
+  // The day the arrow keys are on, once one is pressed.
+  const [day, setDay] = useState<string | null>(null)
+  useEffect(() => {
+    if (day) box.current?.querySelector<HTMLElement>(`[data-day="${day}"]`)?.focus()
+  }, [day])
+  const move = useLatest((key: string) => {
+    const from = day ? parseISO(day) : null
+    const to = !from
+      ? (chosen ?? new Date())
+      : key === 'PageUp' || key === 'PageDown'
+        ? addMonths(from, key === 'PageUp' ? -1 : 1)
+        : addDays(from, DAYS[key])
+    setDay(iso(to))
+    setMonth(startOfMonth(to))
+  })
 
   useLayoutEffect(() => {
     if (!anchor) return
@@ -48,6 +66,11 @@ export default function DatePicker({
       if (e.key === 'Escape') {
         e.stopPropagation()
         onClose()
+        anchor?.focus()
+      } else if (e.key in DAYS && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+        e.stopPropagation()
+        e.preventDefault()
+        move.current(e.key)
       }
     }
     const down = (e: PointerEvent) => {
@@ -60,12 +83,13 @@ export default function DatePicker({
       window.removeEventListener('keydown', key, true)
       window.removeEventListener('pointerdown', down, true)
     }
-  }, [anchor, onClose])
+  }, [anchor, onClose, move])
 
   const first = startOfWeek(month, { weekStartsOn: 1 })
   const pick = (d: string) => {
     onPick(d)
     onClose()
+    if (day) anchor?.focus()
   }
 
   return createPortal(
@@ -113,6 +137,7 @@ export default function DatePicker({
           return (
             <button
               key={key}
+              data-day={key}
               type="button"
               role="gridcell"
               aria-selected={!!selected}

@@ -3,6 +3,7 @@ import { Clock, Sparkles } from 'lucide-react'
 import type { SearchPlace } from '../../module'
 import { ItemGlyph } from '../../lib/format'
 import { recentItems, recentSearches } from '../../lib/recent'
+import { alongLine } from '../../lib/rows'
 
 export function Recent({ onSearch, onOpen }: { onSearch: (q: string) => void; onOpen: (id: string) => void }) {
   const searches = recentSearches().slice(0, 4)
@@ -88,6 +89,7 @@ export function Pills({ places, only, onPick }: { places: SearchPlace[]; only: s
     <div
       role="group"
       aria-label="What to search"
+      onKeyDown={alongLine}
       className="fade-ends flex shrink-0 [scrollbar-width:none] gap-1.5 overflow-x-auto px-4 pt-1.5 pb-1 md:pt-2.5"
     >
       {[{ id: null, label: 'Everything' }, ...places].map((p) => (

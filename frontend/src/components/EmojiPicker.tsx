@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { firstEmoji } from '../lib/emoji'
 import { Emoji } from '../lib/format'
+import { row } from '../lib/rows'
 
 /** A short set to tap; any other emoji can be typed or pasted (⌃⌘Space on a Mac, the emoji keyboard on a phone). */
 const COMMON = [
@@ -51,6 +52,7 @@ export default function EmojiPicker({
           {COMMON.map((e) => (
             <button
               key={e}
+              {...row()}
               onClick={() => pick(e)}
               aria-label={e}
               className={`grid aspect-square place-items-center rounded-lg text-xl leading-none transition ${e === value ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-raised hover:text-ink'}`}

@@ -9,6 +9,7 @@ import Loading from '@/components/Loading'
 import BackLink from '@/components/BackLink'
 import PageHeader, { HeaderButton } from '@/components/PageHeader'
 import { useAddHere } from '@/lib/addHere'
+import { row } from '@/lib/rows'
 import { useScrolledHairline } from '@/lib/scrolled'
 import { api, type Trip } from './api'
 import { iso } from './dates'
@@ -91,7 +92,7 @@ function Rows({ trips, now }: { trips: Trip[]; now: Date }) {
       <ul className="divide-y divide-line/60">
         {trips.map((t) => (
           <li key={t.id}>
-            <Link to={tripPage(t)} className="press group flex items-center gap-3 py-3">
+            <Link {...row()} to={tripPage(t)} className="press group flex items-center gap-3 py-3">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[0.9375rem] font-medium">{t.title}</span>
                 <span className="block text-xs text-muted">{tripDays(t, now)}</span>

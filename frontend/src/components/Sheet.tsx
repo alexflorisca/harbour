@@ -3,6 +3,7 @@ import { createContext, useContext, useState, type FormEvent, type MouseEvent, t
 import { createPortal } from 'react-dom'
 import { isOnTop, sheetHost } from '../lib/leaving'
 import { useSheetSwipe, type SwipeSides } from '../lib/useSheetSwipe'
+import { useGiveBack } from '../lib/giveBack'
 import { useEscape } from '../lib/useKeydown'
 
 /** How many things are open under what is drawn here and including it, from the shell's `Overlays`. */
@@ -41,6 +42,7 @@ export default function Sheet({
   const [panel, setPanel] = useState<HTMLElement | null>(null)
   // With several open, Escape is for the one on top.
   useEscape(() => panel && isOnTop(panel) && onClose())
+  useGiveBack(panel)
   useSheetSwipe(panel, panel?.parentElement ?? null, swipeToClose, onClose, sideways)
   const props = {
     ref: setPanel,

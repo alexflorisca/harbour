@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { row } from '@/lib/rows'
 import SheetHeader from '@/components/SheetHeader'
 import { format, parseISO } from 'date-fns'
 import { ChevronRight, ReceiptText, Search, ShieldCheck, Undo2 } from 'lucide-react'
@@ -98,6 +99,7 @@ function ReceiptRow({ receipt: r, total, onPick }: { receipt: PaymentReceipt; to
   const day = r.day && dayLabel(r.day)
   return (
     <button
+      {...row()}
       onClick={onPick ?? (() => openInside(`/?item=${r.id}`, true))}
       className="press flex w-full items-center gap-3 rounded-2xl bg-raised p-3 text-left transition hover:bg-accent-soft"
     >
@@ -134,6 +136,7 @@ function Choices({ payment, onPick }: { payment: Transaction; onPick: (r: Paymen
             value={q}
             onChange={(e) => setQ(e.target.value)}
             autoFocus
+            data-list-search
             enterKeyHint="search"
             placeholder="Find a receipt"
             aria-label="Find a receipt"

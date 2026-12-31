@@ -19,6 +19,7 @@ import SheetHeader from '@/components/SheetHeader'
 import { plural } from '@/lib/format'
 import { showError } from '@/lib/showError'
 import { sayDone } from '@/lib/undo'
+import { row } from '@/lib/rows'
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 
@@ -157,6 +158,7 @@ export default function MealPlanPage() {
                   <span className="text-xs text-faint">{format(d, 'd MMM')}</span>
                   {isToday(d) && <span className="text-xs font-medium text-accent">Today</span>}
                   <button
+                    {...row()}
                     onClick={() => setPicking(day)}
                     aria-label={`Add a recipe for ${format(d, 'EEEE')}`}
                     title="Add a recipe"
@@ -216,7 +218,7 @@ function Meal({ meal, onChange, onOpen }: { meal: MealEntry; onChange: () => voi
         </div>
       )}
       <div className="min-w-0 flex-1">
-        <button onClick={onOpen} className="line-clamp-2 w-full text-left text-sm font-medium hover:underline">
+        <button {...row()} onClick={onOpen} className="line-clamp-2 w-full text-left text-sm font-medium hover:underline">
           {meal.title}
         </button>
         <div className="mt-1 text-xs text-muted">
@@ -274,6 +276,7 @@ function RecipePicker({ day, onPick, onClose }: { day: Date; onPick: (itemId: st
         <Search size={14} className="text-faint" />
         <input
           autoFocus
+          data-list-search
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           enterKeyHint="search"
@@ -290,6 +293,7 @@ function RecipePicker({ day, onPick, onClose }: { day: Date; onPick: (itemId: st
         {shown.map((r) => (
           <li key={r.id}>
             <button
+              {...row()}
               onClick={() => onPick(r.id)}
               className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm hover:bg-raised"
             >

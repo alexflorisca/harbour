@@ -55,6 +55,7 @@ export function FindBar({
         <Search size={16} className="ml-3 shrink-0 text-faint" />
         <input
           autoFocus
+          data-list-search
           type="search"
           enterKeyHint="search"
           value={words}
@@ -116,7 +117,7 @@ export function Results({ looking, account, onOpen }: { looking: Looking; accoun
         ))}
       </ul>
       {found.hasNextPage && (
-        <button onClick={() => found.fetchNextPage()} disabled={found.isFetchingNextPage} className="btn-text mx-auto mt-2 block">
+        <button {...row()} onClick={() => found.fetchNextPage()} disabled={found.isFetchingNextPage} className="btn-text mx-auto mt-2 block">
           {found.isFetchingNextPage ? 'Loading…' : 'Show more'}
         </button>
       )}

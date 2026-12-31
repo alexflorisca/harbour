@@ -12,6 +12,7 @@ import { api, type Plant } from './api'
 import { checkLabel, due } from './check'
 import { PlantDrawing } from './drawing/PlantDrawing'
 import { NameFix, Rename } from './names'
+import { row } from '@/lib/rows'
 
 export function PlantCard({
   plant: p,
@@ -39,7 +40,7 @@ export function PlantCard({
       style={{ animationDelay: `${delay}ms` }}
       className="group relative animate-enter overflow-hidden rounded-2xl bg-panel shadow-card transition-shadow hover:shadow-lift"
     >
-      <button onClick={onToggle} aria-haspopup="dialog" className="press block w-full text-left">
+      <button {...row()} onClick={onToggle} aria-haspopup="dialog" className="press row-card block w-full rounded-2xl text-left">
         <Picture plant={p} className="aspect-square w-full" />
         <span className="block px-3 pt-2.5 pb-3">
           <span className={clsx('block truncate text-sm font-medium', unnamed && 'text-muted')}>{name}</span>
