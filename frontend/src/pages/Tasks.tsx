@@ -219,7 +219,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
         className={clsx('flex-1 animate-fade overflow-y-auto', wide && 'on-middle relative', wide && ground === 'panel' && 'of-lists')}
         onScroll={onScroll}
       >
-        <div ref={setArea} className="mx-auto max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
+        <div ref={setArea} className="middle-page mx-auto max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
           {!ready ? (
             <PlaceholderRows />
           ) : (

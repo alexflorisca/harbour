@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
-import { arrowMenu, arrowRow, isArrow, LIST_SEARCH, stepRow } from '../lib/rows'
+import { arrowMenu, arrowRow, arrowScroll, isArrow, leavesText, LIST_SEARCH, stepRow } from '../lib/rows'
 import { dialogOpen, keyUsed, sheetsOpen, plainKey, takesText, useKeydown } from '../lib/useKeydown'
 import { appPressed, goAction, keysOf, letterFor, type AppAction } from '../lib/shortcuts'
 import type { Place } from './places'
@@ -76,12 +76,18 @@ export function useShortcutKeys({
     if (!e.isTrusted && e.altKey && e.code === 'KeyN') return newNote()
     const typing = takesText(e.target)
     const held = e.metaKey || e.ctrlKey || e.altKey
-    // The arrows move through whatever is on top: a menu, a sheet's rows or the page's. Past either end they scroll it.
+    // The arrows move through whatever is on top: a menu, a sheet or the page. Past either end they scroll it.
     if (isArrow(e.key)) {
       if (held || e.shiftKey || e.defaultPrevented || e.isComposing) return
-      if (typing && !(e.key === 'ArrowDown' && (e.target as HTMLElement).matches(LIST_SEARCH))) return
-      if (sheetsOpen(true) > sheetsOpen() ? arrowMenu(e.key) : arrowRow(e.key)) e.preventDefault()
-      else if (e.key === 'ArrowLeft' && !e.repeat && backToSearch()) e.preventDefault()
+      const el = e.target as HTMLElement
+      // The search has its own, and in a box they first move the cursor. Held down, they stop at its end.
+      if (el.closest?.('[cmdk-root]') || (typing && (!leavesText(el, e.key) || (e.repeat && !el.matches('input'))))) return
+      const way = e.key
+      const moved =
+        sheetsOpen(true) > sheetsOpen()
+          ? arrowMenu(way)
+          : arrowRow(way, true) || (way === 'ArrowLeft' && !typing && !e.repeat && backToSearch()) || arrowRow(way) || (!typing && arrowScroll(way))
+      if (moved) e.preventDefault()
       return
     }
     const action = appPressed(e)

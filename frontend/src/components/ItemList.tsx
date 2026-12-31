@@ -14,7 +14,7 @@ import { useLostTouch } from '../lib/reach'
 import { openBeside, SideContext } from '../lib/split'
 import { tasksOnly } from '../lib/tasks'
 import { useIsMobile } from '../lib/useIsMobile'
-import { arrowRow, onRow } from '../lib/rows'
+import { arrowRow, onStop } from '../lib/rows'
 import { letterFor, trashPressed, useHints } from '../lib/shortcuts'
 import { dialogOpen, takesText, useKeydown } from '../lib/useKeydown'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
@@ -193,7 +193,15 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
     const delta = e.key === 'ArrowDown' || letter === 'j' ? 1 : e.key === 'ArrowUp' || letter === 'k' ? -1 : 0
     // On a row of the side page, the keys move through that page instead.
     // Filling the page as pictures, they're moved through before one is opened, like any other list.
-    if (!delta || (e.altKey && !letter) || dialogOpen() || onRow() || wide) return
+    if (!delta || !items.length || (e.altKey && !letter) || dialogOpen() || wide) return
+    // With the focus on something else, such as the page beside it or a button above the list, the keys are for that.
+    const picked = onStop()
+    if (e.defaultPrevented || (picked && !picked.closest('[data-item-row]'))) return
+    // Up from the first, to what is above the list.
+    if (delta < 0 && items[0]?.id === nav.item && !e.repeat) {
+      const row = document.querySelector(`[data-item-row="${nav.item}"]`)?.querySelector<HTMLElement>('button, a[href]')
+      if (row) return void (row.focus({ preventScroll: true }), arrowRow('ArrowUp') && e.preventDefault())
+    }
     e.preventDefault()
     step(delta)
   })
@@ -202,6 +210,7 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
     <section
       data-selecting={choosing || undefined}
       data-page={wide || undefined}
+      data-part
       onDrop={(e) => {
         // Files dropped on a Drive folder go in it, rather than into Harbour's own library.
         if (!folder?.can.add || !e.dataTransfer.files.length) return
