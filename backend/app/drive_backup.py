@@ -168,7 +168,8 @@ def prune_deleted() -> None:
 
 
 # Google sign-ins (other accounts' keys end in "@<id>") and AI keys.
-SECRET_KEYS = ("gdrive_credentials", "gdrive_credentials@*", "gdrive_oauth", "gdrive_oauth@*", "ai_key:*", "evernote_*")
+SECRET_KEYS = ("gdrive_credentials", "gdrive_credentials@*", "gdrive_oauth", "gdrive_oauth@*", "ai_key:*", "evernote_*",
+               "mail_secret@*")
 
 
 def forget_secrets(conn: sqlite3.Connection) -> None:

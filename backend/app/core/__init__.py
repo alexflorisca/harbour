@@ -2,12 +2,12 @@
 
 from ..modules import Module
 from . import (
-    accounts, alerts, ask, claude_app, drive, files, gmail, google, library, meetings, notebooks, organise, people, receipts, recordings, reminders,
+    accounts, alerts, ask, claude_app, drive, files, gmail, google, library, mailboxes, meetings, notebooks, organise, people, receipts, recordings, reminders,
     system, tasks, today, unrelated, voice,
 )
 
 # In the order their routes are added to the server.
 MODULES: list[Module] = [m.module for m in (
-    system, library, files, notebooks, reminders, voice, tasks, ask, people, organise, today, receipts, meetings, recordings, google,
+    system, library, files, notebooks, reminders, voice, tasks, ask, people, organise, today, receipts, meetings, recordings, google, mailboxes,
     gmail, drive, accounts, alerts, unrelated, claude_app,
 )]

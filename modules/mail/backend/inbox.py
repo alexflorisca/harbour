@@ -447,12 +447,13 @@ def _error(account: str) -> dict | None:
 
 
 class NeedsPermission(Exception):
-    """Google was connected before Harbour asked to change mail."""
+    """The account was connected without letting Harbour change mail."""
 
 
 def _check() -> None:
     if not can_act():
-        raise NeedsPermission
+        who = "Google" if gdrive.current() in gdrive.account_ids() else mailboxes.current().name
+        raise NeedsPermission(f"Reconnect {who} to let Harbour archive and reply. Your mail stays as it is until then.")
 
 
 def _inbox_ids(thread_ids: set[str]) -> dict[str, list[str]]:

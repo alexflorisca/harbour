@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from email.utils import getaddresses
 
-from . import google_people, phone_contacts, tenant
+from . import google_people, mailboxes, phone_contacts, tenant
 from .db import connect, kv_get, new_id, placeholders, transaction
 from .importers import gdrive
 
@@ -86,8 +86,8 @@ def backfill_addresses() -> int:
 
 
 def my_addresses() -> set[str]:
-    """The addresses of every Google account whose mail Harbour reads."""
-    found = {(kv_get(gdrive.key("gmail_address", a)) or "").lower() for a in [gdrive.MAIN, *gdrive.account_ids()]}
+    """The addresses of every account whose mail Harbour reads."""
+    found = {(kv_get(gdrive.key("gmail_address", a)) or "").lower() for a in [gdrive.MAIN, *gdrive.account_ids(), *mailboxes.others()]}
     return found - {""}
 
 

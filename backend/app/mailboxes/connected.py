@@ -1,0 +1,137 @@
+"""Mailboxes that aren't Google's: which are connected, what they sign in with, and the ids Harbour gives their mail.
+
+An account's id begins with its kind, "ms-" for Microsoft, so it can't be taken for a Google id, which is all digits. Its
+settings have the same names as a Google account's, by `gdrive.key`, so everything that reads mail finds them.
+"""
+
+import hashlib
+import json
+import re
+from collections.abc import Iterable
+from typing import Literal
+
+from .. import sealed
+from ..db import connect, kv_get, kv_set, placeholders, transaction
+from ..importers import gdrive
+from .base import SignedOut
+
+LIST = "mail_accounts"
+# What it signs in with, sealed. Never logged, and left out of the copy in Drive (drive_backup.SECRET_KEYS).
+SECRET = "mail_secret"
+# Everything kept about an account's mail, to forget with it.
+SETTINGS = ("gmail_address", "gmail_skip_labels", "gmail_error", "gmail_off", "gmail_sync_started", "mail_history_seen",
+            "mail_refresh_started", "mail_refreshed_at", "mail_older_read", "mail_error", "account_label", "gdrive_error",
+            "gdrive_asked_again", "mail_invitations", SECRET)
+
+
+def listing() -> list[dict]:
+    """The mailboxes connected besides Google's, as {id, kind, email, name}."""
+    return json.loads(kv_get(LIST) or "[]")
+
+
+def ids() -> list[str]:
+    return [a["id"] for a in listing()]
+
+
+def get(account: str) -> dict | None:
+    return next((a for a in listing() if a["id"] == account), None)
+
+
+def account_id(kind: str, whose: str) -> str:
+    """The same mailbox always gets the same id, so connecting it again carries on with what is here."""
+    return f"{kind}-{hashlib.sha256(whose.encode()).hexdigest()[:20]}"
+
+
+def add(account: str, kind: str, email: str, name: str, secret: dict) -> None:
+    # The secret first: an account in the list without one would be asked for mail it can't reach.
+    with gdrive.using(account):
+        save_secret(secret)
+        kv_set(gdrive.key("gmail_address"), email)
+        kv_set(gdrive.key("gdrive_error"), None)
+        kv_set(gdrive.key("gmail_error"), None)
+        kv_set(gdrive.key("mail_error"), None)
+    entry = {"id": account, "kind": kind, "email": email, "name": name}
+    known = listing()
+    kv_set(LIST, json.dumps([entry if a["id"] == account else a for a in known] if account in ids() else [*known, entry]))
+
+
+def remove(account: str) -> None:
+    """Forget an account. What it brought into Harbour is dropped by the caller, first."""
+    kv_set(LIST, json.dumps([a for a in listing() if a["id"] != account]) or None)
+    for name in SETTINGS:
+        kv_set(gdrive.key(name, account), None)
+    with transaction() as c:
+        c.execute("DELETE FROM mail_ids WHERE account = ?", (account,))
+
+
+def secret() -> dict:
+    """What the account in effect signs in with."""
+    kept = kv_get(gdrive.key(SECRET))
+    try:
+        return json.loads(sealed.unseal(kept)) if kept else {}
+    except sealed.Unreadable:
+        return {}
+
+
+def save_secret(value: dict) -> None:
+    kv_set(gdrive.key(SECRET), sealed.seal(json.dumps(value)))
+
+
+def signed_out(who: str) -> SignedOut:
+    """The provider won't let Harbour in any more. Said in Settings, and nothing more is asked of it until the person
+    signs in again."""
+    email = (get(gdrive.current()) or {}).get("email") or "this account"
+    text = f"{who} signed Harbour out of {email}. Sign in again in Settings."
+    kv_set(gdrive.key("gdrive_error"), text)
+    return SignedOut(text)
+
+
+# ---------- ids ----------
+
+Kind = Literal["message", "thread"]
+
+
+def short(kind: Kind, theirs: str) -> str:
+    """Harbour's own id for a message or conversation of the account in effect. A provider's are too long for addresses,
+    or change. These begin with a letter that no Gmail id has, and are the same each time."""
+    whole = "\0".join((gdrive.current(), kind, theirs))
+    return "m" + hashlib.sha256(whole.encode()).hexdigest()[:27]
+
+
+def remember(pairs: Iterable[tuple[str, str]]) -> None:
+    """Keep which of the provider's ids each of these (ours, theirs) stands for."""
+    account, pairs = gdrive.current(), dict(pairs)
+    known = theirs(pairs)
+    # Nearly always there already, and writing holds everything else up.
+    if not (fresh := [(ours, its) for ours, its in pairs.items() if ours not in known]):
+        return
+    with transaction() as c:
+        c.executemany("INSERT OR IGNORE INTO mail_ids (id, theirs, account) VALUES (?, ?, ?)",
+                      [(ours, its, account) for ours, its in fresh])
+
+
+def theirs(ours: Iterable[str]) -> dict[str, str]:
+    """The provider's ids for Harbour's, of the account in effect. One that isn't known is left out."""
+    wanted, found = list(dict.fromkeys(ours)), {}
+    with connect() as c:
+        for start in range(0, len(wanted), 500):
+            some = wanted[start:start + 500]
+            found.update((r["id"], r["theirs"]) for r in c.execute(
+                f"SELECT id, theirs FROM mail_ids WHERE account = ? AND id IN ({placeholders(some)})",
+                (gdrive.current(), *some)))
+    return found
+
+
+# ---------- links ----------
+
+SIGNED_OUT = re.compile(r"signed Harbour out")
+LINK = re.compile(r"/email\?mail=(m[0-9a-f]{27})")
+
+
+def link(thread_id: str) -> str:
+    """Where a conversation opens: in Harbour. Without the server's own address, which may change."""
+    return f"/email?mail={thread_id}"
+
+
+def links_to(address: str) -> str | None:
+    return m[1] if (m := LINK.fullmatch(address)) else None

@@ -189,7 +189,7 @@ def forget_unsent(conn: "sqlite3.Connection") -> None:
     """Emails on their way become drafts to check, and archives and unsubscribes under way are dropped."""
     conn.execute("DELETE FROM jobs WHERE type IN ('mail_send', 'mail_unsubscribe')")
     conn.execute("UPDATE mail_drafts SET status = 'failed', error = ? WHERE status IN ('waiting', 'sending')",
-                 ("It was being sent when this backup was made. Check Sent in Gmail before sending it again.",))
+                 ("It was being sent when this backup was made. Check Sent before sending it again.",))
     conn.execute("UPDATE mail_unsubscribed SET pending = ''")
     conn.execute("DELETE FROM kv WHERE key = ?", (inbox.UNDER_WAY_KEY,))
 

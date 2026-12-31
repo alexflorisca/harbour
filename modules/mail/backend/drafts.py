@@ -191,7 +191,7 @@ def _failed(draft_id: str, why: str) -> None:
         c.execute("UPDATE mail_drafts SET status = 'failed', error = ?, updated_at = ? WHERE id = ?", (why, now(), draft_id))
 
 
-UNSURE = "The connection dropped while it was being sent, so it may have gone. Check Sent in Gmail before sending it again."
+UNSURE = "The connection dropped while it was being sent, so it may have gone. Check Sent before sending it again."
 
 
 def send_job(_item_id: str | None, payload: dict) -> None:
@@ -217,10 +217,10 @@ def send_job(_item_id: str | None, payload: dict) -> None:
             conversation.attach(message, (_folder(draft_id) / f["id"]).read_bytes(), f["mime"], f["name"])
         with mailboxes.first():
             sent = mailboxes.current().send(message)
-    except inbox.NeedsPermission:
-        return _failed(draft_id, "Reconnect Google to let Harbour send email.")
+    except inbox.NeedsPermission as e:
+        return _failed(draft_id, str(e))
     except gdrive.DriveError as e:
-        return _failed(draft_id, gdrive.plain(str(e)).replace("Drive", "Gmail"))
+        return _failed(draft_id, mailboxes.say(e))
     except (requests.RequestException, mailboxes.MaybeSent):
         return _failed(draft_id, UNSURE)
     except Exception:

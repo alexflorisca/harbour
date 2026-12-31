@@ -116,10 +116,11 @@ def test_an_email_that_may_have_gone_says_so(gmail, client, monkeypatch):  # noq
 
 def test_only_the_gmail_mailbox_knows_gmails_addresses_and_searches():
     root = Path(__file__).resolve().parents[3]
-    # Its search terms, its API and the calls under it. gdrive.py holds Google's sign-in, permissions included.
+    # Its search terms, its API and the calls under it. gdrive.py holds Google's sign-in, permissions included, and query.py
+    # reads the search terms people type for the mailboxes that have no such language.
     particular = re.compile(r"gmail\.googleapis|mail\.google\.com|in:inbox|is:unread|newer_than:|older_than:|batchModify"
                             r"|historyId|gmailbox\._|gmail\._get")
     found = [f"{p.relative_to(root)}: {line.strip()}" for folder in ("backend/app", "modules")
-             for p in (root / folder).rglob("*.py") if "tests" not in p.parts and p.name != "gmail.py"
+             for p in (root / folder).rglob("*.py") if "tests" not in p.parts and p.name not in ("gmail.py", "query.py")
              for line in p.read_text().splitlines() if particular.search(line)]
     assert not found

@@ -48,17 +48,24 @@ def find(q: str = "", place: str = "all", label: str | None = None, only: str | 
     after = _cursor(cursor)
     if after:
         keep = [a for a in keep if (a or "main") in after]
-    found, following = [], {}
+    found, following, refused = [], {}, []
     several = len(inbox.accounts()) > 1
     for account in keep:
         with gdrive.using(account):
-            threads, token = _page(q, place, label, after.get(account or "main"))
+            try:
+                threads, token = _page(q, place, label, after.get(account or "main"))
+            except mailboxes.NotUnderstood as e:
+                refused.append(e)
+                continue
             name = gdrive.label_of() or inbox._address(account) if several else None
             found += [{**t, "account": name} for t in threads]
             if token:
                 following[account or "main"] = token
+    # With several accounts, the others' results still show, with why this one has none.
+    if refused and len(refused) == len(keep):
+        raise refused[0]
     found.sort(key=lambda t: t["at"], reverse=True)
-    return {"threads": found,
+    return {"threads": found, "unsearched": list(dict.fromkeys(map(str, refused))),
             "next": base64.urlsafe_b64encode(json.dumps(following).encode()).decode() if following else None}
 
 
@@ -142,6 +149,12 @@ def set_labels(thread_id: str, add: list[str], remove: list[str]) -> None:
     ids = [m["id"] for m in shown(_messages(thread_id))]
     if ids and (add or remove):
         mailboxes.current().label(ids, add, remove)
+        if mailboxes.current().folders:
+            # It has left the inbox, or wherever it was.
+            with transaction() as c:
+                inbox._remember_archived(c, ids)
+                c.executemany("DELETE FROM mail_inbox WHERE id = ?", [(i,) for i in ids])
+            inbox.queue_refresh()
 
 
 def to_inbox(thread_id: str) -> None:

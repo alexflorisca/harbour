@@ -362,6 +362,8 @@ def sync(full: bool = False) -> None:
     kv_set(gdrive.key("gmail_error"), None)
     try:
         _sync(full)
+        if not enabled():
+            raise Stopped
     except Stopped:
         # Turned off part way: whatever this run stored is dropped, and a later connection starts afresh.
         forget()

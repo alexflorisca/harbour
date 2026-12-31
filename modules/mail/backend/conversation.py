@@ -97,6 +97,7 @@ def read(thread_id: str) -> dict:
     subject = next((_headers(m.get("payload") or {}).get("subject", "") for m in thread), "")
     return {"id": thread_id, "subject": re.sub(r"\s+", " ", subject).strip() or "(no subject)",
             "messages": messages, "mailing": _mailing(shown, me), "link": gmail_index.web_link(thread_id), "can_act": inbox.can_act(),
+            "provider": mailboxes.current().name, "folders": mailboxes.current().folders,
             **inbox.kept_later(thread_id), "nudge": nudges.of(thread_id), "account_id": gdrive.current() or "main",
             **browse.state(thread)}
 

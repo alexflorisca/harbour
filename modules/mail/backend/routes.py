@@ -36,18 +36,22 @@ def _gmail(ahead: bool = False):
         with nullcontext() if ahead else mailboxes.first():
             yield
     except inbox.NeedsPermission as e:
-        raise HTTPException(403, RECONNECT) from e
+        raise HTTPException(403, str(e)) from e
     except mailboxes.MaybeSent as e:
         raise HTTPException(502, "The connection dropped while it was being sent, so it may have gone. Check Sent before "
                                  "sending it again.") from e
+    except mailboxes.NotUnderstood as e:
+        raise HTTPException(422, mailboxes.say(e)) from e
+    except mailboxes.SignedOut as e:
+        raise HTTPException(403, mailboxes.say(e)) from e
     except gdrive.NotConnected as e:
         raise HTTPException(400, "Connect Google in Settings first") from e
     except gdrive.DriveError as e:
-        if NEEDS_RECONNECT.search(str(e)):
+        if NEEDS_RECONNECT.search(str(e)) and mailboxes.name_of(e) == "Gmail":
             raise HTTPException(403, RECONNECT) from e
         if gdrive.is_transient(e):
-            raise HTTPException(502, "Gmail isn't answering right now. Try again in a moment.") from e
-        raise HTTPException(502, gdrive.plain(str(e)).replace("Drive", "Gmail")) from e
+            raise HTTPException(502, f"{mailboxes.name_of(e)} isn't answering right now. Try again in a moment.") from e
+        raise HTTPException(502, mailboxes.say(e)) from e
 
 
 _AWARE = TypeAdapter(AwareDatetime)
@@ -197,7 +201,7 @@ def mail_view():
 @routes.post("/api/mail/refresh", status_code=202)
 def mail_refresh():
     if not inbox.granted():
-        raise HTTPException(400, "Connect Gmail in Settings first")
+        raise HTTPException(400, "Connect your email in Settings first")
     inbox.queue_refresh()
     return {"refreshing": True}
 
@@ -229,7 +233,7 @@ def mail_with(address: list[str] = Query(default_factory=list, max_length=20), s
     that have fewer of them. `beside` is what they are shown with, such as "event:…": those the person said don't
     belong there are left out."""
     if not inbox.granted():
-        raise HTTPException(400, "Connect Gmail in Settings first")
+        raise HTTPException(400, "Connect your email in Settings first")
     limit = limit or person.PAGE
     threads = person.conversations([a for a in address if len(a) <= 320], skip, limit, between,
                                    unrelated.ids("mail", unrelated.to(unrelated.kept_as(beside))) if beside else ())
@@ -308,10 +312,10 @@ def mail_nudge_restore(thread_id: str = THREAD):
 def mail_find(q: str = Query(default="", max_length=500),
               place: Literal["all", "starred", "sent", "spam", "trash"] = "all",
               label: str | None = Query(default=None, pattern=LABEL), account: str | None = Query(default=None, max_length=128),
-              after: str | None = Query(default=None, max_length=4000)):
+              after: str | None = Query(default=None, max_length=20_000)):
     """Search all of Gmail, or look in one of its places or labels, a page at a time."""
     if not inbox.granted():
-        raise HTTPException(400, "Connect Gmail in Settings first")
+        raise HTTPException(400, "Connect your email in Settings first")
     with _gmail():
         try:
             return browse.find(q, place, label, account, after)
@@ -356,7 +360,7 @@ def _sending():
     except LookupError as e:
         raise HTTPException(404, "That email has gone") from e
     except conversation.TooLarge as e:
-        raise HTTPException(422, "Its files are over 25 MB, more than Gmail can send") from e
+        raise HTTPException(422, "Its files are over 25 MB, more than can be sent") from e
     except ValueError as e:
         raise HTTPException(422, "Check the email addresses: one of them isn’t right") from e
 
@@ -400,7 +404,7 @@ def mail_answer_with_files(kind: Literal["reply", "forward"], thread_id: str = T
         data = f.file.read(conversation.MAX_FILES + 1 - total)
         total += len(data)
         if total > conversation.MAX_FILES:
-            raise HTTPException(413, "Gmail can send up to 25 MB of files with an email")
+            raise HTTPException(413, "An email can carry up to 25 MB of files")
         files.append((f.filename or "file", f.content_type or "", data))
     who = _dump(words.cc), _dump(words.bcc)
     with _gmail(), gdrive.using(inbox.account_of_thread(thread_id)):
@@ -423,10 +427,10 @@ def _draft():
     except drafts.Busy as e:
         raise HTTPException(409, "This email is already on its way") from e
     except LookupError as e:
-        raise HTTPException(404, "That Google account isn’t connected any more" if e.args == ("account",)
+        raise HTTPException(404, "That account isn’t connected any more" if e.args == ("account",)
                             else "This draft has gone") from e
     except conversation.TooLarge as e:
-        raise HTTPException(413, "Gmail can send up to 25 MB of files with an email") from e
+        raise HTTPException(413, "An email can carry up to 25 MB of files") from e
 
 
 DRAFT = Path(pattern=r"^[0-9a-f]{32}$")
@@ -534,7 +538,7 @@ def mail_left_allow(body: ListIn):
 def mail_attachment(message_id: str = MESSAGE, part_id: str = PART, download: bool = False):
     """One of an email's files, or a picture embedded in it, fetched from Gmail when opened."""
     if not inbox.granted():
-        raise HTTPException(400, "Connect Gmail in Settings first")
+        raise HTTPException(400, "Connect your email in Settings first")
     with _gmail(), gdrive.using(inbox.account_of_message(message_id)):
         msg = gmail_attachments.fetch_message(message_id)
         part = render.find_file((msg or {}).get("payload") or {}, part_id)
