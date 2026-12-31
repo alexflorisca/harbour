@@ -43,12 +43,38 @@ export default function Login({ onDone }: { onDone: () => void }) {
 // All hand Google's page to the system browser, which doesn't share the app's cookies, so a sign-in started here couldn't finish there.
 const inApp = () => !!desktop || Capacitor.isNativePlatform() || /\bRecallMac\b/.test(navigator.userAgent)
 
+// The phone may close the app while the browser is in front, so what it waits with is kept until the server would forget it.
+const WAITING = 'sign-in-waiting'
+const WAITING_MS = 15 * 60_000
+
+function waitingWith(): string | null {
+  try {
+    const { secret, since } = JSON.parse(localStorage.getItem(WAITING) ?? '{}')
+    if (secret && Date.now() - since < WAITING_MS) return secret
+  } catch {
+    // Not something this wrote.
+  }
+  localStorage.removeItem(WAITING)
+  return null
+}
+
 function GoogleSignIn({ onDone }: { onDone: () => void }) {
   const native = inApp()
-  const [secret, setSecret] = useState<string | null>(null)
+  const [secret, setSecretHere] = useState(() => (native ? waitingWith() : null))
   const [ready, setReady] = useState(false)
   const [code, setCode] = useState('')
   const [error, setError] = useState('')
+
+  const setSecret = (secret: string | null) => {
+    setSecretHere(secret)
+    if (secret) localStorage.setItem(WAITING, JSON.stringify({ secret, since: Date.now() }))
+    else localStorage.removeItem(WAITING)
+  }
+  const startAgain = () => {
+    setSecret(null)
+    setReady(false)
+    setError('')
+  }
 
   // Google won't sign in inside the app's web view, so the system browser does it while the app waits here.
   useEffect(() => {
@@ -97,6 +123,7 @@ function GoogleSignIn({ onDone }: { onDone: () => void }) {
     if (!secret) return
     try {
       await api.enterSignInCode(secret, code)
+      localStorage.removeItem(WAITING)
       onDone()
     } catch {
       setError('That code isn’t right. Check it against your browser.')
@@ -135,6 +162,7 @@ function GoogleSignIn({ onDone }: { onDone: () => void }) {
         />
         {error && <p className="text-xs text-danger">{error}</p>}
         <button className="btn-primary w-full">Sign in</button>
+        <StartAgain onClick={startAgain} />
       </form>
     )
   }
@@ -150,6 +178,7 @@ function GoogleSignIn({ onDone }: { onDone: () => void }) {
         {secret ? <Loader2 size={16} className="animate-spin" /> : <GoogleMark />}
         {secret ? 'Finish signing in in your browser…' : 'Sign in with Google'}
       </button>
+      {secret && <StartAgain onClick={startAgain} />}
       {error && <p className="text-xs text-danger">{error}</p>}
       <p className="text-xs text-faint">
         Google will ask to let Harbour read your Drive, Gmail, calendar and contacts. Untick anything you’d rather keep out. Harbour then
@@ -158,6 +187,12 @@ function GoogleSignIn({ onDone }: { onDone: () => void }) {
     </div>
   )
 }
+
+const StartAgain = ({ onClick }: { onClick: () => void }) => (
+  <button type="button" onClick={onClick} className="w-full text-xs text-faint hover:text-ink">
+    Start again
+  </button>
+)
 
 function TokenSignIn({ onDone }: { onDone: () => void }) {
   const [token, setToken] = useState('')
