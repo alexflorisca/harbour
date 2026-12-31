@@ -1,30 +1,44 @@
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
+import { Backdrop } from '@/components/Backdrop'
 import { plural } from '@/lib/format'
 import type { Day } from './api'
 import { dayName } from './dates'
 import { load, ridge, things } from './shape'
 
+const near = (days: Day[]) => ridge(days.map(load), 0)
+const far = (days: Day[]) =>
+  ridge(
+    days.map((d) => load(d) * 0.55),
+    14,
+  )
+
 /**
  * The week ahead as one page of a calendar, bound at the top: a column to each day, and along its foot a line of hills.
  * The fuller the day, the higher the ground, and an open day is flat; the sentence above says the same in words.
- * Today is the first, in the accent colour. A day opens on a tap.
+ * Today is the first, in the accent colour. A day opens on a tap. The hills may stand `behind` the whole page instead.
  */
-export function Ridge({ days, selected, onOpen }: { days: Day[]; selected?: string; onOpen: (day: string) => void }) {
+export function Ridge({
+  days,
+  selected,
+  behind,
+  onOpen,
+}: {
+  days: Day[]
+  selected?: string
+  behind?: boolean
+  onOpen: (day: string) => void
+}) {
   return (
     <div className="harbour on-panel relative h-full animate-fade">
       <div className="absolute inset-x-0 top-[5px] bottom-0 overflow-hidden rounded-xl bg-panel shadow-card">
         <div className="calendar-binding h-[9px]" />
-        <svg viewBox="0 0 700 100" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[34px] w-full" aria-hidden>
-          <path
-            className="harbour-far"
-            d={ridge(
-              days.map((d) => load(d) * 0.55),
-              14,
-            )}
-          />
-          <path className="harbour-near" d={ridge(days.map(load), 0)} />
-        </svg>
+        {!behind && (
+          <svg viewBox="0 0 700 100" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-[34px] w-full" aria-hidden>
+            <path className="harbour-far" d={far(days)} />
+            <path className="harbour-near" d={near(days)} />
+          </svg>
+        )}
         <div className="absolute inset-x-0 top-[9px] bottom-0 grid grid-cols-7 divide-x divide-line/60">
           {days.map((d, i) => (
             <button
@@ -63,5 +77,59 @@ export function Ridge({ days, selected, onOpen }: { days: Day[]; selected?: stri
         />
       ))}
     </div>
+  )
+}
+
+/** How many days are on the left. */
+const LEFT = 4
+
+/** The same hills behind the whole page, on a wide window: four days on the left and the rest on the right, so that none
+ * is behind the list. */
+export function RidgeBehind({ main, days }: { main: HTMLElement | null; days: Day[] }) {
+  const sides = [
+    { from: 0, days: days.slice(0, LEFT), fade: 'to right, #000 55%, transparent' },
+    { from: LEFT, days: days.slice(LEFT), fade: 'to left, #000 55%, transparent' },
+  ].filter((s) => s.days.length)
+  return (
+    <Backdrop
+      main={main}
+      horizon={0.84}
+      behind={(v) =>
+        sides.map((s) => (
+          <svg
+            key={s.from}
+            viewBox={`${s.from * 100} 0 ${s.days.length * 100} 100`}
+            preserveAspectRatio="none"
+            className="absolute"
+            style={{
+              left: s.from ? v.right : 0,
+              width: v.side,
+              height: v.h * 0.2,
+              bottom: v.h - v.horizon - 1,
+              maskImage: `linear-gradient(${s.fade})`,
+            }}
+          >
+            <path className="backdrop-day-far" d={far(days)} />
+            <path className="backdrop-day" d={near(days)} />
+          </svg>
+        ))
+      }
+    >
+      {(v) =>
+        sides.map((s) => (
+          <div
+            key={s.from}
+            className="absolute flex text-center text-xs text-muted"
+            style={{ left: s.from ? v.right : 0, width: v.side, top: v.horizon + 14 }}
+          >
+            {s.days.map((d) => (
+              <span key={d.day} className="flex-1">
+                {format(parseISO(d.day), 'EEE')}
+              </span>
+            ))}
+          </div>
+        ))
+      }
+    </Backdrop>
   )
 }

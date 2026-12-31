@@ -7,9 +7,9 @@ import { Letterbox } from './Letterbox'
 
 /**
  * The page's opening words: what's unread from the last day, the button that clears what's been
- * dealt with, and the letterbox.
+ * dealt with, and the letterbox, unless that stands `behind` the whole page.
  */
-export function Overview({ v, onClear }: { v: Inbox; onClear: () => void }) {
+export function Overview({ v, onClear, behind }: { v: Inbox; onClear: () => void; behind?: boolean }) {
   const d = v.dealt_with
   const clearable = (d?.threads ?? 0) + (d?.older ?? 0)
   const clear = isClear(v)
@@ -34,7 +34,7 @@ export function Overview({ v, onClear }: { v: Inbox; onClear: () => void }) {
           <Archive size={14} /> {d?.threads ? `Review ${d.threads} to archive` : 'Archive older read mail'}
         </button>
       )}
-      {(clear || letters) && <Letterbox v={v} />}
+      {(clear || letters) && !behind && <Letterbox v={v} />}
     </section>
   )
 }

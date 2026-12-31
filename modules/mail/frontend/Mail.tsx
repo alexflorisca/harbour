@@ -1,9 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import clsx from 'clsx'
 import { Clock, Hourglass, Mail, MailX, Pencil, RefreshCw } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import ClaudeNotice from '@/components/ClaudeNotice'
 import { Depth } from '@/components/Sheet'
+import { Middle, OVER_BACKDROP, useBackdrop } from '@/components/Backdrop'
 import HeaderPicker from '@/components/HeaderPicker'
 import PageHeader, { HeaderButton } from '@/components/PageHeader'
 import Loading from '@/components/Loading'
@@ -22,9 +24,10 @@ import { ClearSheet } from './ClearSheet'
 import Compose from './Compose'
 import { AwaySheet } from './AwaySheet'
 import { Connect, Reconnect } from './Connect'
-import { waitingNudges } from './days'
+import { envelopes, isClear, waitingNudges } from './days'
 import Drafts from './Drafts'
 import { FindBar, Results, type Looking } from './Find'
+import { LetterboxBehind } from './Letterbox'
 import { LeftSheet } from './LeftSheet'
 import { Overview } from './Overview'
 import { Places } from './Places'
@@ -37,6 +40,7 @@ import Reader from './Reader'
  */
 export default function MailPage() {
   const { hairline, onScroll } = useScrolledHairline()
+  const { ref, main, wide } = useBackdrop()
   const qc = useQueryClient()
   const [params, setParams] = useSearchParams()
   const open = params.get('open')
@@ -113,8 +117,10 @@ export default function MailPage() {
   })
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-bg">
+    <main ref={ref} className={clsx('flex min-w-0 flex-1 flex-col', wide ? OVER_BACKDROP : 'bg-bg')}>
+      {wide && <LetterboxBehind main={main} v={v?.granted && (isClear(v) || envelopes(v)) ? v : undefined} />}
       <PageHeader
+        clear={wide}
         title="Email"
         icon={Mail}
         ground="bg"
@@ -148,7 +154,8 @@ export default function MailPage() {
       >
         {looking && v?.granted && <FindBar looking={looking} account={shownAccount} onChange={look} onClose={() => look(null)} />}
       </PageHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto" onScroll={onScroll}>
+      {wide && <Middle />}
+      <div className={clsx('min-h-0 flex-1 overflow-y-auto', wide && 'on-middle relative')} onScroll={onScroll}>
         <div className="mx-auto w-full max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-6 md:pb-8">
           <Loading query={inbox} what="your email" />
           {v && !v.granted && <Connect />}
@@ -161,7 +168,7 @@ export default function MailPage() {
                 <Results looking={looking} account={shownAccount} onOpen={setOpen} />
               ) : (
                 <>
-                  <Overview v={v} onClear={() => setClearing(true)} />
+                  <Overview v={v} behind={wide} onClear={() => setClearing(true)} />
                   {v.can_act && <Drafts onOpen={compose} writing={composing} />}
                   <Places v={v} onOpen={setOpen} />
                   {away > 0 && (

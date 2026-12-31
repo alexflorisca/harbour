@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import { parseISO } from 'date-fns'
+import { Backdrop, Drawing } from '@/components/Backdrop'
 import type { Habit } from './api'
 import { iso, monday } from './progress'
 import { Plant } from './Plant'
@@ -62,5 +63,45 @@ export function Island({ habits, today }: { habits: Habit[]; today: string }) {
         <path className="harbour-near" d={`M${coast}Z`} />
       </svg>
     </div>
+  )
+}
+
+/** The same island at the side of the page, behind it, on a wide window. */
+export function IslandBehind({ main, habits, today }: { main: HTMLElement | null; habits: Habit[]; today: string }) {
+  return (
+    <Backdrop main={main} hills={1} sun={(v) => ({ x: v.side * 0.5 })}>
+      {(v) => {
+        const width = v.side * 0.86
+        const from = v.right + v.side * 0.07
+        const apart = Math.min(74, (width * 0.8) / habits.length)
+        // Plants may touch, but not hide each other.
+        const size = Math.min(1, Math.max(0.3, apart / 46))
+        if (!habits.length) return null
+        return (
+          <>
+            {habits.map((h, i) => {
+              const x = width / 2 + (i - (habits.length - 1) / 2) * apart
+              return (
+                <Plant
+                  key={h.id}
+                  kind={i}
+                  grown={growth(h, today)}
+                  className={clsx(
+                    'absolute h-[122px] origin-bottom -translate-x-1/2 transition-colors duration-700',
+                    h.days.includes(today) ? 'harbour-grown' : 'harbour-resting',
+                  )}
+                  style={{ left: from + x, bottom: v.h - v.horizon - 22 + 2 * ground((x / width) * 100), scale: String(size) }}
+                />
+              )
+            })}
+            <Drawing>
+              <svg x={from} y={v.horizon - 20} width={width} height={40} viewBox={`0 0 100 ${RISE}`} preserveAspectRatio="none">
+                <path className="harbour-near" d={`M${coast}Z`} />
+              </svg>
+            </Drawing>
+          </>
+        )
+      }}
+    </Backdrop>
   )
 }

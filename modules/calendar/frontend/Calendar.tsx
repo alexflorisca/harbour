@@ -22,11 +22,12 @@ import { knownDays } from './offline'
 import EventForm, { type Draft } from './EventForm'
 import { useMoved } from './moved'
 import { weekLine } from './shape'
+import { Middle, OVER_BACKDROP, useBackdrop } from '@/components/Backdrop'
 import PageHeader, { HeaderButton } from '@/components/PageHeader'
 import { DAYS_BEFORE, WEEKS, dayName, hhmm, iso, monday, sameMonth } from './dates'
 import { DayView } from './Day'
 import { Legend, Weeks } from './Month'
-import { Ridge } from './Ridge'
+import { Ridge, RidgeBehind } from './Ridge'
 import { WeekRibbons } from './Timeline'
 import Upcoming from './Upcoming'
 import type { Span } from './useDragEvent'
@@ -48,6 +49,7 @@ const dayIn = (state: unknown) => (state as { day?: string } | null)?.day
  */
 export default function CalendarPage() {
   const { hairline, onScroll } = useScrolledHairline()
+  const { ref, main, wide } = useBackdrop()
   const qc = useQueryClient()
   const [now, setNow] = useState(() => new Date())
   const today = iso(now)
@@ -285,8 +287,10 @@ export default function CalendarPage() {
   const unit = view === 'day' ? 'day' : view === 'week' ? 'week' : 'weeks'
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-bg">
+    <main ref={ref} className={clsx('flex min-w-0 flex-1 flex-col', wide ? OVER_BACKDROP : 'bg-bg')}>
+      {wide && <RidgeBehind main={main} days={ahead.data?.days ?? []} />}
       <PageHeader
+        clear={wide}
         title="Calendar"
         icon={CalendarDays}
         ground="bg"
@@ -304,9 +308,10 @@ export default function CalendarPage() {
         }
       />
 
+      {wide && <Middle />}
       <div
         ref={body}
-        className="min-h-0 flex-1 overflow-y-auto"
+        className={clsx('min-h-0 flex-1 overflow-y-auto', wide && 'on-middle relative')}
         onScroll={(e) => {
           onScroll(e)
           setFar(e.currentTarget.scrollTop > e.currentTarget.clientHeight)
@@ -315,8 +320,8 @@ export default function CalendarPage() {
         <div className="mx-auto w-full max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-6 md:pb-8">
           <p className="min-h-7 animate-enter text-lg font-medium text-balance text-ink">{ahead.data ? weekLine(ahead.data.days) : ''}</p>
 
-          <div className={clsx('mt-3 mb-5', !failed && 'h-[5.5rem]')}>
-            {ahead.data && <Ridge days={ahead.data.days} selected={view === 'day' ? selected : undefined} onOpen={openDay} />}
+          <div className={clsx('mt-3 mb-5', !failed && (wide ? 'h-[4.1rem]' : 'h-[5.5rem]'))}>
+            {ahead.data && <Ridge days={ahead.data.days} behind={wide} selected={view === 'day' ? selected : undefined} onOpen={openDay} />}
           </div>
 
           {connected === false && (

@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Afloat, Backdrop, type View } from '../../components/Backdrop'
 import { lightAt } from '../../lib/light'
 import { contactPage } from '../../lib/people'
 import type { Boat } from './near'
@@ -68,5 +69,42 @@ function Sailing({ name }: { name: string }) {
       <path className="harbour-band" d={`M${from} 0H${to}c-4 13-11 18-20 18H${from + 20}c-9 0-16-5-20-18Z`} />
       <path className="harbour-tower" opacity=".85" d={`M${from} 0H${to}l-1 3.5H${from + 1}Z`} />
     </svg>
+  )
+}
+
+/** Where each boat lies at the sides of a wide page, nearest first: across, its waterline below the horizon, and how big. */
+const AT_SIDES: ((v: View) => [number, number, number])[] = [
+  (v) => [v.side * 0.6, 74, 2.1],
+  (v) => [v.right + v.side * 0.36, 82, 2],
+  (v) => [v.side * 0.22, 28, 1.45],
+  (v) => [v.right + v.side * 0.76, 26, 1.4],
+  (v) => [v.side * 0.8, 4, 1],
+]
+
+/** The harbour behind the whole page, on a wide window. The boats on it are `BoatsAtSides`, as they can be tapped. */
+export function Waters({ main }: { main: HTMLElement | null }) {
+  return <Backdrop main={main} hills={1} sun={(v) => ({ x: v.right + v.side * 0.7, y: v.horizon - 96 })} />
+}
+
+export function BoatsAtSides({ main, near }: { main: HTMLElement | null; near: Boat[] }) {
+  return (
+    <Afloat main={main} aria-label="People you emailed lately">
+      {(v) =>
+        near.map((b, i) => {
+          const [x, down, size] = AT_SIDES[i](v)
+          return (
+            <Link
+              key={b.person.id}
+              to={contactPage(b.person.id)}
+              aria-label={b.person.name ?? b.name}
+              className="press boat-behind absolute h-[76px] w-[84px] origin-[50%_74%]"
+              style={{ left: x - 42, top: v.horizon + down - 56, scale: String(size * Math.min(1, v.side / 330)), zIndex: 5 - i }}
+            >
+              <Sailing name={b.name} />
+            </Link>
+          )
+        })
+      }
+    </Afloat>
   )
 }
