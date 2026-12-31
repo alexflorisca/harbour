@@ -205,7 +205,7 @@ Harbour keeps to the web's accessibility guidelines (WCAG 2.2, level AA). `front
 - **24px is the least room to press**, with a mouse too. `tap` gives it to something drawn smaller, and 40px on a touch screen.
 - **Every control has a name** that begins with, or holds, the words it shows. An icon alone needs an `aria-label`, and so does a box with only a placeholder. A row's tick and bin say whose they are with `aria-describedby`.
 - **A pop-up takes the focus, keeps it and gives it back.** `Sheet` and `ask()` do this. Something drawn by hand uses `useKeepFocus` (`lib/keepFocus.ts`) with `useGiveBack`, and has `role="dialog"`, `aria-modal` and a name.
-- **Whatever is dragged can be done with a press as well**: a task has a List choice, and the line between two pages moves with ← and →.
+- **Whatever is dragged can be done with a press as well**: a task has a List choice, a press on the handle of one of Home's tasks moves it up one, and the line between two pages moves with ← and →.
 - **What changes by itself is said**: `role="status"` on a short line, already on the page or arriving with its words. `PageName` says each page's name as it opens and puts it on the browser's tab, from its `h1` or its note's title (`data-note-title`).
 - **One `h1` on a page, and one visible `main`.** Headings go down a level at a time.
 - **Pages work at 320px wide, at the Largest text size and with wider letter spacing**: rows wrap, and nothing is cut off.
