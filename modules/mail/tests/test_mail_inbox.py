@@ -2,6 +2,7 @@
 
 import base64
 import json
+import sys
 from datetime import UTC, datetime, timedelta
 from email import message_from_bytes, policy
 
@@ -47,11 +48,15 @@ class FakeGmail:
         self.sent: list[dict] = []
         self.modified: list[dict] = []
         self.history = 1
+        self.added: list[tuple[int, str]] = []
+        # Whether searches know of new mail yet: Gmail's can take some seconds.
+        self.lists_trail = False
 
     def add(self, mid, subject, sender="Sam Lee <sam@example.com>", labels=("INBOX", "UNREAD"), thread=None,
             days_ago=0.0, headers=None, body="Hello"):
         at = datetime.now(UTC) - timedelta(days=days_ago)
         self.history += 1
+        self.added.append((self.history, mid))
         hs = [{"name": "Subject", "value": subject}, {"name": "From", "value": sender},
               {"name": "To", "value": "me@example.com"}, {"name": "Message-ID", "value": f"<{mid}@mail>"}]
         hs += [{"name": k, "value": v} for k, v in (headers or {}).items()]
@@ -93,8 +98,13 @@ class FakeGmail:
     def get(self, path, **params):
         if path == "/profile":
             return {"emailAddress": "me@example.com", "historyId": str(self.history)}
+        if path == "/history":
+            return {"history": [{"id": str(n), "messagesAdded": [{"message": {k: self.messages[i][k] for k in ("id", "threadId", "labelIds")}}]}
+                                for n, i in self.added if n > int(params["startHistoryId"]) and "INBOX" in self.messages[i]["labelIds"]],
+                    "historyId": str(self.history)}
         if path == "/messages":
-            found = sorted((m for m in self.messages.values() if self._matches(m, params["q"])),
+            late = self.added[-1][1] if self.lists_trail else None
+            found = sorted((m for m in self.messages.values() if m["id"] != late and self._matches(m, params["q"])),
                            key=lambda m: -int(m["internalDate"]))
             return {"messages": [{"id": m["id"], "threadId": m["threadId"]} for m in found],
                     "resultSizeEstimate": len(found)}
@@ -612,6 +622,100 @@ def test_new_mail_shows_within_seconds(gmail, client):
     assert inbox.watch() is False  # already on its way
     drain()
     assert "ab2" in ids(client.get("/api/mail").json()["important"] + client.get("/api/mail").json()["new"])
+
+
+def on_page(client):
+    v = client.get("/api/mail").json()
+    return {t["id"]: t for box in ("important", "new", "feed", "promo", "paper") for t in v[box]}
+
+
+def test_new_mail_is_on_the_page_before_the_inbox_is_listed_again(gmail, client):
+    gmail.add("b1", "First")
+    before = page(client)["version"]
+    gmail.add("b2", "Your code is 123456", sender="Shop <no-reply@shop.example>")
+    gmail.add("b3", "Mine", labels=("SENT",))
+    # Nothing has run in the background yet: the answer comes from asking Gmail there and then.
+    after = client.get("/api/mail/changed", params={"since": before}).json()["version"]
+    assert after != before
+    v = on_page(client)
+    assert set(v) == {"ab1", "ab2"} and v["ab2"]["unread"]
+
+
+def test_new_mail_stays_when_gmails_lists_dont_have_it_yet(gmail, client):
+    from app.modules.mail.backend import inbox
+
+    gmail.add("b1", "First")
+    page(client)
+    gmail.lists_trail = True
+    gmail.add("b2", "Just arrived")
+    inbox.watch()
+    drain()
+    assert set(on_page(client)) == {"ab1", "ab2"}
+    # Archived in Gmail since, it goes, whatever the lists say.
+    gmail.messages["b2"]["labelIds"].remove("INBOX")
+    inbox.queue_refresh()
+    drain()
+    assert set(on_page(client)) == {"ab1"}
+
+
+def test_new_mail_that_comes_while_the_inbox_is_being_listed_stays(gmail, client, monkeypatch):
+    from app.modules.mail.backend import inbox
+
+    gmail.add("b1", "First")
+    page(client)
+    listing = gmailbox.mailbox.listing
+
+    def slowly(*args):
+        found = listing(*args)
+        gmail.add("b2", "Just arrived")
+        inbox.watch()
+        return found
+
+    with monkeypatch.context() as m:
+        m.setattr(gmailbox.mailbox, "listing", slowly)
+        inbox.refresh()
+    assert set(on_page(client)) == {"ab1", "ab2"}
+
+
+def test_new_mail_archived_here_at_once_doesnt_come_back(gmail, client):
+    from app.modules.mail.backend import inbox
+
+    gmail.add("b1", "First")
+    page(client)
+    gmail.lists_trail = True
+    gmail.add("b2", "Just arrived")
+    inbox.watch()
+    client.post("/api/mail/archive", json={"threads": ["ab2"]})
+    inbox.watch()
+    drain()
+    assert set(on_page(client)) == {"ab1"}
+
+
+def test_mail_from_a_list_youve_left_isnt_shown_before_its_kept_out(gmail, client):
+    from app.modules.mail.backend import inbox, left
+
+    gmail.add("b1", "First")
+    page(client)
+    left.remember("news@letters.example", "News", {"how": "post", "status": "done", "page": None})
+    gmail.add("b2", "This week", sender="News <news@letters.example>", headers={"List-Unsubscribe": "<https://letters.example/u>"})
+    inbox.watch()
+    assert set(on_page(client)) == {"ab1"}
+
+
+def test_an_open_page_is_told_only_when_something_has_changed(gmail, client, monkeypatch):
+    from app.modules.mail.backend import inbox
+
+    monkeypatch.setattr(sys.modules["app.modules.mail.backend.routes"], "HOLD_SECONDS", 0.6)
+    gmail.add("b1", "First")
+    v = page(client)["version"]
+    asked = []
+    monkeypatch.setattr(inbox, "watch", lambda: asked.append(1) and False)
+    assert client.get("/api/mail/changed", params={"since": v}).json()["version"] == v
+    # Asked once however many times the held question came round, or however many pages hold one.
+    client.get("/api/mail/changed", params={"since": v})
+    assert len(asked) == 1
+    # A page that kept an inbox from before a restart is answered at once.
+    assert client.get("/api/mail/changed", params={"since": "old-3"}).json()["version"] == v
 
 
 def _kind(subject, sender="", address="news@example.com", labels=(), bulk=0, snippet=""):

@@ -1,9 +1,12 @@
+import asyncio
 import re
+import time
 from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 
 from fastapi import File, Form, HTTPException, Path, Query, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from pydantic import AwareDatetime, BaseModel, BeforeValidator, Field, TypeAdapter, ValidationError
 
 from app import gmail_attachments, mailboxes, unrelated
@@ -26,6 +29,9 @@ RECONNECT = "Reconnect Google to let Harbour archive and reply. Your mail stays 
 # Opening the page refreshes the inbox when the last refresh is older than this. New mail is picked up within
 # seconds anyway, by watching the mailbox's history.
 FRESH = timedelta(minutes=5)
+# How long an open page's question is held. Short, as a restart of the server waits for the ones being held, and the app takes six
+# seconds without an answer for a lost connection.
+HOLD_SECONDS = 5
 
 
 @contextmanager
@@ -197,6 +203,18 @@ def mail_view():
             if not last or datetime.fromisoformat(last) < datetime.now(UTC) - FRESH:
                 queue_once("mail_refresh")
     return inbox.view()
+
+
+@routes.get("/api/mail/changed")
+async def mail_changed(since: str = Query(max_length=64)):
+    """Answers as soon as the inbox is another than `since`, or in a few seconds if it isn't. An open page asks this over and
+    over, and mailboxes are only asked for new mail every few seconds while one does."""
+    until = time.monotonic() + HOLD_SECONDS
+    while inbox.version() == since and time.monotonic() < until:
+        await run_in_threadpool(inbox.look)
+        if inbox.version() == since:
+            await asyncio.sleep(0.25)
+    return {"version": inbox.version()}
 
 
 @routes.post("/api/mail/refresh", status_code=202)

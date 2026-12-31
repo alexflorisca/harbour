@@ -16,6 +16,7 @@ import { letterFor } from '@/lib/shortcuts'
 import { dialogOpen, useKeydown } from '@/lib/useKeydown'
 import { ACCOUNT_KEY, accountName, api, chosenAccount, onlyAccount } from './api'
 import { useReadAhead } from './ahead'
+import { useArrivals } from './arrivals'
 import { KEY, useHideArchiving } from './archive'
 import { ClearSheet } from './ClearSheet'
 import Compose from './Compose'
@@ -75,6 +76,7 @@ export default function MailPage() {
     // While mail is still being read in, look again every few seconds.
     refetchInterval: (q) => (q.state.data?.refreshing || q.state.data?.pending ? 3000 : 10_000),
   })
+  useArrivals(inbox.data?.version)
   useReadAhead(inbox.data)
   // With several Google accounts: all of them together, or one at a time. Remembered on this device.
   const [accountId, setAccountIdState] = useState<string | null>(chosenAccount)

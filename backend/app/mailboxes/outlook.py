@@ -595,6 +595,11 @@ class Outlook(Mailbox):
         return State((connected.get(gdrive.current()) or {}).get("email") or "", marker,
                      sum(f.total for f in folders.values()) or None)
 
+    def arrived(self, since: str) -> list[Ref]:
+        # The marker doesn't say what was there before, but new mail is on top.
+        return _refs(microsoft.get("/me/mailFolders/inbox/messages", **{
+            "$top": 10, "$select": "id,conversationId", "$orderby": "receivedDateTime desc"}).get("value") or [])
+
     # ---------- reading ----------
 
     def message(self, message_id: str, headers: list[str] | None = None) -> dict | None:

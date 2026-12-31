@@ -9,6 +9,15 @@ The Gmail inbox at `/email`, sorted the way a person reads it. Ideas taken from 
   and clearing everything that's done in one go.
 - **Gmail**: its own Important and category labels as hints, and the unsubscribe link mailing lists send.
 
+## How new mail arrives
+
+An open page holds a question to Harbour (`/api/mail/changed`, `frontend/arrivals.ts`) that is answered the moment the inbox
+is another. While one is held, each mailbox is asked every 3 seconds whether anything has happened, one small request; the
+rest of the time every 15. When something has, only the new emails are read and put on the page (`inbox._show_arrived`), which
+takes about half a second. The full refresh follows in the background: what was read or archived elsewhere, the summary and
+offers. Gmail's searches, which that refresh lists the inbox with, can leave out new mail for some seconds, so mail that
+has just arrived is checked by itself before it is taken off the page.
+
 ## How mail is sorted
 
 The latest message someone else sent in a conversation decides where it goes, in this order: a place chosen for the

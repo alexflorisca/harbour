@@ -19,7 +19,7 @@ LIST = "mail_accounts"
 # What it signs in with, sealed. Never logged, and left out of the copy in Drive (drive_backup.SECRET_KEYS).
 SECRET = "mail_secret"
 # Everything kept about an account's mail, to forget with it.
-SETTINGS = ("gmail_address", "gmail_skip_labels", "gmail_error", "gmail_off", "gmail_sync_started", "mail_history_seen",
+SETTINGS = ("gmail_address", "gmail_skip_labels", "gmail_error", "gmail_off", "gmail_sync_started", "mail_history_seen", "mail_arrived_to", "mail_arrived",
             "mail_refresh_started", "mail_refreshed_at", "mail_older_read", "mail_error", "account_label", "gdrive_error",
             "gdrive_asked_again", "mail_invitations", "mail_waiting_for", SECRET)
 
