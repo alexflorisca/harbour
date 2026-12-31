@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowUp, CalendarDays, Flag, Hash, Repeat, X } from 'lucide-react'
 import { useLayoutEffect, useRef, useState } from 'react'
@@ -17,6 +18,7 @@ export default function QuickAdd({
   placeholder = 'New task: “call the plumber tomorrow #home !1”',
   autoFocus,
   onAdded,
+  ground = 'panel',
   className,
 }: {
   list?: string | null
@@ -25,6 +27,8 @@ export default function QuickAdd({
   placeholder?: string
   autoFocus?: boolean
   onAdded?: (t: Task) => void
+  /** What it is on, which its box stands out from. */
+  ground?: 'panel' | 'bg'
   className?: string
 }) {
   const qc = useQueryClient()
@@ -105,7 +109,10 @@ export default function QuickAdd({
 
   return (
     <div className={className}>
-      <div className="relative flex items-center rounded-xl border border-line bg-bg transition focus-within:border-accent">
+      <div className={clsx(
+          'relative flex items-center rounded-xl border border-line transition focus-within:border-accent',
+          ground === 'bg' ? 'bg-panel' : 'bg-bg',
+        )}>
         <div className="relative min-w-0 flex-1">
           {/* Same font and padding as the input, so the highlights sit under the typed words. */}
           <div
