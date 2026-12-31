@@ -8,7 +8,7 @@ Every page opens with `PageHeader` (`components/PageHeader.tsx`): core pages and
 - **Desktop**: the page's icon in `accent` at 16px (the same icon as its sidebar link), then the title at 18px semibold, with the hairline always on.
 - **Ground**: `panel` for list pages (Tasks, Contacts, Tidy up, notebooks), `bg` for pages of cards (Money, Email, Habits, Calendar, Plants, meal plan, shopping list). On `bg` pages the header is `panel` on desktop.
 - **Beside the title** (`beside`): a `HeaderPicker`, when one choice narrows everything on the page (Email's accounts).
-- **Actions** sit on the right and are quiet: `HeaderButton`, never a filled accent button. A page's one primary action lives in its content or on the add button. The only exception is a confirm that only appears after choosing things (“Organise 3”), which is a small accent pill.
+- **Actions** sit on the right and are quiet: `HeaderButton`, never a filled accent button. A page's one primary action lives in its content or on the add button. The exceptions are New email on desktop (`primary`), and a confirm that only appears after choosing things (“Organise 3”), which is a small accent pill.
 - **Search** is always the last action, in the same corner on every page. `PageHeader` puts it there, so pages never add their own ([Search](SearchField.md)).
 - **Second row** (children): segmented tabs, a week stepper. 12px below the title row.
 
@@ -20,7 +20,7 @@ A 32px `raised` pill naming the current choice in 14px medium `muted`, with a 14
 
 ## HeaderButton
 
-`<HeaderButton icon label? busy? active? compact? />`
+`<HeaderButton icon label? busy? active? compact? primary? />`
 
 32px tall, `radius-full`, `muted` text on no fill that lifts to `raised` and `ink` on hover, with `press`. With a label it is a pill (14px icon, 12px medium label, 12px padding); without, a 32px round icon button with a 16px icon, 20px on phones to match the menu and search beside it (give it a `title`). `busy` spins the icon (refresh, sync); `active` turns it `accent` (a panel that is open); `compact` hides the label on narrow phones.
 
