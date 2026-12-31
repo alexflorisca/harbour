@@ -179,7 +179,7 @@ def google_remove_account(account: str):
     with gdrive.using(account):
         gmail_index.forget()
         drive_index.forget()
-        for name in ("gmail_address", "gmail_skip_labels", "mail_history_seen", "mail_refresh_started",
+        for name in ("gmail_address", "gmail_skip_labels", "mail_history_seen", "mail_arrived_to", "mail_arrived", "mail_refresh_started",
                      "mail_refreshed_at", "mail_older_read", "mail_error", "gmail_sync_started", "drive_sync_started"):
             kv_set(gdrive.key(name), None)
         gdrive.remove_account(account)

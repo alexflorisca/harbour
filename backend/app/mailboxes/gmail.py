@@ -183,6 +183,18 @@ class Gmail(Mailbox):
         profile = _get("/profile")
         return State(profile.get("emailAddress") or "", str(profile.get("historyId") or ""), profile.get("messagesTotal"))
 
+    def arrived(self, since: str) -> list[Ref]:
+        # Unlike a search, which can take some seconds to know of new mail, this has it at once.
+        try:
+            pages = list(_pages("/history", "history", startHistoryId=since, historyTypes="messageAdded", labelId="INBOX",
+                                maxResults=500))
+        except gdrive.DriveError as e:
+            if is_gone(e):
+                return []  # too long ago for Gmail to say
+            raise
+        came = [a["message"] for page in pages for h in page for a in h.get("messagesAdded") or []]
+        return [{"id": m["id"], "threadId": m["threadId"]} for m in reversed(came) if "INBOX" in (m.get("labelIds") or [])]
+
     # ---------- reading ----------
 
     def message(self, message_id: str, headers: list[str] | None = None) -> dict | None:

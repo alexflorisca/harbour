@@ -236,6 +236,9 @@ def test_new_mail_is_noticed_with_one_request(outlook, client):  # noqa: F811
     assert not inbox.watch()
     outlook.add("b", "Lunch?")
     assert inbox.watch()
+    # And it shows before the inbox is listed again.
+    v = client.get("/api/mail").json()
+    assert {t["subject"] for t in v["important"] + v["new"]} == {"Dinner?", "Lunch?"}
 
 
 # ---------- searching ----------

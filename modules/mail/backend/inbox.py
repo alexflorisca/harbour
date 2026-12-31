@@ -16,12 +16,15 @@ Gmail inbox and nothing more: it is never deleted, and an archive can be undone.
 import json
 import logging
 import re
+import threading
+import time
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import requests
 
-from app import contacts, gmail_index, mailboxes
+from app import contacts, gmail_index, mailboxes, tenant
 from app.addresses import getaddresses, parseaddr
 from app.db import connect, kv_get, kv_set, now, placeholders, transaction
 from app.importers import gdrive
@@ -53,6 +56,17 @@ PUT_BACK_KEY = "mail_put_back"
 LISTS_TRAIL = timedelta(seconds=30)
 # The mailbox's marker as of the last refresh, which moves on whenever mail arrives, is read or is archived.
 HISTORY_KEY = "mail_history_seen"
+# The marker up to which new mail has been put on the page, ahead of the refresh that lists the whole inbox.
+ARRIVED_TO_KEY = "mail_arrived_to"
+# That mail, which the mailbox's own lists may leave out for a while yet.
+ARRIVED_KEY = "mail_arrived"
+ARRIVED_FOR = timedelta(minutes=2)
+# As much as is put there at once. After a longer absence the refresh brings the rest.
+MOST_ARRIVED = 10
+# How often mailboxes are asked while someone has the page open. The scheduler asks less often the rest of the time.
+LOOK_SECONDS = 3
+# And after one didn't answer.
+LOOK_AGAIN_SECONDS = 15
 # Read mail older than this, with nothing left to do, counts as dealt with even if it wasn't answered.
 STALE_DAYS = 3
 HEADERS = ["From", "To", "Cc", "Subject", "Reply-To", "List-Unsubscribe", "List-Unsubscribe-Post", "List-Id", "Precedence",
@@ -177,6 +191,7 @@ def refresh() -> dict:
     kv_set(_k(HISTORY_KEY), state.marker)
     # What's kept for later stays on the page however old it gets.
     found = box.listing(WINDOW_DAYS, MAX_MESSAGES, MAX_OLDER, _kept_later())
+    _add_unlisted(found, started)
     threads = {m["threadId"] for m in found.inbox}
     # Replies you sent live outside the inbox; they say a conversation has been answered.
     sent = [m for m in found.sent if m["threadId"] in threads]
@@ -195,6 +210,19 @@ def refresh() -> dict:
     return {"read": len(to_read), "more": len(wanted) > len(to_read)}
 
 
+def _add_unlisted(found: mailboxes.Listing, started: datetime) -> None:
+    """Add mail that arrived just before the listing and isn't in it yet, if the mailbox says it's still in the inbox."""
+    since, listed = (started - ARRIVED_FOR).isoformat(), {m["id"] for m in found.inbox}
+    with connect() as c:
+        missing = [i for b in _kv_list(c, _k(ARRIVED_KEY)) if since < b["at"] <= started.isoformat() for i in b["ids"] if i not in listed]
+    for m in mailboxes.current().messages(missing, HEADERS) if missing else ():
+        labels = m.get("labelIds") or []
+        if "INBOX" in labels:
+            found.inbox.insert(0, {"id": m["id"], "threadId": m["threadId"]})
+            found.unread |= {m["id"]} if "UNREAD" in labels else set()
+            found.starred |= {m["id"]} if "STARRED" in labels else set()
+
+
 def _kept_later() -> set[str]:
     with connect() as c:
         return {r[0] for r in c.execute("SELECT thread_id FROM mail_threads WHERE later = 1")}
@@ -210,10 +238,15 @@ def _replace_lists(account: str, found: mailboxes.Listing, started: datetime) ->
         gone = _recently_archived(c)
         put_back = [b["rows"] for b in _kv_list(c, PUT_BACK_KEY) if b["at"] > (started - LISTS_TRAIL).isoformat()]
         undoable = [r[1] for b in _kv_list(c, UNDO_KEY) for r in b["rows"]["inbox"]]
+        # Mail that arrived while this refresh was listing.
+        came = [i for b in _kv_list(c, _k(ARRIVED_KEY)) if b["at"] > started.isoformat() for i in b["ids"]]
+        came = c.execute(f"SELECT id, thread_id, unread, starred, account FROM mail_inbox WHERE account = ? AND id IN ({placeholders(came)})",
+                         (account, *came)).fetchall() if came else []
         c.execute("DELETE FROM mail_inbox WHERE account = ?", (account,))
         c.executemany("INSERT OR REPLACE INTO mail_inbox (id, thread_id, unread, starred, account) VALUES (?, ?, ?, ?, ?)",
                       [(m["id"], m["threadId"], int(m["id"] in found.unread), int(m["id"] in found.starred), account) for m in found.inbox
                        if m["id"] not in gone])
+        c.executemany("INSERT OR IGNORE INTO mail_inbox (id, thread_id, unread, starred, account) VALUES (?, ?, ?, ?, ?)", map(tuple, came))
         c.execute("DELETE FROM mail_attached WHERE account = ?", (account,))
         c.executemany("INSERT OR IGNORE INTO mail_attached (id, account) VALUES (?, ?)", [(i, account) for i in found.attached])
         c.execute("DELETE FROM mail_older WHERE account = ?", (account,))
@@ -229,6 +262,7 @@ def _replace_lists(account: str, found: mailboxes.Listing, started: datetime) ->
                      AND thread_id NOT IN (SELECT thread_id FROM mail_messages WHERE id IN (SELECT value FROM json_each(?)))""",
                   (json.dumps(undoable), json.dumps(sorted(gone))))
         c.execute("DELETE FROM mail_threads WHERE thread_id NOT IN (SELECT thread_id FROM mail_inbox) AND later = 0")
+    _changed()
 
 
 def drop_unused() -> None:
@@ -265,6 +299,7 @@ def refresh_job(_item_id: str | None = None, _payload: dict | None = None) -> No
     summary.prepare()
     waiting.prepare()
     offers.prepare()
+    _changed()
     if done["more"]:
         queue_once("mail_refresh")
 
@@ -314,14 +349,21 @@ def watch() -> bool:
 def _watch() -> bool:
     from app.scheduler import queue_once
 
-    if gdrive.last_error() or refreshing(gdrive.current()) or kv_get(_k(HISTORY_KEY)) is None:
+    seen = kv_get(_k(HISTORY_KEY))
+    if gdrive.last_error() or seen is None:
         return False
     try:
-        latest = mailboxes.current().state().marker
+        with mailboxes.first():
+            latest = mailboxes.current().state().marker
+            since = kv_get(_k(ARRIVED_TO_KEY)) or seen
+            if latest != since:
+                _show_arrived(since)
+                kv_set(_k(ARRIVED_TO_KEY), latest)
     except (gdrive.DriveError, requests.RequestException) as e:
         log.debug("mail: couldn't check for new mail: %s", e)
+        _news().trouble = True
         return False
-    if latest == kv_get(_k(HISTORY_KEY)):
+    if latest == seen or refreshing(gdrive.current()):
         return False
     kv_set(_k(HISTORY_KEY), latest)
     queued = queue_once("mail_refresh")
@@ -329,6 +371,80 @@ def _watch() -> bool:
     if gmail_index.enabled():
         queued = queue_once("gmail_sync", priority=gmail_index.SYNC_PRIORITY) or queued
     return queued
+
+
+def _show_arrived(since: str) -> None:
+    """Put new mail on the page at once. The refresh that follows does the rest: what was read or archived elsewhere, the
+    summary and so on, which takes many more requests."""
+    from . import left
+
+    account, box = gdrive.current(), mailboxes.current()
+    came = [m["id"] for m in box.arrived(since)]
+    with connect() as c:
+        here = {r["id"] for r in c.execute("SELECT id FROM mail_inbox WHERE account = ?", (account,))}
+    came = [i for i in dict.fromkeys(came) if i not in here][:MOST_ARRIVED]
+    messages = {m["id"]: m for m in box.messages(came, HEADERS) if "INBOX" in (m.get("labelIds") or [])} if came else {}
+    if not messages or not (stored := _store(list(messages.values()))):
+        return
+    with connect() as c:
+        rows = c.execute(f"SELECT id, address, sender FROM mail_messages WHERE id IN ({placeholders(stored)})", [*stored]).fetchall()
+    # From a list you've left it is probably about to be kept out, which the refresh decides.
+    shown = [messages[r["id"]] for r in rows if not left.has_left(r["address"], r["sender"])]
+    at = datetime.now(UTC)
+    with transaction() as c:
+        if not mailboxes.enabled():
+            return
+        gone = _recently_archived(c)
+        c.executemany("INSERT OR IGNORE INTO mail_inbox (id, thread_id, unread, starred, account) VALUES (?, ?, ?, ?, ?)",
+                      [(m["id"], m["threadId"], int("UNREAD" in m["labelIds"]), int("STARRED" in m["labelIds"]), account)
+                       for m in shown if m["id"] not in gone])
+        _kv_save(c, _k(ARRIVED_KEY), [b for b in _kv_list(c, _k(ARRIVED_KEY)) if b["at"] > (at - ARRIVED_FOR).isoformat()]
+                 + [{"at": at.isoformat(), "ids": sorted(stored)}])
+    _changed()
+
+
+@dataclass
+class _News:
+    """What an open page waits on: how often the inbox has changed here, and when mailboxes may be asked again."""
+
+    changes: int = 0
+    next_look: float = 0
+    trouble: bool = False
+    looking: threading.Lock = field(default_factory=threading.Lock)
+
+
+# Another after a restart, so a page never takes the inbox it has for the latest.
+_BOOT = uuid4().hex[:8]
+
+
+def _news() -> _News:
+    return tenant.state("mail_news", _News)
+
+
+def _changed() -> None:
+    _news().changes += 1
+
+
+def version() -> str:
+    """Names the inbox as it is here now. Read it before the inbox, so that an answer a change overtook counts as the old
+    one it is."""
+    return f"{_BOOT}-{_news().changes}"
+
+
+def look() -> None:
+    """Ask every mailbox for new mail, for a page that is open. However many are, each is asked once every LOOK_SECONDS."""
+    from app.worker import worker
+
+    news = _news()
+    if time.monotonic() < news.next_look or not news.looking.acquire(blocking=False):
+        return
+    try:
+        news.trouble = False
+        if watch():
+            worker.wake()
+    finally:
+        news.next_look = time.monotonic() + (LOOK_AGAIN_SECONDS if news.trouble else LOOK_SECONDS)
+        news.looking.release()
 
 
 def refreshing(account: str | None = None) -> bool:
@@ -443,6 +559,7 @@ def view() -> dict:
 
     if not granted():
         return {"granted": False, "can_act": False}
+    as_of = version()
     found, pending = threads()
     sections = {b: [t for t in found if t["box"] == b and not t["later"] and not t["nudged"]] for b in BOXES}
     sections["promo"] = offers.with_offers(sections["promo"])
@@ -455,7 +572,7 @@ def view() -> dict:
     errors = [{**e, "text": f"{address}: {e['text']}"} if len(keep) > 1 else e
               for e, address in zip(errors, addresses) if e]
     return {
-        "granted": True, "can_act": any(_can_act(a) for a in keep),
+        "granted": True, "version": as_of, "can_act": any(_can_act(a) for a in keep),
         "address": addresses[0] if addresses else None, "addresses": addresses,
         "refreshed_at": refreshed_at(), "refreshing": refreshing(), "pending": pending,
         "error": errors[0] if errors else None,

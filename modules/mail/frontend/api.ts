@@ -73,6 +73,8 @@ export interface Summary {
 
 export interface Inbox {
   granted: boolean
+  /** Which state of the inbox this is, for `changed`. */
+  version?: string
   can_act: boolean
   address?: string | null
   refreshed_at?: string | null
@@ -375,6 +377,8 @@ const answer = (kind: 'reply' | 'forward', id: string, body: Outgoing, files: Fi
 
 export const api = {
   inbox: () => request<Inbox>('/api/mail'),
+  /** Answers as soon as the inbox is another than this version, or after some seconds if it isn't. */
+  changed: (version: string, signal: AbortSignal) => request<{ version: string }>(`/api/mail/changed${query({ since: version })}`, { signal }, 20_000),
   refresh: () => request<{ refreshing: boolean }>('/api/mail/refresh', { method: 'POST' }),
   /** `batch` names the notification this archive belongs to, whose Undo puts back all of it and nothing else.
    *  `account` keeps older read mail to the one account shown. */
