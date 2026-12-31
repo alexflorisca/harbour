@@ -63,6 +63,8 @@ test('a day’s name in the calendar never covers the row the arrows are on', as
   const clear = () =>
     page.evaluate(() => {
       const row = document.activeElement!
+      // The day's name is stopped at too.
+      if (row.closest('h2')) return Infinity
       const heading = row.closest('section')!.querySelector('h2')!.parentElement!
       return row.getBoundingClientRect().top - heading.getBoundingClientRect().bottom
     })
@@ -119,4 +121,44 @@ test('a picker opens on its search, ↓ goes into the list, and closing it goes 
   await expect(box).toBeFocused()
   await press(page, 'Escape')
   await expect(days.first()).toBeFocused()
+})
+
+test('the arrows go to whatever is nearest: a row, its buttons, a box, the sidebar and back', async ({ page, request }) => {
+  for (const text of ['Wax the oars', 'Splice the rope'])
+    await request.post('/api/tasks', { data: { text, due: '2031-03-12', list: 'boats' } })
+  await page.goto('/tasks?list=boats')
+  const row = (name: string) => page.locator('main [data-row]:visible', { hasText: name })
+  await expect(row('Splice the rope')).toBeVisible()
+  const main = page.locator('main:visible')
+  const focused = page.locator(':focus')
+
+  // → goes through a row's buttons and ← comes back; ↓ goes by them.
+  await page.keyboard.press('ArrowDown')
+  const first = await focused.innerText()
+  await page.keyboard.press('ArrowRight')
+  await expect(focused).not.toHaveAttribute('data-row')
+  await expect(main.locator(':focus')).toHaveCount(1)
+  await page.keyboard.press('ArrowLeft')
+  await expect(focused).toHaveText(first, { useInnerText: true })
+  await page.keyboard.press('ArrowDown')
+  await expect(focused).toHaveAttribute('data-row')
+  await expect(focused).not.toHaveText(first, { useInnerText: true })
+
+  // ← goes on to the sidebar, at the page that's open, and → comes back.
+  const here = page.locator('aside').getByRole('button', { name: 'Tasks', exact: true })
+  for (let i = 0; i < 4 && !(await here.evaluateAll((all) => all.includes(document.activeElement as HTMLElement))); i++)
+    await page.keyboard.press('ArrowLeft')
+  await expect(here).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(main.locator(':focus')).toHaveCount(1)
+
+  // In a box they move the cursor, and leave from its ends.
+  const box = main.getByRole('textbox').first()
+  await box.fill('oars')
+  await page.keyboard.press('ArrowLeft')
+  await expect(box).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(box).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(box).not.toBeFocused()
 })

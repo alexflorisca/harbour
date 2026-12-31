@@ -178,7 +178,7 @@ export function TaskRow({
         <button
           onClick={() => drop('Task deleted')}
           aria-label="Delete task"
-          className="tap relative rounded-lg p-1 text-faint invisible opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 hover:text-ink"
+          className="reveals tap relative rounded-lg p-1 text-faint invisible opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 hover:text-ink"
         >
           <Trash2 size={14} />
         </button>

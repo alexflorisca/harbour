@@ -62,6 +62,7 @@ export default function SidePage({
   return (
     <section
       aria-label="Side by side"
+      data-part
       style={{ width: Math.min(width, maxWidth()) }}
       className={clsx('relative flex shrink-0 animate-fade flex-col border-l border-line bg-panel', dragging && 'select-none')}
     >

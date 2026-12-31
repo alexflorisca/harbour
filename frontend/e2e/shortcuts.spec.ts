@@ -260,6 +260,10 @@ test('emails are read one after another, answered and archived by key', async ({
   await expect(email(1)).toBeVisible()
   await expect(email(2)).toHaveCount(0)
 
+  // It's all in sight, so ↓ has nothing to scroll and goes to the buttons under it.
+  await page.keyboard.press('ArrowDown')
+  await expect(email(1).getByRole('button', { name: 'Reply', exact: true })).toBeFocused()
+
   // Escape closes one thing at a time: the menu here, and the email stays.
   await email(1).getByRole('button', { name: 'More' }).click()
   await expect(page.getByRole('menu')).toBeVisible()

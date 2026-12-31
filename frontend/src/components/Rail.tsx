@@ -140,6 +140,7 @@ function RailButton({
       data-nav={place ? '' : undefined}
       title={label}
       aria-label={label}
+      aria-current={active ? 'page' : undefined}
       className={clsx(
         'press relative grid size-9 place-items-center rounded-lg transition',
         active ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-raised hover:text-ink',
