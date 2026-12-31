@@ -4,7 +4,7 @@ import { searchBehind, type LeftSearch } from '../lib/searchReturn'
 import { sheetsOpen } from '../lib/useKeydown'
 import { useFollowShortcuts, useHints } from '../lib/shortcuts'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { AudioLines, ListChecks, NotebookPen, Users } from 'lucide-react'
+import { ListChecks, NotebookPen, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api'
@@ -20,8 +20,7 @@ import ShareConfirm from '../components/ShareConfirm'
 import Shortcuts from '../components/Shortcuts'
 import Sidebar from '../components/Sidebar'
 import SidePage from '../components/SidePage'
-import TypedCommand from '../components/TypedCommand'
-import VoiceCommand from '../components/VoiceCommand'
+import AddAnything from '../components/AddAnything'
 import Welcome from '../components/welcome/Welcome'
 import { useAddFor, useFloatingAdd, type AddHere } from '../lib/addHere'
 import type { Adds } from '../lib/adds'
@@ -40,6 +39,7 @@ import { collapseSidebar, useSidebarMode } from '../lib/sidebarMode'
 import { useSplit } from '../lib/split'
 import { useRefreshOnNewDay } from '../lib/today'
 import { useIsMobile } from '../lib/useIsMobile'
+import { hearsCommands } from '../lib/hears'
 import { useLatest } from '../lib/useLatest'
 import { useModules } from '../modules'
 import { DesktopSidebar } from './DesktopSidebar'
@@ -93,8 +93,7 @@ export function Shell() {
 
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [addingTask, setAddingTask] = useState(false)
-  const [commanding, setCommanding] = useState(false)
-  const [typing, setTyping] = useState(false)
+  const [quickAdding, setQuickAdding] = useState<{ speak: boolean } | null>(null)
   const [showShortcuts, setShowShortcuts] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   // The drawer belongs to the page it was opened on, so any navigation closes it.
@@ -111,7 +110,7 @@ export function Shell() {
   )
 
   const addTask = () => setAddingTask(true)
-  const addByAi = () => setTyping(true)
+  const quickAdd = () => setQuickAdding({ speak: false })
   // The page the search was opened from: what it holds comes first.
   const [searchFrom, setSearchFrom] = useState('/home')
   // A search to go back to, just as it was left.
@@ -139,8 +138,7 @@ export function Shell() {
     openSearch(left.from, left)
     return true
   }
-  // Spoken commands need the server to read recordings, so they're offered only when it can.
-  const startCommand = caps && caps.voice_commands !== 'off' && caps.transcription ? () => setCommanding(true) : undefined
+  const quickSpeak = hearsCommands(caps) ? () => setQuickAdding({ speak: true }) : undefined
 
   const { creators, newNote, noteHere, plainNote, tappedNote } = useCreate(nav, caps)
   const { upload, uploading } = useUpload(nav, !!caps?.scan_tasks)
@@ -158,7 +156,7 @@ export function Shell() {
     else if (action === 'task') addTask()
     else if (action === 'note') void tappedNote()
     // Older APKs have a button for voice memos, which speaking has replaced.
-    else if (action === 'speak' || action === 'record') startCommand?.()
+    else if (action === 'speak' || action === 'record') (quickSpeak ?? quickAdd)()
     else if (action === 'scan' && canScan) scan()
     else if (action.startsWith('go.')) goTo(action.slice(3))
   })
@@ -187,8 +185,7 @@ export function Shell() {
       { icon: NotebookPen, label: 'Note', run: () => void (noteHere === 'Note' ? newNote() : plainNote()), keys: hint('app.note') },
       { icon: ListChecks, label: 'Task', run: addTask, keys: hint('app.task') },
       ...addLinks.map(({ icon, label, to }) => ({ icon, label, run: () => navigate(to) })),
-      { icon: PlusStar, label: 'AI add', run: addByAi, keys: hint('app.ai') },
-      ...(startCommand ? [{ icon: AudioLines, label: 'Speak', run: startCommand, keys: hint('app.speak'), strong: true }] : []),
+      { icon: PlusStar, label: 'Quick add', run: quickAdd, keys: hint('app.ai'), strong: true },
     ],
     more: [...creators, { icon: Users, label: 'Record meeting', run: () => startMeeting() }],
     onFiles: (files) => void upload(files),
@@ -216,9 +213,9 @@ export function Shell() {
     toggleShortcuts: () => setShowShortcuts((s) => !s),
     togglePalette: () => (paletteOpen ? setPaletteOpen(false) : openPalette()),
     newNote,
-    speak: startCommand,
+    quickSpeak,
     addTask,
-    addByAi,
+    quickAdd,
     backToSearch,
     addHere: nav.view === 'trash' ? undefined : addHere?.run,
   })
@@ -272,14 +269,12 @@ export function Shell() {
             onNewNote={newNote}
             creators={creators}
             onAddTask={addTask}
-            onCommand={startCommand}
-            onType={addByAi}
+            onQuickAdd={quickAdd}
             onShortcuts={() => setShowShortcuts(true)}
           />
           {pendingShare && <ShareConfirm share={pendingShare} onSave={() => saveShare(pendingShare)} onCancel={cancelShare} />}
           <Meetings offer={!!caps?.transcription} />
-          {commanding && <VoiceCommand onClose={() => setCommanding(false)} />}
-          {typing && <TypedCommand onClose={() => setTyping(false)} />}
+          {quickAdding && <AddAnything speak={quickAdding.speak} onClose={() => setQuickAdding(null)} />}
           {taskScan && <ScanTasks file={taskScan} onClose={closeTaskScan} />}
           {addingTask && <QuickAddDialog onClose={() => setAddingTask(false)} />}
           {showShortcuts && <Shortcuts places={places} onClose={() => setShowShortcuts(false)} />}

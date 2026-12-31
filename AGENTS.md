@@ -17,7 +17,7 @@ The Android app (`frontend/android/`, Capacitor) is a native shell that loads th
 - Capacitor itself is upgraded.
 - What the phone does with the app closed changes: fetching alerts (`PhoneRefresh.java`) and showing them (`Alerts.java`). What is alerted about is worked out on the server, in `backend/app/alerts.py`.
 - How the phone's recordings are found and sent (`Recordings.java`, `RecordingsJob.java`) changes.
-- The home screen widgets, or the boxes they open over the home screen (a task, a journal entry, Speak, AI add), change.
+- The home screen widgets, or the boxes they open over the home screen (a task, a journal entry, Quick add), change.
 
 Raise `harbourVersion` in `frontend/android/app/build.gradle` with any of these. Once merged, `.github/workflows/android.yml` signs and releases that version, and installing it over the old one keeps the login. `docs/apps.md` has the command for a test build, which has its own id and sits beside the released app.
 

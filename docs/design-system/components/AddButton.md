@@ -11,7 +11,7 @@ The + floats bottom-right on phones (`components/AddMenu.tsx`) and adds **what t
 
 ## The sheet
 
-1. A row of tiles for what's added most: Note, Task, Journal (a module's `addLinks`), AI add (`PlusStar`), and Speak, the one in `accent`.
+1. A row of tiles for what's added most: Note, Task, Journal (a module's `addLinks`) and Quick add (`PlusStar`), the one in `accent`.
 2. **Scan**, one `raised` panel for anything on paper or in a file: Camera, Photos, Files. In a narrow window on a computer, which has no camera to point at a page, it is **Upload**, without Camera (`lib/useHasCamera.ts`). Never a separate entry for a kind of page; Harbour works out what it is.
 3. The rest, in `muted`: New recipe (a module's `newKinds`), Record meeting.
 

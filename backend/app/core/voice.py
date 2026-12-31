@@ -53,12 +53,14 @@ def voice_plan(body: VoiceText):
 
 class TypedText(BaseModel):
     text: str = Field(max_length=typed.MAX_INPUT_CHARS)
+    # Whether any of it was said aloud.
+    spoken: bool = False
 
 
 @routes.post("/api/typed/plan")
 def typed_plan(body: TypedText):
     """What is asked for in plain words, read by the AI, to check and then save with /api/voice/apply."""
-    return {"text": body.text, **typed.plan(body.text), **voice.choices()}
+    return {"text": body.text, **typed.plan(body.text, body.spoken), **voice.choices()}
 
 
 @routes.post("/api/voice/plan-audio")

@@ -5,9 +5,14 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.os.Bundle;
 import android.os.Looper;
+import android.speech.RecognitionService;
+import android.speech.SpeechRecognizer;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.CookieManager;
@@ -16,6 +21,8 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.BooleanSupplier;
@@ -31,11 +38,13 @@ import org.robolectric.RuntimeEnvironment;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowPackageManager;
+import org.robolectric.shadows.ShadowSpeechRecognizer;
 
 /** Run with `./gradlew test`. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, application = android.app.Application.class, qualifiers = "w411dp-h891dp-xxhdpi")
-public class TypedCommandTest {
+public class QuickAddTest {
 
     private static final String KINDS = "\"kinds\":[{\"kind\":\"task\",\"label\":\"Task\"},{\"kind\":\"note\",\"label\":\"Note\"}],\"notes\":[]";
     private static final String FILMS = "{\"question\":false,\"actions\":[{\"type\":\"note\",\"text\":\"Space Jam\",\"into\":{\"id\":\"f1\",\"title\":\"Films\"}},"
@@ -47,7 +56,7 @@ public class TypedCommandTest {
     private volatile String saved = "{\"failed\":[],\"others\":[]}";
     private volatile int status = 200;
     private PretendServer server;
-    private ActivityController<TypedCommandActivity> box;
+    private ActivityController<QuickAddActivity> box;
 
     @Before
     public void start() throws IOException {
@@ -71,7 +80,7 @@ public class TypedCommandTest {
     }
 
     private void open() {
-        box = Robolectric.buildActivity(TypedCommandActivity.class).setup();
+        box = Robolectric.buildActivity(QuickAddActivity.class).setup();
     }
 
     private <T extends View> T part(int id) {
@@ -79,11 +88,11 @@ public class TypedCommandTest {
     }
 
     private void type(String words) {
-        this.<EditText>part(R.id.typed_command_input).setText(words);
+        this.<EditText>part(R.id.quick_add_input).setText(words);
     }
 
     private void go() {
-        this.<EditText>part(R.id.typed_command_input).onEditorAction(EditorInfo.IME_ACTION_GO);
+        this.<EditText>part(R.id.quick_add_input).onEditorAction(EditorInfo.IME_ACTION_GO);
     }
 
     private LinearLayout rows() {
@@ -112,7 +121,7 @@ public class TypedCommandTest {
         assertEquals("f1", received.get(1).getJSONArray("actions").getJSONObject(0).getJSONObject("into").getString("id"));
         box.pause().stop();
         open();
-        assertEquals(View.GONE, part(R.id.typed_command_carry_on).getVisibility());
+        assertEquals(View.GONE, part(R.id.quick_add_carry_on).getVisibility());
     }
 
     @Test
@@ -136,11 +145,11 @@ public class TypedCommandTest {
         until(() -> part(R.id.voice_command_error).getVisibility() == View.VISIBLE);
         box.pause().stop();
         open();
-        EditText input = part(R.id.typed_command_input);
+        EditText input = part(R.id.quick_add_input);
         assertEquals("", input.getText().toString());
-        part(R.id.typed_command_carry_on).performClick();
+        part(R.id.quick_add_carry_on).performClick();
         assertEquals("Dear diary", input.getText().toString());
-        assertEquals(View.GONE, part(R.id.typed_command_carry_on).getVisibility());
+        assertEquals(View.GONE, part(R.id.quick_add_carry_on).getVisibility());
     }
 
     @Test
@@ -163,5 +172,61 @@ public class TypedCommandTest {
         Intent next = Shadows.shadowOf(box.get()).getNextStartedActivity();
         assertEquals("app.harbour.android.quick.open./mail?compose=1", next.getAction());
         assertNull(Shadows.shadowOf(box.get()).getNextStartedActivity());
+    }
+
+    /** Opens it again on a phone that can hear. */
+    private void openListening() throws Exception {
+        ShadowPackageManager phone = Shadows.shadowOf(context.getPackageManager());
+        ComponentName hears = new ComponentName("speech", "speech.Service");
+        phone.addServiceIfNotPresent(hears);
+        phone.addIntentFilterForService(hears, new IntentFilter(RecognitionService.SERVICE_INTERFACE));
+        Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(android.Manifest.permission.RECORD_AUDIO);
+        box.pause().stop();
+        open();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    private static Bundle words(String said) {
+        Bundle heard = new Bundle();
+        heard.putStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION, new ArrayList<>(Collections.singletonList(said)));
+        return heard;
+    }
+
+    private String shown() {
+        return this.<EditText>part(R.id.quick_add_input).getText().toString();
+    }
+
+    @Test
+    public void whatIsSaidIsReadOnceListeningEnds() throws Exception {
+        openListening();
+        assertEquals("Listening…", this.<TextView>part(R.id.voice_command_status).getText().toString());
+        assertFalse(part(R.id.quick_add_input).hasFocus());
+        ShadowSpeechRecognizer ear = Shadows.shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer());
+        ear.triggerOnPartialResults(words("add space jam"));
+        assertEquals("add space jam", shown());
+        part(R.id.voice_command_primary).performClick();
+        ear.triggerOnResults(words("add space jam to my films"));
+        until(() -> rows().getChildCount() == 2);
+        assertEquals("add space jam to my films", received.get(0).getString("text"));
+        assertTrue(received.get(0).getBoolean("spoken"));
+    }
+
+    @Test
+    public void typingInsteadKeepsWhatWasHeard() throws Exception {
+        openListening();
+        Shadows.shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer()).triggerOnPartialResults(words("add space jam"));
+        part(R.id.quick_add_other).performClick();
+        assertEquals("add space jam", shown());
+        assertTrue(part(R.id.quick_add_input).hasFocus());
+        type("add space jam to my films");
+        go();
+        until(() -> rows().getChildCount() == 2);
+        assertEquals(1, received.size());
+        // Speaking again adds to the words.
+        part(R.id.quick_add_other).performClick();
+        assertEquals(0, rows().getChildCount());
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        Shadows.shadowOf(ShadowSpeechRecognizer.getLatestSpeechRecognizer()).triggerOnPartialResults(words("and buy popcorn"));
+        assertEquals("add space jam to my films and buy popcorn", shown());
     }
 }

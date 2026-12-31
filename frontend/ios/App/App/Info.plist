@@ -70,7 +70,7 @@
 			<key>UIApplicationShortcutItemIconSymbolName</key>
 			<string>waveform</string>
 			<key>UIApplicationShortcutItemTitle</key>
-			<string>Speak</string>
+			<string>Quick add</string>
 			<key>UIApplicationShortcutItemType</key>
 			<string>speak</string>
 		</dict>

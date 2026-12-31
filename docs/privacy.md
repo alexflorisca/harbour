@@ -26,7 +26,7 @@ None of this applies when the AI runs on the same computer (Ollama, or another s
 | Steps of a task | When Break it down is tapped: the task's words and those of its subtasks | Sends nothing for a task with a secret; cuts details otherwise |
 | Meeting write-ups | After a meeting | Leaves out what was said in those turns |
 | Ask | When asked | Leaves out items with secrets and lists them under the answer; cuts details from the rest |
-| AI add | When asked: the words typed, with the titles of notes that could be meant, open tasks that share words with them, and the names of lists, habits and plants | Sends nothing when the words have a secret or detail, and goes by its own rules here instead; leaves out titles with any. What is said to be for the journal stays here |
+| Quick add | When asked: the words typed or said, with the titles of notes that could be meant, open tasks that share words with them, and the names of lists, habits and plants | Sends nothing when the words have a secret or detail, and goes by its own rules here instead; leaves out titles with any. What is said to be for the journal stays here, and so does anything said aloud that asks for nothing |
 | Summarise | When asked | Refuses for an item with a secret; cuts details otherwise |
 | Journal patterns | When its button is tapped | Leaves out the entries |
 | Scan a list | When asked | Reads the photo here first and doesn't send it if it shows any. Without Tesseract, or in handwriting it can't read, there is nothing to go by |

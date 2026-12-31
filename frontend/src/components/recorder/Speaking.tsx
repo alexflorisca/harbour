@@ -13,6 +13,7 @@ export default function Speaking({
   before,
   canSend,
   sendLabel,
+  large,
   onWords,
   onHeard,
   onCancel,
@@ -22,6 +23,8 @@ export default function Speaking({
   canSend: boolean
   /** What the send button does: "Ask". */
   sendLabel: string
+  /** For a sheet of its own: bigger buttons, and Enter sends. */
+  large?: boolean
   /** Called with the words so far, for keeping them in case the page is left. */
   onWords?: (text: string) => void
   onHeard: (text: string, send: boolean) => void
@@ -69,8 +72,8 @@ export default function Speaking({
   if (finishing) {
     return (
       <>
-        <Words text={text} waiting="Writing it down…" />
-        <span role="status" aria-label="Writing it down" className="grid size-8 shrink-0 place-items-center text-muted">
+        <Words text={text} waiting="Writing it down…" large={large} />
+        <span role="status" aria-label="Writing it down" className={`grid ${large ? 'size-10' : 'size-8'} shrink-0 place-items-center text-muted`}>
           <Loader2 size={15} className="animate-spin" />
         </span>
       </>
@@ -81,6 +84,7 @@ export default function Speaking({
       text={text}
       canSend={canSend}
       sendLabel={sendLabel}
+      large={large}
       onProgress={progress}
       onSave={save}
       onCancel={onCancel}
@@ -96,6 +100,7 @@ function Recording({
   text,
   canSend,
   sendLabel,
+  large,
   onProgress,
   onSave,
   onCancel,
@@ -104,6 +109,7 @@ function Recording({
   text: string
   canSend: boolean
   sendLabel: string
+  large?: boolean
   onProgress: (soFar: File) => void
   onSave: (file: File) => void
   onCancel: () => void
@@ -123,11 +129,17 @@ function Recording({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
 
+  const sendButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (large && state === 'recording') sendButton.current?.focus({ preventScroll: true })
+  }, [large, state])
+  const size = large ? 'size-10' : 'size-8'
+
   const starting = slowPermission ? 'Allow the microphone when your browser asks' : 'Waiting for the microphone…'
   const listening = silent ? 'No sound is coming in. Is the microphone muted?' : 'Listening…'
   return (
     <>
-      <Words text={text} waiting={state === 'recording' ? listening : starting} />
+      <Words text={text} waiting={state === 'recording' ? listening : starting} large={large} />
       <span className="flex h-8 shrink-0 items-center gap-[3px]" aria-hidden>
         {levels.slice(-5).map((l, i) => (
           <span key={i} className="w-[3px] rounded-full bg-accent transition-[height] duration-75" style={{ height: `${20 + l * 50}%` }} />
@@ -138,11 +150,12 @@ function Recording({
         onClick={() => stop(state === 'recording')}
         aria-label="Stop"
         title="Stop and check the words (Esc to cancel)"
-        className="grid size-8 shrink-0 place-items-center rounded-full bg-danger text-white transition"
+        className={`grid ${size} shrink-0 place-items-center rounded-full bg-danger text-white transition`}
       >
         <Square size={11} className="fill-current" />
       </button>
       <button
+        ref={sendButton}
         type="button"
         onClick={() => {
           onSend()
@@ -150,7 +163,7 @@ function Recording({
         }}
         disabled={state !== 'recording' || !canSend}
         aria-label={sendLabel}
-        className="press btn-accent grid size-8 shrink-0 place-items-center rounded-full bg-accent text-white disabled:opacity-40"
+        className={`press btn-accent grid ${size} shrink-0 place-items-center rounded-full bg-accent text-white disabled:opacity-40`}
       >
         <ArrowUp size={16} />
       </button>
@@ -158,7 +171,7 @@ function Recording({
   )
 }
 
-function Words({ text, waiting }: { text: string; waiting: string }) {
+function Words({ text, waiting, large }: { text: string; waiting: string; large?: boolean }) {
   const end = useRef<HTMLParagraphElement>(null)
   // The latest words matter most, so a long question shows its end.
   useEffect(() => {
@@ -168,7 +181,7 @@ function Words({ text, waiting }: { text: string; waiting: string }) {
     <p
       ref={end}
       aria-live="polite"
-      className={`max-h-40 min-w-0 flex-1 overflow-y-auto py-1 text-[0.9375rem] break-words ${text ? '' : 'text-faint'}`}
+      className={`max-h-40 min-w-0 flex-1 overflow-y-auto ${large ? 'py-2' : 'py-1'} text-[0.9375rem] break-words ${text ? '' : 'text-faint'}`}
     >
       {text || waiting}
     </p>

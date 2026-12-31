@@ -4,6 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Takes the focus while listening, so the keyboard stays away. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -11,32 +12,33 @@
         android:layout_margin="12dp"
         android:background="@drawable/quick_task_card"
         android:clickable="true"
+        android:focusableInTouchMode="true"
         android:orientation="vertical"
         android:padding="6dp">
 
         <TextView
-            android:id="@+id/typed_command_carry_on"
+            android:id="@+id/quick_add_carry_on"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?android:attr/selectableItemBackground"
             android:gravity="center_vertical"
             android:minHeight="44dp"
             android:paddingHorizontal="12dp"
-            android:text="@string/typed_command_carry_on"
+            android:text="@string/quick_add_carry_on"
             android:textColor="@color/ic_launcher_background"
             android:textSize="14sp"
             android:visibility="gone" />
 
         <EditText
-            android:id="@+id/typed_command_input"
+            android:id="@+id/quick_add_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@null"
-            android:hint="@string/typed_command_hint"
+            android:hint="@string/quick_add_hint"
             android:imeOptions="actionGo"
             android:importantForAutofill="no"
             android:inputType="textCapSentences"
-            android:maxLength="4000"
+            android:maxLength="20000"
             android:minHeight="48dp"
             android:paddingHorizontal="12dp"
             android:paddingTop="12dp"
@@ -78,12 +80,19 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <ImageButton
+                android:id="@+id/quick_add_other"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:src="@drawable/voice_command_mic" />
+
             <TextView
                 android:id="@+id/voice_command_status"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:paddingHorizontal="12dp"
+                android:paddingHorizontal="8dp"
                 android:textColor="@color/quick_task_hint"
                 android:textSize="13sp" />
 

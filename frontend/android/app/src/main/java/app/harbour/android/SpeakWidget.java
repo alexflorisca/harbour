@@ -1,14 +1,4 @@
 package app.harbour.android;
 
-import android.content.Context;
-import java.util.Collections;
-import java.util.List;
-
-/** Only Speak. */
-public class SpeakWidget extends ButtonsWidget {
-
-    @Override
-    List<Button> buttons(Context context, int widgetId) {
-        return Collections.singletonList(speak(context));
-    }
-}
+/** Speak, before it joined AI add in Quick add. Widgets already on a home screen carry on as that; new ones are AiAddWidget. */
+public class SpeakWidget extends AiAddWidget {}

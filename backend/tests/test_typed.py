@@ -267,3 +267,22 @@ def test_every_field_is_sent_in_a_form_every_provider_takes(client, reader):  # 
     action = reader.sent[-1]["schema"]["properties"]["actions"]["items"]
     assert sorted(action["required"]) == sorted(action["properties"])
     assert all(isinstance(f["type"], str) for f in action["properties"].values())
+
+
+def test_thinking_aloud_is_a_note_that_never_reaches_the_ai(client, reader):  # noqa: F811
+    said = "It was a long day and the light on the water was lovely. " * 8
+    thought = client.post("/api/typed/plan", json={"text": said, "spoken": True}).json()
+    assert [a["type"] for a in thought["actions"]] == ["note"]
+    assert thought["actions"][0]["text"] == said.strip()
+    assert not reader.sent
+    client.post("/api/typed/plan", json={"text": "Add milk to my list", "spoken": True})
+    assert len(reader.sent) == 1
+
+
+def test_a_long_request_is_read_to_its_end_without_the_ai(client, reader, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(ai, "available", lambda: False)
+    monkeypatch.setattr(voice.get_settings(), "voice_commands", "rules")
+    said = "".join(f"The paint in the hall is colour number {n}. " for n in range(80)) + "The last one is green."
+    assert len(said) > voice.MAX_INPUT_CHARS
+    found = client.post("/api/typed/plan", json={"text": said}).json()["actions"]
+    assert "last one is green" in " ".join(a["text"] for a in found)

@@ -22,17 +22,16 @@ Each download asks for your server's address the first time. The rest of this pa
 
 It can also make a note of everything you record in the phone's own recorder app: turn on **Phone recordings** in Settings → Connections.
 
-There are seven home screen widgets:
+There are six home screen widgets:
 
-- **Harbour**: a +, Speak, and the pages you choose.
+- **Harbour**: a +, Quick add, and the pages you choose.
 - **Add**: a task, a note, a journal entry and a scan, in a row.
-- **+**: one button that opens those four and AI add.
-- **Speak**: one button to say something.
-- **AI add**: one button to type what you want in plain words, for the AI to do.
+- **+**: one button that opens those four and Quick add.
+- **Quick add**: one button to say or type what you want in plain words. The Speak and AI add widgets of older versions do this now too.
 - **Pages**: only the pages you choose, as many as you like.
 - **Today**: your next event and the things to do today, in the order Home has them. Tap a ring to tick one off, and again within a minute to bring it back; tap anything else to open it. A taller widget shows more. With no connection it shows what it last had, and sends your ticks later.
 
-A new task, a journal entry, Speak and AI add open over the home screen, without starting the app. A page button or a new note opens the app there, not on Home first. You pick the pages when you add a widget, and can change them later from its settings (hold it on the home screen). Drag a widget to another size and its buttons rearrange: eight pages can be one long row, 4×2 or 2×4. The list of pages is in `Page.java`.
+A new task, a journal entry and Quick add open over the home screen, without starting the app. A page button or a new note opens the app there, not on Home first. You pick the pages when you add a widget, and can change them later from its settings (hold it on the home screen). Drag a widget to another size and its buttons rearrange: eight pages can be one long row, 4×2 or 2×4. The list of pages is in `Page.java`.
 
 Signing in with Google happens in the phone's browser, which then opens Harbour again, signed in. If it doesn't, type the code it shows. The iPhone, Mac, Windows and Linux apps do the same.
 
@@ -70,7 +69,7 @@ The key is made once, with `frontend/android/new-key.sh`, by whoever publishes t
 - Notifications for tasks, bookings and the morning summary.
 - The phone's own contacts on the Contacts page, if you turn that on.
 - Saving files through the share sheet, and a preview for those that would open in a new window.
-- **New task**, **New note**, **Speak** and **Scan** when you hold the app's icon.
+- **New task**, **New note**, **Quick add** and **Scan** when you hold the app's icon.
 
 It doesn't have Android's widgets or its place in the share sheet yet. Notifications are set while the app is open, so something added on another device alerts once you've opened Harbour on the phone since.
 

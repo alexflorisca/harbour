@@ -2,7 +2,7 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import { tapsFrom } from './taps'
 
 /** `go.<place>` comes from the widget's page buttons: `go.home`, `go.tasks`, or the name of a module such as `go.cooking`.
- * `open.<address>` comes from the Today widget (the task, event or note that was tapped) and from AI add (the email or trip it
+ * `open.<address>` comes from the Today widget (the task, event or note that was tapped) and from Quick add (the email or trip it
  * began). `ask.<question>` is a question typed there. */
 export type QuickAction = 'task' | 'note' | 'speak' | 'record' | 'scan' | `go.${string}` | `open.${string}` | `ask.${string}`
 

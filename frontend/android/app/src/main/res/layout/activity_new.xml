@@ -128,7 +128,7 @@
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/new_ai"
+            android:id="@+id/new_quick_add"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -143,14 +143,14 @@
                 android:background="@drawable/new_tile"
                 android:importantForAccessibility="no"
                 android:padding="16dp"
-                android:src="@drawable/ic_ai_add"
+                android:src="@drawable/ic_quick_add"
                 android:tint="@color/ic_launcher_background" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="@string/widget_ai_add"
+                android:text="@string/widget_quick_add"
                 android:textColor="@color/quick_task_text"
                 android:textSize="13sp" />
         </LinearLayout>

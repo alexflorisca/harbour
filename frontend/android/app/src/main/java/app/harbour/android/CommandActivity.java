@@ -73,9 +73,6 @@ abstract class CommandActivity extends AppCompatActivity {
         });
     }
 
-    /** What to say when nothing was found to add or do. */
-    abstract int nothingFound();
-
     /** Hears the server's reading of the request first. True when there is nothing left to check. */
     boolean planned(JSONObject answer) {
         return false;
@@ -93,14 +90,14 @@ abstract class CommandActivity extends AppCompatActivity {
         for (CheckBox b : boxes) b.setEnabled(next == Stage.REVIEW);
     }
 
-    /** Asks the server, at `path`, what `text` asks for, then shows it. */
-    final void plan(String path, String text) {
+    /** Asks the server what `text` asks for, then shows it. `spoken` is whether any of it was said aloud. */
+    final void plan(String text, boolean spoken) {
         setStage(Stage.PLANNING);
         Context app = getApplicationContext();
         new Thread(() -> {
             RecallServer.Reply reply;
             try {
-                reply = RecallServer.postJson(app, path, new JSONObject().put("text", text), 60000);
+                reply = RecallServer.postJson(app, "/api/typed/plan", new JSONObject().put("text", text).put("spoken", spoken), 60000);
             } catch (org.json.JSONException e) {
                 reply = new RecallServer.Reply(null, app.getString(R.string.server_failed));
             }
@@ -130,7 +127,7 @@ abstract class CommandActivity extends AppCompatActivity {
         clearActions();
         if (found.length() == 0) {
             setStage(Stage.IDLE);
-            showError(getString(nothingFound()));
+            showError(getString(R.string.quick_add_nothing));
             return;
         }
         for (int i = 0; i < found.length(); i++) {
