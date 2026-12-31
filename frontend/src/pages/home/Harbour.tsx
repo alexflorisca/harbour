@@ -17,9 +17,10 @@ const across = (part: number) => 7 + part * 78
 /**
  * The view over the harbour that Home opens on. Its light follows the time of day, and the horizon is the day
  * itself, morning on the left and night on the right: the sun stands at now, and each boat still out is an event
- * to come, at the hour it starts. Nothing in it moves on its own.
+ * to come, at the hour it starts. Nothing in it moves on its own. With `glides`, a new time takes the sun and the light
+ * there gently.
  */
-export function Harbour({ now, events }: { now: Date; events: CalendarEvent[] }) {
+export function Harbour({ now, events, glides }: { now: Date; events: CalendarEvent[]; glides?: boolean }) {
   const light = lightAt(now.getHours())
   const night = light === 'night'
   const height = night ? 1 : sunHeight(now)
@@ -34,13 +35,13 @@ export function Harbour({ now, events }: { now: Date; events: CalendarEvent[] })
   })
 
   return (
-    <div data-light={light} className="harbour absolute inset-0 overflow-hidden [--sea:4.9rem] md:[--sea:6.2rem]">
+    <div data-light={light} className={clsx('harbour absolute inset-0 overflow-hidden [--sea:4.9rem] md:[--sea:6.2rem]', glides && 'harbour-glides')}>
       <div className="harbour-sky absolute inset-x-0 top-0 bottom-(--sea)" />
       {night && <Stars />}
 
       {/* As high as it goes, it still clears the greeting above it. */}
       <div
-        className="absolute bottom-(--sea) size-14 -translate-x-1/2 [--highest:3rem] md:size-16 md:[--highest:6.5rem]"
+        className="harbour-orb absolute bottom-(--sea) size-14 -translate-x-1/2 [--highest:3rem] md:size-16 md:[--highest:6.5rem]"
         style={{ left: `${x}%`, marginBottom: `calc(${height.toFixed(3)} * var(--highest) - 1.75rem)` }}
         aria-hidden
       >
@@ -116,7 +117,7 @@ function Stars() {
 /** The sun or moon on the water: a few short lines beneath it, wider as they come nearer. */
 function Glints({ x }: { x: number }) {
   return (
-    <div className="absolute bottom-0 h-(--sea) w-24 -translate-x-1/2" style={{ left: `${x}%` }} aria-hidden>
+    <div className="harbour-orb absolute bottom-0 h-(--sea) w-24 -translate-x-1/2" style={{ left: `${x}%` }} aria-hidden>
       {[36, 28, 48].map((width, i) => (
         <span
           key={i}
@@ -137,7 +138,7 @@ function Lighthouse({ lit }: { lit: boolean }) {
             <stop stopColor="var(--glow)" stopOpacity=".6" />
             <stop offset="1" stopColor="var(--glow)" stopOpacity="0" />
           </linearGradient>
-          <path fill="url(#harbour-beam)" d="M108 24 0 6v42l108-18Z" />
+          <path className="harbour-beam" fill="url(#harbour-beam)" d="M108 24 0 6v42l108-18Z" />
         </>
       )}
       <path className="harbour-land" d="M48 120c12-14 30-22 52-25s38-3 50-6v31Z" />

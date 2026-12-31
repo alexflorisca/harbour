@@ -188,6 +188,7 @@ def init_db() -> None:
         conn.executescript(SCHEMA)
         _migrate(conn)
         modules.create_tables(conn)
+        _skip_welcome(conn)
         _align_fts(conn)
         _drop_fts_copy(conn)
         _reclaim(conn)
@@ -229,6 +230,12 @@ def _migrate(conn: sqlite3.Connection) -> None:
             if name not in existing:
                 conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {ddl}")
     conn.execute("CREATE INDEX IF NOT EXISTS items_edited ON items(edited_at) WHERE edited_at IS NOT NULL")
+
+
+def _skip_welcome(conn: sqlite3.Connection) -> None:
+    """Whoever already keeps things here, such as from before there was a welcome, has no need of one."""
+    conn.execute("""INSERT OR IGNORE INTO kv (key, value) SELECT 'welcomed', '1'
+                    WHERE EXISTS (SELECT 1 FROM items) OR EXISTS (SELECT 1 FROM tasks)""")
 
 
 def _drop_unique_entity_names(conn: sqlite3.Connection) -> None:

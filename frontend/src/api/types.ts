@@ -730,7 +730,7 @@ export interface Capabilities {
   auth_required: boolean
   /** Who is signed in, when the server has accounts. */
   account: Account | null
-  /** False for someone invited here until they've seen the welcome. */
+  /** False until the welcome has been seen or skipped, the first time a library is opened. */
   welcomed?: boolean
   mcp_url: string
   backend_dir: string

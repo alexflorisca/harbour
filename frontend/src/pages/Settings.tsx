@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Database, Keyboard, LayoutGrid, Palette, Plug, Settings as SettingsIcon, Upload, Users } from 'lucide-react'
 import { useEffect } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api } from '../api'
+import { WELCOME } from '../components/welcome/address'
 import PageHeader from '../components/PageHeader'
 import Tabs from '../components/Tabs'
 import { useScrolledHairline } from '../lib/scrolled'
@@ -117,6 +118,12 @@ export default function SettingsPage() {
               <>
                 <ExportAll />
                 <SystemStatus />
+                <p className="px-1 text-xs text-faint">
+                  New here, or skipped the start?{' '}
+                  <Link to={`/home?${WELCOME}`} className="underline hover:text-ink">
+                    See the welcome again
+                  </Link>
+                </p>
                 {/* The licence asks that anyone using a Harbour can get its source: a changed copy should link to its own. */}
                 <p className="px-1 text-xs text-faint">
                   Harbour is free software under the AGPL.{' '}

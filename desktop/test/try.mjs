@@ -191,6 +191,8 @@ try {
     await until('the sign-in page', () => w.main(`return !!document.querySelector('input[type=password], input[placeholder*="oken"]')`))
     await w.main(`${TYPE} type('input[type=password], input[placeholder*="oken"]', '${token}'); [...document.querySelectorAll('button')].find((b) => b.textContent.includes('Unlock')).click()`)
     await until('Home', () => w.main(`return !document.querySelector('input[placeholder*="oken"]') && !!document.querySelector('nav, aside')`))
+    // A new library opens with the welcome over it.
+    await w.main(`[...document.querySelectorAll('button')].find((b) => b.textContent === 'Skip')?.click()`)
     await sleep(1500)
     await w.shot('home')
   })

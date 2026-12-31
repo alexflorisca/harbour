@@ -55,6 +55,11 @@ def test_everything_in_it_is_still_there_and_can_be_found(upgraded):
     assert "<b>Vaillant</b>" in client.get(f"/api/items/{note['id']}").json()["body_html"].replace("strong>", "b>")
 
 
+def test_its_owner_is_not_welcomed_as_if_new(upgraded):
+    client, _, _ = upgraded
+    assert client.get("/api/settings").json()["welcomed"] is True
+
+
 def test_it_can_be_written_to(upgraded):
     client, _, _ = upgraded
     note = client.get("/api/items", params={"q": "vaillant"}).json()["items"][0]["id"]

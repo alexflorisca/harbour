@@ -2,6 +2,7 @@
 
 The long version of the list in the [README](../README.md).
 
+- **A short welcome** the first time you open it: what Harbour is for, which parts you want, and what to connect. Skip it at any point; Settings → Data can show it again.
 - **Notes** with a rich text editor (checklists, headings, tables, images by paste or drop, attachments; Markdown pasted from a chatbot or README comes in formatted). Uploaded files and recordings sit alongside them under Notes: drop in PDFs, photos of letters, Word docs and text files. Scans are OCR'd (OCRmyPDF and Tesseract) and get a searchable text layer.
 - **Speak**: say what's on your mind and Harbour sorts it into tasks, notes, journal entries, calendar events, planned meals, and habits or plants to tick off. In the app it listens until you tap Done; from the Android widget it stops by itself about two seconds after you finish. It can also add to a note you already have ("add … to my garden note"), as another line when the note ends with a list, and a question goes to Ask. It knows the names of your people, lists and notes: a first name alone is taken to be whoever you're in touch with most. Then it shows what it understood so you can correct it (another person, another note, a note rather than a task) before anything is saved. Speech is turned into words and sorted locally.
 - **Recordings**: record sound inside a note or upload audio. It's transcribed locally with Whisper, and the recording is kept with the words.

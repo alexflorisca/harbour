@@ -224,6 +224,30 @@
     --low: 14%;
   }
 }
+/* So that the light can change gradually. */
+@property --high {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 10%;
+}
+@property --low {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 3%;
+}
+.harbour-glides {
+  transition:
+    --high 1.2s var(--ease-sheet),
+    --low 1.2s var(--ease-sheet);
+  & .harbour-orb {
+    transition:
+      left 1.2s var(--ease-sheet),
+      margin-bottom 1.2s var(--ease-sheet);
+  }
+  & .harbour-beam {
+    animation: fade 1.2s ease-out both;
+  }
+}
 /* Drawn inside a card, whose colour it fades into. */
 .harbour.on-panel {
   --ground: var(--panel);
