@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { CoinPile } from './Coins'
 
 export type SceneName =
-  'list' | 'letter' | 'beam' | 'sill' | 'island' | 'page' | 'coins' | 'mist' | 'people' | 'shelf' | 'copies' | 'basket' | 'diary' | 'luggage'
+  'list' | 'letter' | 'beam' | 'sill' | 'island' | 'page' | 'coins' | 'mist' | 'people' | 'shelf' | 'copies' | 'basket' | 'diary' | 'luggage' | 'receipt'
 
 /** The hour each scene is set at: see `.harbour` in index.css. */
 const LIGHT: Record<SceneName, 'dawn' | 'day' | 'night'> = {
@@ -20,6 +20,7 @@ const LIGHT: Record<SceneName, 'dawn' | 'day' | 'night'> = {
   basket: 'dawn',
   diary: 'night',
   luggage: 'dawn',
+  receipt: 'day',
 }
 
 /**
@@ -235,6 +236,21 @@ const SCENES: Record<SceneName, ReactNode> = {
         <path className="harbour-near" d="M-22 50h7v54h-7zM15 50h7v54h-7z" />
         <rect className="harbour-disc" x="-7" y="66" width="14" height="12" rx="2" />
         <path className="harbour-tower" d="M-25 104h10v4h-10zM15 104h10v4H15z" />
+      </g>
+    </>
+  ),
+  // A till receipt, torn off at the foot.
+  receipt: (
+    <>
+      <Sun x={84} y={44} r={12} />
+      <Hills />
+      <Glints x={76} />
+      <g transform="rotate(4 134 74)">
+        <path className="harbour-tower" d="M106 26h56v88l-7-5-7 5-7-5-7 5-7-5-7 5-7-5-7 5Z" />
+        <g className="harbour-page-lines" strokeWidth="3" strokeLinecap="round">
+          <path d="M123 38h22M115 52h20M147 52h6M115 62h15M147 62h6M115 72h22M147 72h6" />
+        </g>
+        <path className="harbour-disc" d="M114 84h40a3 3 0 0 1 0 8h-40a3 3 0 0 1 0-8Z" />
       </g>
     </>
   ),

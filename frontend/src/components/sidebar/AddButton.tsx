@@ -7,8 +7,8 @@ import type { Add, Adds } from '../../lib/adds'
 import { useHasCamera } from '../../lib/useHasCamera'
 import { useEscape } from '../../lib/useKeydown'
 
-/** New note, with everything else that can be added in a menu beside it. */
-export function AddButton({ onNewNote, adds }: { onNewNote: () => void; adds: Adds }) {
+/** New note, or what a new note is on this page, with everything else that can be added in a menu beside it. */
+export function AddButton({ onNewNote, label, adds }: { onNewNote: () => void; label: string; adds: Adds }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="relative flex">
@@ -16,7 +16,7 @@ export function AddButton({ onNewNote, adds }: { onNewNote: () => void; adds: Ad
         onClick={onNewNote}
         className="flex flex-1 items-center gap-2 rounded-l-lg btn-accent bg-accent px-3 py-2 text-sm font-medium text-white transition"
       >
-        <Plus size={16} /> New note
+        <Plus size={16} /> {label}
       </button>
       <button
         onClick={() => setOpen((o) => !o)}

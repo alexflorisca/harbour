@@ -12,12 +12,12 @@ The + floats bottom-right on phones (`components/AddMenu.tsx`) and adds **what t
 ## The sheet
 
 1. A row of tiles for what's added most: Note, Task, Journal (a module's `addLinks`) and Quick add (`PlusStar`), the one in `accent`.
-2. **Scan**, one `raised` panel for anything on paper or in a file: Camera, Photos, Files. In a narrow window on a computer, which has no camera to point at a page, it is **Upload**, without Camera (`lib/useHasCamera.ts`). Never a separate entry for a kind of page; Harbour works out what it is.
+2. **Scan**, one `raised` panel for anything on paper or in a file: Camera, Photos, Files. In a narrow window on a computer, which has no camera to point at a page, it is **Upload**, without Camera (`lib/useHasCamera.ts`). Never a separate entry for a kind of page; Harbour works out what it is, except that a picture or PDF added while on Receipts is always a receipt.
 3. The rest, in `muted`: New recipe (a module's `newKinds`), Record meeting.
 
 It only adds things, so Ask isn't in it. It slides down to close like any other sheet. New emails, events and plants stay on their own pages.
 
-On a computer the same choices, in the same order, are in a menu, with Upload in place of Scan: from the arrow beside New note, or from the + when the sidebar is icons.
+On a computer the same choices, in the same order, are in a menu, with Upload in place of Scan: from the arrow beside New note (New receipt on Receipts, New recipe on Recipes), or from the + when the sidebar is icons.
 
 ## A page that is a to-do list
 

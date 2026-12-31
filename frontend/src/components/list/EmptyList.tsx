@@ -17,7 +17,7 @@ function Start() {
 }
 
 /** What stands in for a list with nothing in it. `whole` when it's the whole library, not one notebook or tag. */
-export default function EmptyList({ q, view, whole }: Pick<Nav, 'q' | 'view'> & { whole: boolean }) {
+export default function EmptyList({ q, view, whole, newLabel }: Pick<Nav, 'q' | 'view'> & { whole: boolean; newLabel: string }) {
   if (q) return <NoMatches q={q} />
   if (view === 'trash')
     return (
@@ -34,7 +34,7 @@ export default function EmptyList({ q, view, whole }: Pick<Nav, 'q' | 'view'> & 
     )
   return (
     <EmptyState icon={<Inbox size={22} />} title="Nothing here yet" className="pt-10 pb-10" action={whole && <Start />}>
-      Add a note, or drop files anywhere.
+      {newLabel.replace('New', 'Add a')}, or drop files anywhere.
     </EmptyState>
   )
 }
