@@ -63,11 +63,20 @@ test('a day’s name in the calendar never covers the row the arrows are on', as
   const clear = () =>
     page.evaluate(() => {
       const row = document.activeElement!
-      // The day's name is stopped at too.
-      if (row.closest('h2')) return Infinity
+      // A day's name is stopped at too, and what is above the list.
+      if (row.closest('h2') || !row.closest('section')) return Infinity
       const heading = row.closest('section')!.querySelector('h2')!.parentElement!
       return row.getBoundingClientRect().top - heading.getBoundingClientRect().bottom
     })
+  // From a day's name ↓ goes to the first task's name, never its tick, where Enter would do something else.
+  await page
+    .getByRole('heading', { name: /Tomorrow/ })
+    .getByRole('button')
+    .focus()
+  await press(page, 'ArrowDown')
+  await expect(focused(page)).toHaveAttribute('data-row')
+  await page.locator('body').evaluate(() => (document.activeElement as HTMLElement).blur())
+
   for (const key of ['ArrowDown', 'ArrowUp']) {
     for (let n = 0; n < 12; n++) {
       await press(page, key)
