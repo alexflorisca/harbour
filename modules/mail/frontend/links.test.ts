@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 import { expect, test } from 'vitest'
 import { letter, opens, writeTo } from './links'
 
@@ -7,6 +8,14 @@ test('an email kept by Harbour opens in Harbour, and other Gmail pages stay in G
   expect(opens('https://mail.google.com/mail/u/0/#inbox/FMfcgzQXJQKlmnopqrstuvwxyz')).toBeNull()
   expect(opens('https://mail.google.com/mail/u/0/#settings/filters')).toBeNull()
   expect(opens('https://mail.google.com.evil.example/mail/#all/18f0a1b2c3d4e5f6')).toBeNull()
+})
+
+test('an email from any other mailbox opens by its address in Harbour', () => {
+  const id = `m${'0a1'.repeat(9)}`
+  expect(opens(`/email?mail=${id}`)).toEqual({ mail: id })
+  expect(opens(`${window.location.origin}/email?mail=${id}`)).toEqual({ mail: id })
+  expect(opens(`https://evil.example/email?mail=${id}`)).toBeNull()
+  expect(opens('/email?mail=else')).toBeNull()
 })
 
 test('an address to write to brings what the link says to write', () => {

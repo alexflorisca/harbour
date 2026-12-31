@@ -1,62 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useState } from 'react'
 import { toast } from 'sonner'
 import { api, type GoogleAccount, type GoogleService } from '../../../api'
 import { ask } from '../../../lib/ask'
 import { showError } from '../../../lib/showError'
 import { useGoogleConnect } from '../../../lib/useGoogleConnect'
+import AccountLabel from '../AccountLabel'
 import { listed, ACCOUNT_SERVICES, withoutTheWay } from './services'
 import { ReconnectButton } from './Problem'
-
-const LABEL_IDEAS = ['Personal', 'Work', 'Family', 'Side project']
-
-/** Your own name for an account, such as Work or Personal: the Email page can show each account's mail by it. */
-function AccountLabel({ account, onChanged }: { account: GoogleAccount; onChanged: () => void }) {
-  const qc = useQueryClient()
-  const [text, setText] = useState(account.label)
-  const save = useMutation({
-    mutationFn: (label: string) => api.googleSetLabel(account.id, label),
-    onSuccess: (a) => {
-      qc.invalidateQueries({ queryKey: ['google'] })
-      qc.invalidateQueries({ queryKey: ['mail'] })
-      onChanged()
-      setText(a.label)
-    },
-    onError: (e) => {
-      showError(e)
-      setText(account.label)
-    },
-  })
-  const commit = (label: string) => {
-    if (label.trim() !== account.label) save.mutate(label.trim())
-  }
-  const list = `labels-${account.id}`
-  return (
-    <div className="pl-8">
-      <input
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={() => commit(text)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') e.currentTarget.blur()
-          if (e.key === 'Escape') setText(account.label)
-        }}
-        maxLength={30}
-        list={list}
-        enterKeyHint="done"
-        placeholder="Add a label, like Work or Personal"
-        aria-label={`Label for ${account.email}`}
-        className="field field-small max-w-64"
-      />
-      <datalist id={list}>
-        {LABEL_IDEAS.map((l) => (
-          <option key={l} value={l} />
-        ))}
-      </datalist>
-    </div>
-  )
-}
 
 /** One Google account, with a box for each of Gmail, Drive and Calendar (Harbour uses only what is ticked), and
  *  signing in to it again or disconnecting it. */
@@ -144,7 +95,14 @@ export function GoogleAccountRow({
         {account.main && <span className="shrink-0 rounded-full bg-raised px-2 py-0.5 text-[11px] text-faint">Sign-in account</span>}
       </div>
       {/* Keyed by the saved label, so a change from elsewhere shows here. */}
-      <AccountLabel key={account.label} account={account} onChanged={onChanged} />
+      <AccountLabel
+        key={account.label}
+        id={account.id}
+        email={account.email}
+        label={account.label}
+        save={(label) => api.googleSetLabel(account.id, label)}
+        onChanged={onChanged}
+      />
       <div className="flex flex-wrap gap-x-4 gap-y-1.5 pl-8">
         {ACCOUNT_SERVICES.map((s) => (
           <label key={s.key} className="flex cursor-pointer items-center gap-1.5 text-sm text-muted">

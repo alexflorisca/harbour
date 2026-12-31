@@ -53,7 +53,7 @@ export function ClearSheet({ v, account, onClose }: { v: Inbox; account: string 
     <Sheet label="Review before archiving" onClose={onClose} size="lg" swipeToClose={!busy && !kept.size}>
       <SheetHeader title="Review before archiving" onClose={onClose} />
       <p className="mt-1 text-sm text-muted">
-        These look done. Untick any you want to keep in the inbox. Archived mail stays in Gmail’s All Mail.
+        These look done. Untick any you want to keep in the inbox. Archived mail stays in your mailbox, out of the inbox.
       </p>
       <div className="-mx-5 mt-3 min-h-0 flex-1 overflow-y-auto px-5">
         {groups.map((g) => (

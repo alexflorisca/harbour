@@ -212,7 +212,7 @@ function NoteRow({ about, note: n }: { about: string; note: ListItem }) {
 }
 
 /** The conversation an email's address opens. */
-export const conversation = (link: string) => link.split('/').pop()!
+export const conversation = (link: string) => link.split(/\/|\?mail=/).pop()!
 /** Links to one conversation can differ in the account they name. */
 export const sameEmail = (a: string, b: string) => conversation(a) === conversation(b)
 

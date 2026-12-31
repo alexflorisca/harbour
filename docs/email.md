@@ -1,0 +1,40 @@
+# Connecting Outlook
+
+Gmail comes with [Google](google.md). Outlook.com, Hotmail, Live and Microsoft 365 mail is added under **Settings → Connections → Other email accounts**, and shows on the Email page, in search and in Ask beside Gmail or without it.
+
+> New, and so far tried only against a stand-in for Microsoft, not real accounts. If something goes wrong with yours, [say so](https://github.com/alexflorisca/harbour/issues).
+
+## 1. Register Harbour with Microsoft, once
+
+Microsoft only lets in apps it knows. This is free and takes a few minutes. You need a Microsoft directory: a work account has one, and a personal account may have to create one first.
+
+1. Open [Microsoft Entra](https://entra.microsoft.com), then **App registrations**, then **New registration**.
+2. Call it Harbour. Under **Supported account types**, choose the one for any organisation's accounts **and personal Microsoft accounts**. Leave the redirect address empty.
+3. Click **Register**. Under **Authentication**, turn on **Allow public client flows** and save.
+4. Copy the **Application (client) ID** from the overview, and paste it in Harbour's Settings.
+
+No permissions need adding there: Harbour asks for them when you sign in. It asks to read and change your mail, to send it, and to read your name and address.
+
+If you'd rather be sent to Microsoft and back than type a code, add a client secret too, and `<your address>/api/mailboxes/outlook/callback` as a redirect address of the kind **Web**.
+
+Both can also be set as `HARBOUR_MICROSOFT_CLIENT_ID` and `_SECRET` in [`backend/.env`](configuration.md).
+
+## 2. Add your account
+
+Click **Add an Outlook account**, copy the code, and type it at the page Microsoft opens. Do the same for each account.
+
+A work or school account may say that an administrator has to approve Harbour first. That's your organisation's setting; only they can change it.
+
+## What's different from Gmail
+
+- **Folders, not labels.** An email is in one folder, so its menu has **Move to folder**.
+- **Archive** moves an email to Outlook's Archive folder, and **Move to trash** to Deleted Items. Undo puts each email back in the folder it came from. Harbour never deletes an email for good.
+- **Search** in Harbour understands names, words, `from:`, `to:`, `subject:`, `has:attachment`, `is:unread`, `before:` and `after:`. One Outlook can't do is said on the page.
+- **Invitations** are answered by email. The event isn't put in Outlook's calendar, which Harbour doesn't read.
+- Promotions are told apart by the emails' own words.
+
+## What is kept
+
+Your sign-in is encrypted, with a key kept in a file beside the database (`data/secret.key`, or your own in `HARBOUR_SECRET_KEY`). Neither goes into the Google Drive backup, so after bringing one back you sign in again. Of your mail, Harbour keeps what it does for Gmail: each email's subject, sender and text, for search.
+
+**Disconnect** removes the account, its sign-in and its mail from Harbour, and changes nothing in Outlook. To take back the permission too, remove Harbour from the apps in [your Microsoft account](https://account.microsoft.com/privacy/app-access).

@@ -245,7 +245,7 @@ export function useMove() {
     }
     toast(to === 'trash' ? 'Moved to trash' : 'Reported as spam', {
       id: toastId,
-      description: to === 'trash' ? 'Gmail deletes it for good after 30 days.' : undefined,
+      description: to === 'trash' ? 'It may be deleted for good after 30 days.' : undefined,
       action: { label: 'Undo', onClick: () => void back() },
     })
   }

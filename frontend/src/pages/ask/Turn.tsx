@@ -144,9 +144,9 @@ export function NoGmail() {
     <p className="flex w-fit items-center gap-2 rounded-lg bg-raised px-3 py-2 text-xs text-muted">
       <Mail size={13} className="shrink-0 text-faint" />
       <span>
-        Gmail isn’t connected, so your emails weren’t searched.{' '}
+        Your email isn’t connected, so it wasn’t searched.{' '}
         <Link to="/settings?tab=connections" className="font-medium text-accent hover:underline">
-          Connect Gmail
+          Connect it
         </Link>
       </span>
     </p>

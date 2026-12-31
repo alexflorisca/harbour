@@ -1,6 +1,6 @@
 # Plan: Outlook and IMAP email
 
-Status: agreed, 31 December 2026, with the recommendations under "To decide". Step 1 is under way: `backend/app/mailboxes/` holds the interface and Gmail behind it. Still to do in step 1: short ids, links inside Harbour, sorting without Gmail's categories, and encryption, which come with the first provider that needs them. File names and counts are from the code on that day, and provider rules from the pages linked at the end; check both again before starting.
+Status: agreed, 31 December 2026, with the recommendations under "To decide". Steps 1 and 2 are built: `backend/app/mailboxes/` holds the interface, with Gmail and Outlook behind it. Outlook has only been tried against a stand-in for Microsoft (`modules/mail/tests/pretend_graph.py`), so it needs trying by hand with real accounts, and the project's own registration doesn't exist yet. Step 3, IMAP, is next. File names and counts are from the code on that day, and provider rules from the pages linked at the end; check both again before starting.
 
 ## The short version
 

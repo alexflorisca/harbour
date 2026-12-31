@@ -804,9 +804,32 @@ export interface GoogleAccount {
   services: Record<GoogleService, { on: boolean; granted: boolean }>
 }
 
+/** A connected mailbox that isn't Google's. */
+export interface MailAccount {
+  id: string
+  /** "outlook". */
+  kind: string
+  email: string
+  name: string
+  label: string
+  /** Whether Harbour reads it. */
+  on: boolean
+  error: string | null
+  can_act: boolean
+}
+
+/** Signing in to Microsoft: a code to type at the address, or, without one, an address to go to. */
+export interface OutlookSignIn {
+  id?: string
+  code?: string
+  url: string
+}
+
 export interface GmailStatus {
-  /** "main", or another Google account's id. */
+  /** "main", or another account's id. */
   account?: string
+  /** Whose mailbox it is: "Gmail", "Outlook". */
+  provider?: string
   can_act?: boolean
   /** Each account whose mail Harbour reads (only on the combined answer). */
   accounts?: GmailStatus[]

@@ -54,7 +54,7 @@ export default function Meta({ item }: { item: Item }) {
       <SaveState id={item.id} />
       {item.source !== 'manual' && item.source !== 'upload' && (
         <span className="ml-1 rounded bg-raised px-1.5 py-0.5 text-[0.625rem] tracking-wide uppercase">
-          {item.source === 'drive' ? 'Google Drive' : item.source === 'gmail' ? 'Gmail' : item.source}
+          {item.source === 'drive' ? 'Google Drive' : item.source === 'gmail' ? 'Email' : item.source}
         </span>
       )}
     </>

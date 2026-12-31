@@ -96,16 +96,22 @@ export function Results({ looking, account, onOpen }: { looking: Looking; accoun
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
   })
+  const unsearched = [...new Set(found.data?.pages.flatMap((p) => p.unsearched ?? []))]
   const threads = hide({ important: found.data?.pages.flatMap((p) => p.threads) } as Inbox).important ?? []
   if (!found.data) return <Loading query={found} what="what was found" />
   if (!threads.length && !found.hasNextPage)
     return (
       <EmptyState scene="letter" title={looking.q ? 'No email found' : 'Nothing here'}>
-        {looking.q ? 'Try fewer words, or a name. Gmail’s own searches work too, such as from:sam or has:attachment.' : null}
+        {unsearched.length ? unsearched.join(' ') : looking.q ? 'Try fewer words, or a name. Searches such as from:sam and has:attachment work too.' : null}
       </EmptyState>
     )
   return (
     <>
+      {unsearched.map((why) => (
+        <p key={why} className="rounded-2xl bg-raised px-4 py-3 text-sm text-muted">
+          {why}
+        </p>
+      ))}
       <ul className="divide-y divide-line/60">
         {threads.map((t) => (
           <li key={t.id}>

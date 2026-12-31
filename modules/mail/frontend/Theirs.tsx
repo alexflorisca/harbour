@@ -56,7 +56,7 @@ export function Theirs({
       <h3 className="group-label mt-5 mb-1">{without.length ? 'More emails' : 'Emails'}</h3>
       <Loading query={theirs} what={`${name}’s email`} />
       {theirs.isSuccess && !threads.length && (
-        <p className="py-3 text-sm text-muted">None yet. Mail with them shows up here once Harbour has read it in from Gmail.</p>
+        <p className="py-3 text-sm text-muted">None yet. Mail with them shows up here once Harbour has read it in.</p>
       )}
       <ul className="divide-y divide-line/60">
         {threads.map((t) => (

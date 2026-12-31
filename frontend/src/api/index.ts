@@ -34,6 +34,8 @@ import type {
   EntityPage,
   FoundRecord,
   GmailStatus,
+  MailAccount,
+  OutlookSignIn,
   GoogleAccount,
   GoogleService,
   Item,
@@ -400,6 +402,19 @@ export const api = {
   googleSetLabel: (account: string, label: string) =>
     request<GoogleAccount>(`/api/google/accounts/${encodeURIComponent(account)}/label`, json('PUT', { label })),
   googleRemoveAccount: (account: string) => request<void>(`/api/google/accounts/${encodeURIComponent(account)}`, { method: 'DELETE' }),
+  /** Email accounts besides Google's, and whether Outlook can be added. */
+  mailboxes: () =>
+    request<{ accounts: MailAccount[]; outlook: { configured: boolean; can_set_up: boolean; redirect_uri: string } }>('/api/mailboxes'),
+  outlookSetClient: (client_id: string, client_secret: string) =>
+    request<void>('/api/mailboxes/outlook/client', json('PUT', { client_id, client_secret })),
+  outlookConnect: () => request<OutlookSignIn>('/api/mailboxes/outlook/connect', json('POST', {})),
+  /** Whether the code has been typed at Microsoft yet. */
+  outlookConnected: (id: string) =>
+    request<{ done: boolean; account: MailAccount | null }>(`/api/mailboxes/outlook/connect/${encodeURIComponent(id)}`, { method: 'POST' }),
+  mailboxOn: (id: string, on: boolean) => request<MailAccount>(`/api/mailboxes/${encodeURIComponent(id)}/on`, json('PUT', { on })),
+  mailboxLabel: (id: string, label: string) =>
+    request<MailAccount>(`/api/mailboxes/${encodeURIComponent(id)}/label`, json('PUT', { label })),
+  mailboxRemove: (id: string) => request<void>(`/api/mailboxes/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   gmailDisconnect: () => request<void>('/api/integrations/gmail', { method: 'DELETE' }),
   gmailStatus: () => request<GmailStatus>('/api/gmail/status'),
   gmailSync: () => request<void>('/api/gmail/sync', { method: 'POST' }),

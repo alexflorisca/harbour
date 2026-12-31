@@ -32,7 +32,7 @@ import Answer from './Answer'
 import { useComeBack, useLaterMenu, useNudgeMenu } from './comeBack'
 import { whenWords } from './when'
 import { MessageBody } from './Body'
-import { Labels } from './Labels'
+import { Folders, Labels } from './Labels'
 import MakeFrom from './MakeFrom'
 import { fileSize } from './size'
 import MoreMenu from '@/components/item/MoreMenu'
@@ -297,7 +297,7 @@ export default function Reader({
                   },
                   canAct && {
                     icon: <Tag size={15} />,
-                    label: 'Labels',
+                    label: c.folders ? 'Move to folder' : 'Labels',
                     onClick: () => setLabelling(true),
                   },
                   canAct &&
@@ -319,7 +319,8 @@ export default function Reader({
                       label: 'Move to trash',
                       onClick: () => away('trash'),
                     },
-                  {
+                  // Only Gmail has an address for a conversation that opens there.
+                  c.link.startsWith('https:') && {
                     icon: <ExternalLink size={15} />,
                     label: 'Open in Gmail',
                     apart: true,
@@ -453,7 +454,8 @@ export default function Reader({
       {laterMenu.menu}
       {nudgeMenu.menu}
       {making && c && <MakeFrom c={c} kind={making} onClose={() => setMaking(null)} />}
-      {labelling && c && <Labels c={c} onClose={() => setLabelling(false)} />}
+      {labelling && c && !c.folders && <Labels c={c} onClose={() => setLabelling(false)} />}
+      {labelling && c?.folders && <Folders c={c} onClose={() => setLabelling(false)} />}
     </Sheet>
   )
 }

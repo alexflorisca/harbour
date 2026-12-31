@@ -453,7 +453,7 @@ def status() -> dict:
                AND coalesce(json_extract(payload, '$.account'), '') = ?""", (account,)
         ).fetchone() is not None
     return {
-        "account": account, "granted": enabled(), "enabled": enabled(),
+        "account": account, "provider": mailboxes.current().name, "granted": enabled(), "enabled": enabled(),
         "address": kv_get(gdrive.key("gmail_address")) or gdrive.email_of(),
         "messages": messages, "scanned": int(kv_get(gdrive.key("gmail_scan_count")) or 0),
         "total": int(kv_get(gdrive.key("gmail_total")) or 0) or None, "syncing": syncing,

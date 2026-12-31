@@ -13,6 +13,7 @@ import { AiCard } from './settings/Ai'
 import { AutoTagsCard } from './settings/AutoTags'
 import { Gmail } from './settings/google/Gmail'
 import { Google } from './settings/google/Google'
+import { Mailboxes } from './settings/mailboxes/Mailboxes'
 import { Invites } from './settings/Invites'
 import { UnitsCard } from './settings/Units'
 import { SidebarCard } from './settings/Sidebar'
@@ -52,6 +53,10 @@ export default function SettingsPage() {
       toast.success(params.get('google') === 'added' ? 'Google account added' : 'Google connected')
       setParams({ tab: 'connections' }, { replace: true })
     }
+    if (params.get('outlook') === 'added') {
+      toast.success('Outlook account connected', { description: 'Harbour reads its mail in the background.' })
+      setParams({ tab: 'connections' }, { replace: true })
+    }
   }, [params, setParams])
 
   return (
@@ -87,6 +92,7 @@ export default function SettingsPage() {
               <>
                 {canChangeServer && <ServerAddress />}
                 <Google caps={caps.data} />
+                <Mailboxes />
                 <PhoneContacts />
                 <PhoneRecordings />
                 <AiCard cc={caps.data?.claude_code} />

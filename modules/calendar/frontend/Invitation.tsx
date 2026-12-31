@@ -76,6 +76,7 @@ export default function Invitation({
           {open && d.my_answer && (
             <>
               <Going answer={d.my_answer} onAnswer={(a) => void answer(a)} className="mt-3" />
+              {d.email_only && <p className="mt-2 text-xs text-muted">Whoever invited you is told. To keep the event yourself, choose Add event in this email’s menu.</p>}
               {note !== null && (
                 <div className="mt-3">
                   <textarea

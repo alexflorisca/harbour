@@ -19,7 +19,7 @@ MAX_NOTES = 20_000
 
 
 # What an event can be made from (gcal.made_from).
-SOURCE = r"^(https://mail\.google\.com/[^\s\"'<>]{1,900}|/\?item=[0-9a-f]{32})$"
+SOURCE = r"^(https://mail\.google\.com/[^\s\"'<>]{1,900}|/email\?mail=m[0-9a-f]{27}|/\?item=[0-9a-f]{32})$"
 
 
 def details(event_id: str, account: str) -> dict | None:

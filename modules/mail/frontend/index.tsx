@@ -15,7 +15,7 @@ const mail = defineModule({
     icon: Mail,
     label: 'Email',
     description:
-      'Your Gmail inbox sorted into the people who matter, newsletters and receipts, with a summary and one tap to clear what’s done.',
+      'Your inbox sorted into the people who matter, newsletters and receipts, with a summary and one tap to clear what’s done.',
   },
   offline: { keep: [['mail']], keepLater: [THREADS], download },
   search,
