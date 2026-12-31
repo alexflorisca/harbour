@@ -104,11 +104,11 @@ interface Berth {
  * row behind them. None is over another, so every name can be read and every boat tapped. A side too narrow for a second
  * one behind leaves it out: the list has everyone.
  */
-export function fleet(names: string[], v: Pick<View, 'h' | 'side' | 'right' | 'horizon'>): Berth[] {
+export function fleet(names: string[], v: Pick<View, 'h' | 'side' | 'right' | 'horizon' | 'grow'>): Berth[] {
   const sea = v.h - v.horizon
   const widths = names.map((name) => shape(name).width)
   const all = (some: number[], size: (i: number) => number) => some.reduce((sum, i) => sum + widths[i] * size(i), 0)
-  const room = Math.min(1, v.side / 270)
+  const room = Math.min(v.grow, v.side / 270)
   return [0, 1].flatMap((side) => {
     const [front, ...rest] = names.map((_, i) => i).filter((i) => i % 2 === side)
     if (front === undefined) return []
@@ -118,7 +118,7 @@ export function fleet(names: string[], v: Pick<View, 'h' | 'side' | 'right' | 'h
     const size = (i: number) => most(i) * fit
     const deepest = Math.max(0, ...behind.map(size)) * BELOW
 
-    const big = Math.min(SIZE[front], (v.side - 12) / widths[front], (sea - 16 - deepest) / (ABOVE + BELOW))
+    const big = Math.min(SIZE[front] * v.grow, (v.side - 12) / widths[front], (sea - 16 - deepest) / (ABOVE + BELOW))
     // Just far enough down for those behind to be clear of its sail.
     const down = Math.min(sea - 12 - big * BELOW, big * ABOVE + deepest + 26)
     const half = (big * widths[front]) / 2
@@ -143,18 +143,44 @@ export function fleet(names: string[], v: Pick<View, 'h' | 'side' | 'right' | 'h
   })
 }
 
+/** How they lie across a band: which is where from the left, and how far each is down. The latest is in the middle. */
+const ACROSS = [3, 1, 0, 2, 4]
+const DOWN = [38, 24, 24, 8, 8]
+const IN_BAND = [1.25, 1.1, 1.1, 0.95, 0.95]
+
+/** The same in a band across the top: all in one row, so none is over another. */
+export function row(names: string[], w: number): Berth[] {
+  const order = ACROSS.filter((i) => i < names.length)
+  const widths = names.map((name, i) => shape(name).width * IN_BAND[i])
+  const all = widths.reduce((sum, width) => sum + width, 0)
+  const fit = Math.min(1, (w - 24 - 6 * names.length) / all)
+  const gap = (w - all * fit) / (names.length + 1)
+  let from = 0
+  return order.map((i) => {
+    const x = from + gap + (widths[i] * fit) / 2
+    from += gap + widths[i] * fit
+    return { i, x, down: DOWN[i], size: IN_BAND[i] * fit }
+  })
+}
+
 /** The harbour behind the whole page, on a wide window. The boats on it are `BoatsAtSides`, as they can be tapped. */
 export function Waters({ main }: { main: HTMLElement | null }) {
-  return <Backdrop main={main} hills={1} sun={(v) => ({ x: v.right + v.side * 0.7, y: v.horizon - 96 })} />
+  return <Backdrop main={main} hills={1} sun={(v) => ({ x: v.right + v.side * 0.7, y: v.top ? 88 : v.horizon - 96 * v.grow })} />
 }
 
 export function BoatsAtSides({ main, near }: { main: HTMLElement | null; near: Boat[] }) {
   return (
     <Afloat main={main} aria-label="People you emailed lately">
       {(v) =>
-        fleet(
-          near.map((b) => b.name),
-          v,
+        (v.top
+          ? row(
+              near.map((b) => b.name),
+              v.w,
+            )
+          : fleet(
+              near.map((b) => b.name),
+              v,
+            )
         )
           .sort((a, b) => a.i - b.i)
           .map(({ i, x, down, size }) => (

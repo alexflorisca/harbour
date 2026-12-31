@@ -138,7 +138,7 @@ export default function HabitsPage() {
         {!wide && list.length > 0 && <Island habits={list} today={today} />}
         {/* Holds the picture's place, so what's under it doesn't move when it comes. */}
         {!wide && habits.isLoading && <div className="h-36" />}
-        <div className="mx-auto w-full max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-6 md:pb-8">
+        <div className="middle-page mx-auto w-full max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-6 md:pb-8">
           {list.length > 0 && <p className="mb-4 animate-enter px-1 text-lg font-medium">{todayLine(rows.map((r) => r.h), left.map((r) => r.h))}</p>}
 
           <Loading query={habits} what="your habits" />

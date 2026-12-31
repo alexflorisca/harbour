@@ -32,9 +32,9 @@ const MOST = FOOD.length
 /** The shopping list's picture, behind its page on a wide window: a basket on the quay that fills as things are `bought`. */
 export function BasketBehind({ main, bought }: { main: HTMLElement | null; bought: number }) {
   return (
-    <Backdrop main={main} hills={1} sun={(v) => ({ x: v.side * 0.5 })}>
+    <Backdrop main={main} hills={1} sun={(v) => ({ x: v.top ? v.w * 0.62 : v.side * 0.5 })}>
       {(v) => {
-        const size = Math.min(2, v.side / 130)
+        const size = Math.min(v.top ? 1.35 : 2 * v.grow, v.side / 130)
         return (
           <Drawing>
             <Quay v={v} on="right" />

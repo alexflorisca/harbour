@@ -73,9 +73,9 @@ export function IslandBehind({ main, habits, today }: { main: HTMLElement | null
       {(v) => {
         const width = v.side * 0.86
         const from = v.right + v.side * 0.07
-        const apart = Math.min(74, (width * 0.8) / habits.length)
+        const apart = Math.min(74 * v.grow, (width * 0.8) / habits.length)
         // Plants may touch, but not hide each other.
-        const size = Math.min(1, Math.max(0.3, apart / 46))
+        const size = Math.min(v.grow, Math.max(0.3, apart / 46))
         if (!habits.length) return null
         return (
           <>

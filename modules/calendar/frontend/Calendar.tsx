@@ -317,7 +317,7 @@ export default function CalendarPage() {
           setFar(e.currentTarget.scrollTop > e.currentTarget.clientHeight)
         }}
       >
-        <div className="mx-auto w-full max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-6 md:pb-8">
+        <div className="middle-page mx-auto w-full max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-6 md:pb-8">
           <p className="min-h-7 animate-enter text-lg font-medium text-balance text-ink">{ahead.data ? weekLine(ahead.data.days) : ''}</p>
 
           <div className={clsx('mt-3 mb-5', !failed && (wide ? 'h-[4.1rem]' : 'h-[5.5rem]'))}>
