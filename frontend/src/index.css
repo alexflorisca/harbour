@@ -44,6 +44,13 @@
   --animate-peek: peek 0.3s var(--ease-sheet) both;
   --animate-sheet: sheet 0.5s var(--ease-sheet) both;
   --animate-tick: tick 0.36s var(--ease-spring) both;
+  --animate-landed: landed 0.42s var(--ease-spring);
+
+  @keyframes landed {
+    from {
+      scale: 1.3;
+    }
+  }
 
   @keyframes enter {
     from {
@@ -710,6 +717,27 @@ h3 {
   transition-property: scale, color, background-color, border-color, box-shadow, opacity;
   &:active:not(:disabled) {
     scale: 0.94;
+  }
+}
+
+/* A task being carried to another list (components/tasks/useDragTask.ts), and where it came from. */
+[data-lifted] {
+  opacity: 0.35;
+}
+[data-holding-task],
+[data-holding-task] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+/* The rows it passes over don't light up. */
+[data-holding-task] li {
+  pointer-events: none;
+}
+/* Holding a finger on a task picks it up, rather than selecting its words. */
+@media (pointer: coarse) {
+  [data-row] {
+    -webkit-touch-callout: none;
+    user-select: none;
   }
 }
 

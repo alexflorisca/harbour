@@ -88,6 +88,16 @@ def test_what_people_did_to_the_list_stays(client):
     assert set(on_list(client, done=True)) == {"2 onions"}
 
 
+def test_a_line_moved_to_another_list_is_left_there(client):
+    soup = plan(client, "Soup", ["2 onions", "3 apples"])
+    make(client)
+    client.patch(f"/api/tasks/{on_list(client)['3 apples']['id']}", json={"list": "House"})
+    assert make(client)["added"] == 0
+    client.delete(f"/api/meal-plan/{soup}")
+    make(client)
+    assert set(on_list(client)) == set() and set(on_list(client, "House")) == {"3 apples"}
+
+
 def test_clearing_what_was_bought_doesnt_bring_it_back(client):
     plan(client, "Soup", ["2 onions", "3 apples"])
     make(client)

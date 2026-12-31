@@ -56,6 +56,17 @@ describe('tasks', () => {
   })
 })
 
+describe('moving a task to another list with no connection', () => {
+  it('takes what is under it along', () => {
+    const qc = client()
+    taskAdded(qc, 'a', { text: 'Fence', list: 'Personal' })
+    taskAdded(qc, 'sub', { text: 'Paint', parent_id: 'a', list: 'Personal' })
+    taskAdded(qc, 'b', { text: 'Bins', list: 'Personal' })
+    taskChanged(qc, 'a', { list: 'House' })
+    expect(Object.fromEntries(open(qc).map((t) => [t.text, t.list]))).toEqual({ Fence: 'House', Paint: 'House', Bins: 'Personal' })
+  })
+})
+
 describe('taking back a tick with no connection', () => {
   it('reopens the task and what it finished, and puts a repeating one back on its date', () => {
     const qc = client()

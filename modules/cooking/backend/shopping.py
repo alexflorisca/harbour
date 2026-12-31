@@ -78,8 +78,8 @@ def _forget(line: Line) -> None:
 
 
 def _untouched(line: Line, task: dict) -> bool:
-    """Still as Harbour wrote it, with whatever was asked for on top, so Harbour may change it."""
-    return not task["done"] and same(_with_asked(line.text, task), task["text"]) and _undated(task)
+    """Still as Harbour wrote it and where it put it, with whatever was asked for on top, so Harbour may change it."""
+    return not task["done"] and _place(task["list"] or "") == line.place and same(_with_asked(line.text, task), task["text"]) and _undated(task)
 
 
 def _undated(task: dict) -> bool:
