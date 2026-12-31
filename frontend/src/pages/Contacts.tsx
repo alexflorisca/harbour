@@ -97,7 +97,7 @@ export default function ContactsPage() {
       {wide && <Middle />}
       <div className={clsx('flex-1 overflow-y-auto', wide && 'on-middle of-lists relative')} onScroll={onScroll}>
         {wide && ready && afloat.length > 0 && <BoatsAtSides main={main} near={afloat} />}
-        <div className="mx-auto max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
+        <div className="middle-page mx-auto max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
           {ready && s?.error && <p className="mb-3 rounded-xl bg-accent-soft px-3 py-2 text-sm">{s.error}</p>}
           <PhoneContactsOffer />
           {ready && s?.google && !s.saves && <SaveToGoogle waiting={s.only_here} />}

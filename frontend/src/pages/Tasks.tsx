@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Camera, ChevronRight, ListChecks, ShoppingCart, Upload, UserPlus, Users } from 'lucide-react'
+import { Camera, ChevronRight, ListChecks, ShoppingCart, UserPlus, Users } from 'lucide-react'
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { ask } from '../lib/ask'
@@ -219,7 +219,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
         className={clsx('flex-1 animate-fade overflow-y-auto', wide && 'on-middle relative', wide && ground === 'panel' && 'of-lists')}
         onScroll={onScroll}
       >
-        <div ref={setArea} className="mx-auto max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
+        <div ref={setArea} className="middle-page mx-auto max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
           {!ready ? (
             <PlaceholderRows />
           ) : (
@@ -238,14 +238,14 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
                   placeholder={onShopping ? 'Add things to buy, like “milk, eggs”' : list ? `New task for ${list}` : 'New task, like “post parcel fri”'}
                   className="min-w-0 flex-1"
                 />
-                {onScanList && (
+                {onScanList && hasCamera && (
                   <button
                     onClick={onScanList}
-                    aria-label={hasCamera ? 'Scan a to-do list' : 'Upload a to-do list'}
+                    aria-label="Scan a to-do list"
                     title="Turn a photo of a handwritten list into tasks"
                     className="press grid size-11 shrink-0 place-items-center rounded-xl bg-raised text-muted transition hover:text-ink"
                   >
-                    {hasCamera ? <Camera size={18} /> : <Upload size={18} />}
+                    <Camera size={18} />
                   </button>
                 )}
               </div>

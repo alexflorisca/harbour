@@ -51,6 +51,13 @@ export default function DatePicker({
     setMonth(startOfMonth(to))
   })
 
+  const clear = useLatest(() => {
+    if (!clearLabel || !value) return
+    onPick('')
+    onClose()
+    anchor?.focus()
+  })
+
   useLayoutEffect(() => {
     if (!anchor) return
     const r = anchor.getBoundingClientRect()
@@ -71,6 +78,11 @@ export default function DatePicker({
         e.stopPropagation()
         e.preventDefault()
         move.current(e.key)
+      } else if (e.key === 'Backspace' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        // The buttons under the days are for Tab, as the arrows never leave the days.
+        e.stopPropagation()
+        e.preventDefault()
+        clear.current()
       }
     }
     const down = (e: PointerEvent) => {
