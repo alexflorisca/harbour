@@ -85,7 +85,8 @@ The frontend half is built into the web app by `pnpm build`. It imports the app'
 | `itemActions` | Entries in an item's menu |
 | `listHeaders` | Something shown above the item list for one notebook; `photos: true` opens that notebook as photo tiles until someone picks a list, and `title` names the page |
 | `shoppingIn` | The module's page that the shopping list is a tab of: its title, its icon and what goes under them. Cooking has it |
-| `homeLine` | A short sentence on Home, only for something the day turns on, such as tonight's dinner |
+| `homeLine` | A short sentence on Home, only for something the day turns on, such as tonight's dinner. `with: true` says it also reads after “with” (“A clear day, with risotto for dinner”) |
+| `today` | Small things for today, ticked off on Home as pills: which are for this part of the day, which are done, and how to tick one. Habits has it |
 | `offline` | What its pages keep on the device, to open at once and with no connection: the start of its query keys, which of those are large enough to come back just after the app opens (`keepLater`), and optionally what to fetch ahead in the background |
 | `clipLabel` | What the clipper says after saving a page the module took |
 | `PersonMail` | All of someone's email, listed under their details when they're opened, or with `few` the latest ones under an event. Email provides it |

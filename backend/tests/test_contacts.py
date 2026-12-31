@@ -274,6 +274,7 @@ def test_birthdays_come_from_google_with_or_without_a_year(client, monkeypatch):
     contacts.sync()
     found = {r["name"]: r["birthday"] for r in client.get("/api/contacts").json()}
     assert (found["Dave Smith"], found["Priya Shah"], found["Dave Jones"]) == ("1984-03-04", "12-31", "")
+    assert [p["name"] for p in client.get("/api/contacts/birthdays").json()] == ["Dave Smith", "Priya Shah"]
     assert "Birthday: 31 December" in records.find("Priya Shah", kinds={"contact"}, meaning=False)[0]["text"]
 
 

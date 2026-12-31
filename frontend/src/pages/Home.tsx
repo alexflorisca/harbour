@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { addDays, format } from 'date-fns'
 import { Fragment, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { openInside } from '../lib/openLink'
 import { toast } from 'sonner'
 import { api } from '../api'
@@ -17,28 +16,67 @@ import SetupProgress from '../components/SetupProgress'
 import { useScrolledHairline } from '../lib/scrolled'
 import { showError } from '../lib/showError'
 import { sayTicked } from '../lib/ticked'
+import { plural } from '../lib/format'
 import { doneToday, shoppingName } from '../lib/shop'
+import { useDriveNames } from '../lib/driveLinks'
+import { BIRTHDAYS } from '../lib/people'
+import { row } from '../lib/rows'
 import { daysUntil } from '../lib/tasks'
 import { usePullToRefresh } from '../lib/usePullToRefresh'
 import { useModules } from '../modules'
-import { daySentences, forToday, greeting, isCarriedOver, moveLabel, stillToCome, suggestedOrder } from './home/day'
+import { birthdays } from './contacts/birthdays'
+import {
+  daySentences,
+  doneThings,
+  EVENING,
+  firstTomorrow,
+  forToday,
+  greeting,
+  isCarriedOver,
+  LATE,
+  moveLabel,
+  stillToCome,
+  suggestedOrder,
+} from './home/day'
 import { BoatsAtSides, Harbour, HarbourBehind } from './home/Harbour'
+import { BirthdayLine, DoneLine, Pieces, TomorrowLine } from './home/Lines'
 import { Places } from './home/Places'
-import { callForNow, effortOf, fitLine, moveOthersLabel, planDay, shownOf } from './home/plan'
+import { SmallThings, useSmallThings } from './home/SmallThings'
+import { StillToCome } from './home/StillToCome'
+import { callForNow, effortOf, fitLine, isFixed, moveOthersLabel, planDay, shownOf } from './home/plan'
 
-/** The starting point: the day in a sentence or two, the few things that matter most, and where to go from here. */
+/** The starting point: the day in a sentence or two, what it still holds, and where to go from here. Each part goes when it
+ * has nothing to say. */
 export default function HomePage() {
   const qc = useQueryClient()
   const { modules } = useModules()
   const brief = useQuery({ queryKey: ['brief'], queryFn: api.brief, refetchOnWindowFocus: true })
   const calendar = useQuery({ queryKey: ['calendar', 'today'], queryFn: api.calendarToday, staleTime: 5 * 60_000 })
   const now = useMinute()
+  const { day: today, chosen } = useChosenOrder()
   // From late afternoon the day is looked back on as well as ahead.
-  const evening = now.getHours() >= 17
-  const done = useQuery({ queryKey: ['tasks', 'done', null], queryFn: () => api.tasks(true), enabled: evening })
-  const lists = useQuery({ queryKey: ['tasks', 'lists'], queryFn: api.taskLists, enabled: evening })
+  const evening = now.getHours() >= EVENING
+  const late = now.getHours() >= LATE
+  const open = useQuery({ queryKey: ['tasks', 'open', null], queryFn: () => api.tasks(false) })
+  const done = useQuery({ queryKey: ['tasks', 'done', null], queryFn: () => api.tasks(true) })
+  const lists = useQuery({ queryKey: ['tasks', 'lists'], queryFn: api.taskLists })
+  const small = useSmallThings(today, now)
   const finished = doneToday(done.data ?? [], shoppingName(lists.data))
+  const { named } = useDriveNames(finished.tasks.map((t) => t.text))
+  const doneSoFar = doneThings(
+    finished.tasks,
+    finished.shop,
+    small.all.flatMap((s) => s.done),
+  ).map((d) => ({ ...d, text: named(d.text) }))
+  const people = useQuery({ queryKey: BIRTHDAYS, queryFn: api.birthdays, staleTime: 60 * 60_000 })
+  const soon = birthdays(people.data ?? [], now)
   const reminders = useQuery({ queryKey: ['reminders', false], queryFn: () => api.reminders(false) })
+  const tomorrow = useQuery({
+    queryKey: ['calendar', 'tomorrow', today],
+    queryFn: api.calendarTomorrow,
+    staleTime: 5 * 60_000,
+    enabled: evening,
+  })
   // Without this, a failed load reads as a day with nothing in it.
   const unloaded = [brief, reminders].find((q) => q.isError && !q.data)
 
@@ -50,6 +88,8 @@ export default function HomePage() {
       qc.invalidateQueries({ queryKey: ['items'] }),
       qc.invalidateQueries({ queryKey: ['calendar'] }),
       qc.invalidateQueries({ queryKey: ['stats'] }),
+      qc.invalidateQueries({ queryKey: BIRTHDAYS }),
+      ...small.all.map(({ source }) => qc.invalidateQueries({ queryKey: source.key(today) })),
     ])
   const { ref: scroller, pull, dragging, refreshing } = usePullToRefresh<HTMLDivElement>(refresh)
   const { scrolled, hairline, onScroll } = useScrolledHairline()
@@ -89,7 +129,6 @@ export default function HomePage() {
   const todayReminders = todos.filter((r) => daysUntil(r.due) <= 0)
 
   const events = calendar.data?.events ?? []
-  const { day: today, chosen } = useChosenOrder()
   const suggested = suggestedOrder(todayTasks, todayReminders)
   const place = chosen.length ? inChosenOrder(suggested, chosen) : []
   const ordered = chosen.length ? suggested.sort((a, b) => place.indexOf(entryKey(a)) - place.indexOf(entryKey(b))) : suggested
@@ -108,7 +147,11 @@ export default function HomePage() {
   const todayEntries = plan ? plan.order : ordered.filter((e) => !ticked.has(tickKey(e)))
   const carried = todayEntries.filter(isCarriedOver)
   const moving = plan?.others.length ? plan.others : carried.length > 1 ? carried : []
-  const moveToTomorrow = async () => {
+  // Late in the day what doesn't belong to today can wait, in one line, until it's asked for.
+  const [unfolded, setUnfolded] = useState('')
+  const waiting = late && unfolded !== today ? todayEntries.filter((e) => !isFixed(effortOf(e), today)) : []
+  const listed = waiting.length ? todayEntries.filter((e) => !waiting.includes(e)) : todayEntries
+  const moveToTomorrow = async (moving: TodayEntry[]) => {
     const tomorrow = format(addDays(new Date(), 1), 'yyyy-MM-dd')
     const moved = moving.map((e) =>
       e.kind === 'task'
@@ -134,16 +177,17 @@ export default function HomePage() {
 
   const shown = shownOf(plan)
   const toCome = stillToCome(events, now)
+  // Once today holds nothing more, the evening can look to the morning.
+  const first = evening && !toCome.length ? firstTomorrow(tomorrow.data?.events ?? [], now) : undefined
   const fits = plan && fitLine(plan, toCome.length > 0)
   const day =
-    b && reminders.data && !calendar.isLoading
+    b && reminders.data && !calendar.isLoading && !(evening && (done.isLoading || small.loading))
       ? daySentences({
           now,
           events,
           calendar: calendarKnown,
           due: todayTasks.length + todayReminders.length,
-          done: finished.tasks.length,
-          shop: finished.shop,
+          done: doneSoFar,
           call: callForNow(todayEntries, toCome, now),
           lines: modules.flatMap((m) => m.homeLine?.(b) ?? []),
         })
@@ -190,15 +234,7 @@ export default function HomePage() {
               {day.map((sentence, i) => (
                 <Fragment key={i}>
                   {i > 0 && ' '}
-                  {sentence.map((piece, j) =>
-                    typeof piece === 'string' ? (
-                      piece
-                    ) : (
-                      <Link key={j} to={piece.to} className="text-ink transition hover:text-accent">
-                        {piece.text}
-                      </Link>
-                    ),
-                  )}
+                  <Pieces of={sentence} />
                 </Fragment>
               ))}
             </p>
@@ -215,19 +251,70 @@ export default function HomePage() {
             </p>
           )}
 
-          {todayEntries.length > 0 && (
+          {toCome.length > 0 && <StillToCome events={toCome} now={now} />}
+
+          {listed.length > 0 && (
             <section aria-label="Most important today" className="animate-enter [animation-delay:60ms]">
-              <h2 className="mb-1 text-sm text-muted">{[forToday(todayEntries), fits].filter(Boolean).join('. ')}</h2>
-              <MostImportant entries={todayEntries} shown={shown} onTick={tickEntry} onOpen={openEntry} />
-              {moving.length > 0 && (
-                <button onClick={moveToTomorrow} className="press mt-1 py-1.5 text-sm text-muted hover:text-ink">
-                  {moving === carried ? moveLabel(carried, todayEntries) : moveOthersLabel(plan!)}
-                </button>
-              )}
+              <h2 className="mb-1 text-sm text-muted">{[forToday(listed), waiting.length ? null : fits].filter(Boolean).join('. ')}</h2>
+              <MostImportant
+                entries={listed}
+                shown={waiting.length ? undefined : shown}
+                onTick={tickEntry}
+                onOpen={openEntry}
+                action={
+                  !waiting.length &&
+                  moving.length > 0 && (
+                    <button
+                      {...row()}
+                      onClick={() => void moveToTomorrow(moving)}
+                      className="press py-2.5 text-sm text-muted hover:text-ink"
+                    >
+                      {moving === carried ? moveLabel(carried, todayEntries) : moveOthersLabel(plan!)}
+                    </button>
+                  )
+                }
+              />
             </section>
           )}
 
-          <div className="animate-enter [animation-delay:120ms]">
+          {waiting.length > 0 && (
+            <p className="flex animate-enter flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5 text-[0.9375rem] text-muted [animation-delay:60ms]">
+              <span>
+                <button
+                  {...row()}
+                  onClick={() => setUnfolded(today)}
+                  aria-expanded={false}
+                  className="tap font-medium text-ink hover:text-accent"
+                >
+                  {plural(waiting.length, 'task')}
+                </button>{' '}
+                can wait.
+              </span>
+              <button
+                {...row()}
+                onClick={() => void moveToTomorrow(waiting)}
+                className="press tap text-sm font-medium text-accent hover:underline"
+              >
+                Move {waiting.length === 1 ? 'it' : 'them'} to tomorrow
+              </button>
+            </p>
+          )}
+
+          {small.all.map(
+            ({ source, toDo }) => toDo.length > 0 && <SmallThings key={source.to} source={source} things={toDo} day={today} />,
+          )}
+
+          {(soon.length > 0 || first || (!evening && doneSoFar.length > 0)) && (
+            <div className="animate-enter space-y-3.5 [animation-delay:100ms]">
+              {soon.map((b) => (
+                <BirthdayLine key={b.person.id} birthday={b} tasks={open.data && done.data && [...open.data, ...done.data]} now={now} />
+              ))}
+              {first && <TomorrowLine first={first} />}
+              {!evening && doneSoFar.length > 0 && <DoneLine done={doneSoFar} />}
+            </div>
+          )}
+
+          <div className="animate-enter pt-3 [animation-delay:120ms]">
             <Places />
           </div>
 

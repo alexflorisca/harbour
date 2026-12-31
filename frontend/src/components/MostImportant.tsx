@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { ChevronRight, GripVertical } from 'lucide-react'
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Reminder, type Task } from '../api'
 import { TaskLinks } from './TaskText'
 import { useDriveNames } from '../lib/driveLinks'
@@ -48,15 +48,18 @@ const TOP = 3
  * Today's tasks and reminders as the three that matter most, shown large, then the rest folded away. Rows are
  * dragged by their handle (or moved with the arrow keys on it) to choose the three; the order is saved for the day.
  * `entries` come in the suggested order, used until the user picks their own, and `shown` is how many come before the fold.
+ * `action` is something to do with what's left, beside the fold or else below the list.
  */
 export default function MostImportant({
   entries,
   shown = TOP,
+  action,
   onTick,
   onOpen,
 }: {
   entries: TodayEntry[]
   shown?: number
+  action?: ReactNode
   onTick: (e: TodayEntry) => void
   onOpen: (e: TodayEntry) => void
 }) {
@@ -155,16 +158,17 @@ export default function MostImportant({
           const folded = i >= shown && !restOpen
           return [
             i === shown && (
-              <li key="fold">
+              <li key="fold" className="flex flex-wrap items-center gap-x-5">
                 <button
                   {...row()}
                   onClick={() => setRestOpen(!restOpen)}
                   aria-expanded={restOpen}
-                  className="flex w-full items-center gap-1.5 py-2.5 text-left text-sm text-muted hover:text-ink"
+                  className="flex items-center gap-1.5 py-2.5 text-left text-sm text-muted hover:text-ink"
                 >
                   {restOpen ? 'Show fewer' : `Show ${rest.length} more`}
                   <ChevronRight size={14} className={clsx('transition-transform duration-300 ease-spring', restOpen && 'rotate-90')} />
                 </button>
+                {!restOpen && action}
               </li>
             ),
             <Row
@@ -189,6 +193,7 @@ export default function MostImportant({
           ]
         })}
       </ul>
+      {(restOpen || order.length <= shown) && action}
     </>
   )
 }

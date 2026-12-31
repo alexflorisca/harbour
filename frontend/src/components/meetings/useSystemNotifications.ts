@@ -7,7 +7,7 @@ import { dismissKey, dismissed, mac, meetingKey } from '../../lib/meetings'
 
 /** The meetings in the next couple of days, kept for notifications outside the page: the Mac app schedules Mac
  * notifications for them, and a tap on one (or on Android's) opens the recorder for that meeting. */
-export function useSystemNotifications(on: boolean, open: (m: Meeting) => void) {
+export function useSystemNotifications(on: boolean, open: (m: Meeting, now: boolean) => void) {
   const location = useLocation()
   const navigate = useNavigate()
   const upcoming = useQuery({
@@ -34,15 +34,20 @@ export function useSystemNotifications(on: boolean, open: (m: Meeting) => void) 
   const openRef = useRef(open)
   openRef.current = open
   useEffect(() => {
-    const opened = (e: Event) => {
+    const found = (now: boolean) => (e: Event) => {
       const m = findRef.current((e as CustomEvent<string>).detail)
-      if (m) openRef.current(m)
+      if (m) openRef.current(m, now)
     }
+    const opened = found(false)
+    // Its Transcribe button, rather than the notification itself.
+    const transcribe = found(true)
     const later = (e: Event) => dismissKey((e as CustomEvent<string>).detail)
     window.addEventListener('harbour:open-meeting', opened)
+    window.addEventListener('harbour:transcribe-meeting', transcribe)
     window.addEventListener('harbour:dismiss-meeting', later)
     return () => {
       window.removeEventListener('harbour:open-meeting', opened)
+      window.removeEventListener('harbour:transcribe-meeting', transcribe)
       window.removeEventListener('harbour:dismiss-meeting', later)
     }
   }, [])
@@ -55,7 +60,7 @@ export function useSystemNotifications(on: boolean, open: (m: Meeting) => void) 
     const rest = new URLSearchParams(location.search)
     rest.delete('meeting')
     navigate({ pathname: location.pathname, search: rest.toString() }, { replace: true })
-    if (m) openRef.current(m)
+    if (m) openRef.current(m, false)
     else toast('That meeting is over', { description: 'You can still transcribe a recording of it from the add menu.' })
   }, [wanted, meetings, location.pathname, location.search, navigate])
 }

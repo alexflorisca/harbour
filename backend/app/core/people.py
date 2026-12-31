@@ -51,6 +51,12 @@ def list_contacts(q: str = "", limit: int = Query(5000, le=5000)):
     return contacts.everyone(q, limit)
 
 
+@routes.get("/api/contacts/birthdays")
+def list_birthdays():
+    """Only those whose birthday is known, so Home needn't load everyone to mention one."""
+    return [p for p in contacts.everyone() if p["birthday"]]
+
+
 @routes.get("/api/contacts/person")
 def get_person(id: str = Query(max_length=400)):
     """One person: a contact by id, or "mail:" and an address."""

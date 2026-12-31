@@ -22,6 +22,18 @@ def test_an_event_with_other_people_or_a_call_is_a_meeting():
     assert gcal.meeting_of(meet)["meeting"]
 
 
+@pytest.mark.parametrize("said, call", [
+    ('<a href="https://teams.microsoft.com/l/meetup-join/19%3ameeting?a=1&amp;b=2">Join</a>', "https://teams.microsoft.com/l/meetup-join/19%3ameeting?a=1&b=2"),
+    ("Join at https://teams.cloud.microsoft/meet/123?p=abc.", "https://teams.cloud.microsoft/meet/123?p=abc"),
+    ('<a href="https://eur01.safelinks.protection.outlook.com/ap/t-1/?url=https%3A%2F%2Fteams.microsoft.com%2Fl%2Fmeetup-join%2F19%253ameeting&amp;data=05%7C01">Join</a>',
+     "https://teams.microsoft.com/l/meetup-join/19%3ameeting"),
+    ("The plan is at https://example.com/teams.microsoft.com", None),
+])
+def test_a_call_is_found_in_an_invitations_words(said, call):
+    event = {"id": "a", "description": said, "start": {"dateTime": "2026-12-21T10:00:00Z"}}
+    assert gcal.meeting_of(event).get("call_url") == call
+
+
 def test_declined_and_all_day_events_arent_meetings():
     base = {"id": "a", "attendees": [{"email": "me@x.com", "self": True, "responseStatus": "declined"}, {"email": "sam@x.com"}],
             "start": {"dateTime": "2026-12-21T10:00:00Z"}}

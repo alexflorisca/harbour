@@ -25,6 +25,9 @@ export function usePersonMail() {
 /** Everyone, as the Contacts page lists them, by what was searched for. */
 export const EVERYONE = ['contacts', 'everyone']
 
+/** Those whose birthday is known. */
+export const BIRTHDAYS = ['contacts', 'birthdays']
+
 export const personKey = (id: string) => ['contacts', 'person', id]
 
 /** Everyone on this device whose details say every word of a search, or undefined when nobody has been kept here yet. */

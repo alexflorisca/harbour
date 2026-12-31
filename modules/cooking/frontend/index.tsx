@@ -48,7 +48,7 @@ const cooking = defineModule({
     },
   ],
   shoppingIn: { title: 'Shopping list', icon: ChefHat, Header: () => <CookingTabs current="shopping" /> },
-  homeLine: ({ meals: [meal] }) => (meal ? { text: meal.title, rest: ' for dinner', to: `/?item=${meal.item_id}` } : null),
+  homeLine: ({ meals: [meal] }) => (meal ? { text: meal.title, rest: ' for dinner', to: `/?item=${meal.item_id}`, with: true } : null),
   clipLabel: (saved) => (saved.recipe ? 'Saved as a recipe' : null),
 })
 

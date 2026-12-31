@@ -46,8 +46,8 @@ export function whenOf(e: CalendarEvent): When {
 
 const CALLS: [RegExp, string][] = [
   [/(^|\.)meet\.google\.com$/, 'Google Meet'],
-  [/(^|\.)zoom\.us$/, 'Zoom'],
-  [/(^|\.)teams\.(microsoft|live)\.com$/, 'Teams'],
+  [/(^|\.)zoom(gov\.com|\.us)$/, 'Zoom'],
+  [/(^|\.)teams\.(microsoft\.com|live\.com|microsoft\.us|cloud\.microsoft)$/, 'Teams'],
   [/(^|\.)webex\.com$/, 'Webex'],
 ]
 

@@ -1,11 +1,12 @@
 # Sheet
 
-On phones, dialogs become bottom sheets; on desktop, dialogs that drop in from 12% down the screen. Use `Sheet` (`components/Sheet.tsx`) for every one, core or module; don't write the scrim and panel by hand.
+On phones, dialogs become bottom sheets; on desktop, dialogs from 12% down the screen (`md` and `lg`) or in its middle (the rest). Use `Sheet` (`components/Sheet.tsx`) for every one, core or module; don't write the scrim and panel by hand.
 
-`<Sheet label onClose size="md|lg|page|wide|viewer" bare swipeToClose sideways onSubmit>`
+`<Sheet label onClose size="md|card|lg|page|wide|viewer" bare swipeToClose sideways onSubmit>`
 
 - `panel`, 24px top corners on phones and `radius-2xl` on desktop, `shadow-float`, no border, a 36 × 5px grab handle in `line` on phones.
 - `size="md"` (448px) for questions and small forms; `size="lg"` (672px) for readers and reviews (an email, archiving review).
+- `size="card"` (576px, centred) for one thing to read under its picture: an event.
 - `size="page"` (768px, always the same height: 94% of a phone's screen, up to 896px on desktop) for something that has a page of its own: a note, a trip, everything about a name.
 - `size="wide"` (1024px, centred) for columns to look over at once: the keyboard shortcuts.
 - `size="viewer"` (768px, centred, as tall as the screen allows) for showing a scan, picture or Drive file over the page (a receipt's scan). It has a header row with the file name and a round close button.

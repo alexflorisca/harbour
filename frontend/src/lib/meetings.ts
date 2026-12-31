@@ -2,13 +2,20 @@ import type { CalendarEvent } from '../api'
 
 const START = 'harbour:meeting'
 
-/** Opens the meeting recorder, for an event in the calendar or for a meeting that isn't in it. */
-export function startMeeting(event?: CalendarEvent | null) {
-  window.dispatchEvent(new CustomEvent(START, { detail: event ?? null }))
+export interface StartMeeting {
+  /** The event in the calendar, or null for a meeting that isn't in it. */
+  event: CalendarEvent | null
+  /** Record at once, rather than asking for its name and what to record first. */
+  now: boolean
 }
 
-export function onStartMeeting(fn: (event: CalendarEvent | null) => void): () => void {
-  const listener = (e: Event) => fn((e as CustomEvent<CalendarEvent | null>).detail)
+/** Opens the meeting recorder, for an event in the calendar or for a meeting that isn't in it. */
+export function startMeeting(event: CalendarEvent | null = null, now = false) {
+  window.dispatchEvent(new CustomEvent<StartMeeting>(START, { detail: { event, now } }))
+}
+
+export function onStartMeeting(fn: (start: StartMeeting) => void): () => void {
+  const listener = (e: Event) => fn((e as CustomEvent<StartMeeting>).detail)
   window.addEventListener(START, listener)
   return () => window.removeEventListener(START, listener)
 }
@@ -36,7 +43,7 @@ export function dismissKey(key: string) {
   localStorage.setItem(DISMISSED, JSON.stringify([...dismissed().filter((k) => k !== key), key].slice(-50)))
 }
 
-/** Whether to offer recording a meeting now: from a few minutes before it starts until a while after. */
+/** Whether to offer recording a meeting now: from about a minute before it starts until a while after. */
 export function offerNow(e: CalendarEvent, now = Date.now()): boolean {
   if (e.all_day || !e.meeting) return false
   const start = Date.parse(e.start)
@@ -44,8 +51,14 @@ export function offerNow(e: CalendarEvent, now = Date.now()): boolean {
   return now >= start - OFFER_BEFORE_MS && now < Math.min(end, start + OFFER_UNTIL_MS)
 }
 
-const OFFER_BEFORE_MS = 3 * 60_000
+// Browsers let a page that's out of sight look at the time only once a minute, so it's offered between a minute and a
+// half and half a minute before.
+const OFFER_BEFORE_MS = 90_000
 const OFFER_UNTIL_MS = 20 * 60_000
+
+/** Whether a press of Transcribe on an event starts recording at once. Long before it, that is more likely a slip or a
+ * look at what it does, so the recorder asks first. */
+export const aboutToStart = (e: CalendarEvent, now = Date.now()) => now >= Date.parse(e.start) - 60 * 60_000
 
 interface MacBridge {
   postMessage: (message: Record<string, unknown>) => void
@@ -89,9 +102,6 @@ interface MacCallEvent {
   /** When the call's sound started, in milliseconds since 1970. */
   startedAt?: number
 }
-
-/** How long before a meeting its notification comes. */
-export const NOTIFY_BEFORE_MS = 3 * 60_000
 
 /** Whether this browser can record a call's sound from another tab or app: Chrome and Edge on a computer can.
  * Safari and the Mac app's web view share a screen without its sound, and phones can't share at all. */

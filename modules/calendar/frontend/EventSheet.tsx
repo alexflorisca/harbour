@@ -7,6 +7,7 @@ import {
   ExternalLink,
   FileText,
   MapPin,
+  Mic,
   MinusCircle,
   Paperclip,
   Pencil,
@@ -20,7 +21,7 @@ import {
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { ApiError, type CalendarEvent } from '@/api'
+import { api as app, ApiError, type CalendarEvent } from '@/api'
 import { Beside, useBeside } from '@/components/Beside'
 import Loading from '@/components/Loading'
 import { PlaceholderRows } from '@/components/Placeholder'
@@ -30,6 +31,8 @@ import SheetHeader from '@/components/SheetHeader'
 import { PhoneLinks, TextLinks } from '@/components/TextLinks'
 import { useWhichCalendar } from '@/components/WhichCalendar'
 import { contactPage, usePersonMail } from '@/lib/people'
+import { useAskToNotify } from '@/lib/meetingNotices'
+import { aboutToStart, startMeeting } from '@/lib/meetings'
 import { openInside } from '@/lib/openLink'
 import { phonesIn } from '@/lib/phones'
 import { useLostTouch } from '@/lib/reach'
@@ -118,11 +121,11 @@ export default function EventSheet({ id, account = '', onClose }: { id: string; 
 
   const canDelete = !!e && (e.editable || !!e.reminder_id || (!!d && d.my_answer !== null))
   return (
-    <Sheet label={e?.title ?? 'Event'} onClose={onClose} bare>
+    <Sheet label={e?.title ?? 'Event'} onClose={onClose} size="card" bare>
       {e ? (
         <>
           {/* Behind the grab handle, up to the sheet's rounded top. */}
-          <div className="relative -mt-[1.6875rem] h-32 shrink-0 overflow-hidden rounded-t-3xl md:mt-0 md:h-30 md:rounded-t-2xl">
+          <div className="relative -mt-[1.6875rem] h-32 shrink-0 overflow-hidden rounded-t-3xl sm:aspect-[448/120] sm:h-auto md:mt-0 md:rounded-t-2xl short:aspect-auto short:h-30">
             <EventPicture event={e} />
             <div className="absolute top-4 right-4 flex gap-1.5 md:top-3 md:right-3">
               {e.editable && <Round icon={Pencil} label="Edit" onClick={() => setDoing('edit')} disabled={!d} />}
@@ -130,7 +133,8 @@ export default function EventSheet({ id, account = '', onClose }: { id: string; 
               <Round icon={X} label="Close" onClick={onClose} />
             </div>
           </div>
-          <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-2 pb-5">
+          {/* What scrolls away fades into the picture's water, rather than being cut off at its edge. */}
+          <div className="min-h-0 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,#000_1rem)] px-5 pt-4 pb-5 md:px-7 md:pb-7">
             <Beside about={`event:${e.id}`}>
               <Body
                 event={e}
@@ -186,6 +190,8 @@ function Body({
 }) {
   const navigate = useNavigate()
   const which = useWhichCalendar()
+  const [unasked, askToNotify] = useAskToNotify()
+  const caps = useQuery({ queryKey: ['capabilities'], queryFn: app.capabilities })
   const [adding, setAdding] = useState(false)
   const [refused, setRefused] = useState<Error | null>(null)
   const toGoogle = async (account?: string) => {
@@ -227,9 +233,24 @@ function Body({
       <p className="mt-0.5 text-sm text-muted">{detail}</p>
 
       {call && !over && (
-        <a href={e.call_url!} target="_blank" rel="noopener noreferrer" className="btn-primary mt-4 flex w-full">
-          <Video size={16} /> Join {call}
-        </a>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <a href={e.call_url!} target="_blank" rel="noopener noreferrer" className="btn-primary flex-1">
+            <Video size={16} /> Join {call}
+          </a>
+          {caps.data?.transcription && (
+            <button onClick={() => startMeeting(e, aboutToStart(e))} className="btn-soft flex-1">
+              <Mic size={16} /> Transcribe
+            </button>
+          )}
+        </div>
+      )}
+      {call && !over && caps.data?.transcription && unasked && (
+        <p className="mt-2 text-xs text-muted">
+          Harbour can offer this a minute before each meeting.{' '}
+          <button onClick={() => void askToNotify()} className="font-medium text-accent hover:underline">
+            Turn on notifications
+          </button>
+        </p>
       )}
 
       {d?.my_answer && !over && <Going answer={d.my_answer} onAnswer={onAnswer} className="mt-4" />}

@@ -14,10 +14,8 @@ from .items import NotFound
 log = logging.getLogger(__name__)
 
 DAYS_AHEAD = 30
-# A meeting's alert offers to transcribe it, so it comes near the start: at the last time asked for in Google within
-# half an hour of it, or a few minutes before.
-MEETING_MINUTES = 3
-NEAR_MINUTES = 30
+# A meeting's alert offers to transcribe it, so it comes just before the start, whatever else was asked for in Google.
+MEETING_MINUTES = 1
 BOOKING_LEAD = timedelta(hours=1)
 
 
@@ -109,10 +107,9 @@ def _meetings() -> Iterator[Alert]:
             continue
         start = datetime.fromisoformat(e["start"])
         key = f"{e['id']}@{e['start']}"
-        near = [m for m in e.get("alerts", []) if m <= NEAR_MINUTES]
         people = ", ".join((e.get("attendees") or [])[:4])
         yield Alert(f"meeting:{key}", e["title"], "Starts at {time}" + (f" with {people}" if people else "") + ". Transcribe it?",
-                    start - timedelta(minutes=near[0] if near else MEETING_MINUTES), "/home?" + urlencode({"meeting": key}),
+                    start - timedelta(minutes=MEETING_MINUTES), "/home?" + urlencode({"meeting": key}),
                     kind="meeting", starts=start, meeting=key)
 
 

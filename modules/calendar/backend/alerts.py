@@ -4,7 +4,7 @@ from collections.abc import Iterator
 from datetime import date, datetime, timedelta
 
 from app import gcal
-from app.alerts import NEAR_MINUTES, Alert
+from app.alerts import MEETING_MINUTES, Alert
 
 
 def alerts() -> list[Alert]:
@@ -19,7 +19,7 @@ def _before(e: dict) -> Iterator[Alert]:
     place = f", {e['location'].splitlines()[0]}" if e.get("location") else ""
     for minutes in e.get("alerts", []):
         # A meeting has its own alert just before it, with a button to transcribe it.
-        if e.get("meeting") and minutes <= NEAR_MINUTES:
+        if e.get("meeting") and minutes <= MEETING_MINUTES:
             continue
         at = start - timedelta(minutes=minutes)
         yield Alert(f"event:{e['id']}@{e['start']}:{minutes}", e["title"], _when(e["all_day"], start.date(), at.date()) + place,
