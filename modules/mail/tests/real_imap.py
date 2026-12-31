@@ -79,21 +79,13 @@ class Dovecot:
         own = "" if root else f"default_internal_user = {me}\ndefault_internal_group = {group}\ndefault_login_user = {me}\n"
         # Without being root it can't shut its parts away from each other.
         open_ = "" if root else "".join(f"service {s} {{\n  chroot =\n}}\n" for s in ("anvil", "imap-login", "stats"))
-        (self.base / "dovecot.conf").write_text(f"""
-base_dir = {self.base}/run
-state_dir = {self.base}/state
-log_path = {self.base}/log
-protocols = imap
-listen = 127.0.0.1
-ssl = required
-ssl_cert = <{self.base}/cert.pem
+        # Ubuntu 26.04 has Dovecot 2.4, which writes some settings another way and has to be told so first.
+        version = subprocess.check_output([DOVECOT, "--version"], text=True)
+        if version.startswith("2.3."):
+            first = ""
+            places = f"""ssl_cert = <{self.base}/cert.pem
 ssl_key = <{self.base}/key.pem
-{own}first_valid_uid = 1
-last_valid_uid = 0
 mail_location = maildir:{mail}/%u
-auth_failure_delay = 0
-mail_max_userip_connections = 50
-imap_capability = {capability}
 passdb {{
   driver = static
   args = password={PASSWORD}
@@ -101,7 +93,36 @@ passdb {{
 userdb {{
   driver = static
   args = uid={me} gid={group} home={mail}/%u
+}}"""
+        else:
+            first = "dovecot_config_version = 2.4.0\ndovecot_storage_version = 2.4.0"
+            places = f"""ssl_server_cert_file = {self.base}/cert.pem
+ssl_server_key_file = {self.base}/key.pem
+mail_driver = maildir
+mail_path = {mail}/%{{user}}
+passdb static {{
+  password = {PASSWORD}
 }}
+userdb static {{
+  fields {{
+    uid = {me}
+    gid = {group}
+    home = {mail}/%{{user}}
+  }}
+}}"""
+        (self.base / "dovecot.conf").write_text(f"""{first}
+base_dir = {self.base}/run
+state_dir = {self.base}/state
+log_path = {self.base}/log
+protocols = imap
+listen = 127.0.0.1
+ssl = required
+{own}first_valid_uid = 1
+last_valid_uid = 0
+auth_failure_delay = 0
+mail_max_userip_connections = 50
+imap_capability = {capability}
+{places}
 namespace inbox {{
   inbox = yes
   separator = /
@@ -135,7 +156,7 @@ service imap-login {{
 }}
 {open_}""")
         self.process = subprocess.Popen([DOVECOT, "-F", "-c", str(self.base / "dovecot.conf")], stdout=subprocess.DEVNULL,
-                                        stderr=subprocess.DEVNULL)
+                                        stderr=(self.base / "said").open("wb"))
         for _ in range(100):
             with contextlib.suppress(OSError), socket.create_connection(("127.0.0.1", self.port), 1) as s:
                 if s.recv(100).startswith(b"* OK"):
@@ -143,7 +164,8 @@ service imap-login {{
             if self.process.poll() is not None:
                 break
             time.sleep(0.05)
-        log = (self.base / "log").read_text() if (self.base / "log").exists() else "nothing in its log"
+        # What's wrong with its settings goes to the terminal, as it has no log yet.
+        log = "".join(p.read_text() for p in (self.base / "said", self.base / "log") if p.exists())
         self.stop()
         raise RuntimeError(f"Dovecot didn't start: {log[-2000:]}")
 
