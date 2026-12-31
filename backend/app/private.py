@@ -134,7 +134,7 @@ _DETAILS: list[_Pattern] = [
     (re.compile(r"\b(?P<v>(?!BG|GB|NK|KN|TN|NT|ZZ)[A-CEGHJ-PR-TW-Z]{2}(?: ?\d{2}){3} ?[A-D])\b"), _always, ()),
     (re.compile(r"(?<![\d-])(?P<v>(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4})(?![\d-])"), _always, ()),
     (re.compile(rf"(?:{_ID_LABEL})(?:{_NUMBER_WORD}{{1,2}}\W{{0,8}}(?:is )?|[ \t]*[:#][ \t]*)"
-                r"(?P<v>(?!(?:19|20)\d\d\b)(?=[A-Z0-9 -]{0,40}\d[ -]?\d[ -]?\d)[A-Z0-9]{2,}(?:[ -]?[A-Z0-9]*\d[A-Z0-9]*)+)", _I), _always, _ID_CUES),
+                r"(?P<v>(?!(?:19|20)\d\d\b)(?=[A-Z0-9 -]{0,40}\d[ -]?\d[ -]?\d)[A-Z0-9]{2,40}(?:[ -]?[A-Z0-9]{0,40}\d[A-Z0-9]{0,40})+)", _I), _always, _ID_CUES),
     (re.compile(r"\bpassport[ \t]+(?P<v>[A-Z]{0,2}\d{6,9})\b", _I), _always, ("passport",)),
     # A form's labels can all come before its answers.
     (re.compile(rf"\bdate of birth\b[^\d]{{0,80}}(?P<v>{_DATE})", _I), _always, ("date of birth",)),

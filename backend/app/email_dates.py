@@ -126,9 +126,9 @@ HELD = re.compile(r"\b(?:your (?:e-?)?tickets?|you(?:['’]ve| have) (?:booked|b
                   r"thank(?:s| you) for (?:booking|your (?:booking|order|purchase)))\b", re.IGNORECASE)
 TRAVEL = {"Flight", "Train"}
 WITH_SOMEONE = {"Appointment", "Table", "Hotel"}
-REF = re.compile(r"\b(?:booking|confirmation|reservation|reference|ref|pnr)\s*(?:number|no\.?|code|#)?\s*[:#]?\s*"
+REF = re.compile(r"\b(?:booking|confirmation|reservation|reference|ref|pnr)\s{0,20}(?:number|no\.?|code|#)?\s{0,20}[:#]?\s{0,20}"
                  r"((?-i:[A-Z0-9][A-Z0-9-]{4,13}))\b", re.IGNORECASE)
-FLIGHT_NO = re.compile(r"\bflight\s*(?:number|no\.?)?\s*:?\s*([A-Z0-9]{2}\s?\d{2,4})\b", re.IGNORECASE)
+FLIGHT_NO = re.compile(r"\bflight\s{0,20}(?:number|no\.?)?\s{0,20}:?\s{0,20}([A-Z0-9]{2}\s?\d{2,4})\b", re.IGNORECASE)
 CHECK_OUT = re.compile(r"\b(?:check[- ]?out|departure date|return(?:ing)?|inbound)\W{0,15}" + WEEKDAY + "$", re.IGNORECASE)
 
 

@@ -58,7 +58,7 @@ STALE_AUTO_TITLE = re.compile(r"^(📎|page \d+\b)", re.IGNORECASE)
 def needs_title(title: str, title_is_auto: bool) -> bool:
     title = (title or "").strip()
     return not title or bool(PLACEHOLDER.match(title)) or (
-        title_is_auto and bool(GENERIC_NAME.match(title) or STALE_AUTO_TITLE.match(title))
+        title_is_auto and len(title) <= 300 and bool(GENERIC_NAME.match(title) or STALE_AUTO_TITLE.match(title))
     )
 
 

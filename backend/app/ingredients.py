@@ -151,6 +151,7 @@ def parse(line: str, scale: float = 1) -> Need:
 
 
 def plural(name: str) -> str:
+    name = name[:500]
     if m := re.match(r"(.+?)((?:,|\s+(?:of|for|with|from|in)\s|\s*\().*)", name):
         return plural(m[1]) + m[2]  # "loaves of bread"
     if name.lower() != singular(name) or " or " in name:

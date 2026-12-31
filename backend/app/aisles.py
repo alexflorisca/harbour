@@ -99,7 +99,7 @@ _FRESH = set("fresh bunch sprig leaf handful pot".split())
 def aisle(what: str, line: str = "") -> str:
     """The aisle for `what`, one of AISLES. `line` is all that was written, which can say it is dried or fresh."""
     # "Lime or lemon juice": the first will do.
-    words = _words(re.split(r"\s+or\s+|[,;/(]", what.strip(), maxsplit=1)[0])
+    words = _words(re.split(r"(?<!\s)\s+or\s+|[,;/(]", what.strip(), maxsplit=1)[0])
     said = {*words, *_words(line)}
     if "frozen" in said:
         return FROZEN
@@ -133,7 +133,7 @@ _POURED = set("milk juice stock broth cream oil sauce water passata puree purée
 
 def grams_per_cup(what: str) -> float | None:
     """None for what is poured, or what isn't known."""
-    words = _words(re.split(r"\s+or\s+|[,;/(]", what, maxsplit=1)[0])
+    words = _words(re.split(r"(?<!\s)\s+or\s+|[,;/(]", what, maxsplit=1)[0])
     if set(words) & _POURED:
         return None
     return next((_CUP[w] for w in reversed(words) if w in _CUP), _BY_AISLE.get(aisle(what)))

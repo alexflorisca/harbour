@@ -398,7 +398,7 @@ def plan(text: str) -> list[dict]:
     {"type": "task", "text", "due", "time", "repeat", "list", "priority"}, {"type": "note", "text"}, or a module's:
     {"type": "module", "kind", "label", "text", "detail"?, ...}. A note to add to one there is also has "into" (its id and
     title, or None when none was found), and "options", others it could be. "people" is as in `heard.with_people`."""
-    text = text.strip()
+    text = re.sub(r"[^\S\n]{2,}", " ", text.strip())
     return with_people(_shown(_read(text))) if text and available() else []
 
 

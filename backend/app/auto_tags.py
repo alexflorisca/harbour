@@ -196,7 +196,7 @@ def _whole(row: sqlite3.Row) -> str:
 
 
 def _text(row: sqlite3.Row) -> str:
-    return re.sub(r"[ \t]+", " ", re.sub(r"\s*\n\s*", "\n", _whole(row))).strip()[:READ_CHARS]
+    return re.sub(r"[ \t]+", " ", re.sub(r"(?<!\s)\s*\n\s*", "\n", _whole(row))).strip()[:READ_CHARS]
 
 
 def _without_numbers(text: str) -> str:
