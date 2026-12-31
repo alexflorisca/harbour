@@ -6,7 +6,7 @@ Every page opens with `PageHeader` (`components/PageHeader.tsx`): core pages and
 
 - **Phones**: the menu button, then the title as an iOS large title (`page-title`: 26px bold, −0.025em). The hairline under the header appears only once content scrolls beneath it: pass `hairline` from `useScrolledHairline()` and its `onScroll` to the scrolling body.
 - **Desktop**: the page's icon in `accent` at 16px (the same icon as its sidebar link), then the title at 18px semibold, with the hairline always on.
-- **Ground**: `panel` for list pages (Tasks, Contacts, Tidy up, notebooks), `bg` for pages of cards (Money, Email, Habits, Calendar, Plants, meal plan). On `bg` pages the header is `panel` on desktop.
+- **Ground**: `panel` for list pages (Tasks, Contacts, Tidy up, notebooks), `bg` for pages of cards (Money, Email, Habits, Calendar, Plants, meal plan, shopping list). On `bg` pages the header is `panel` on desktop.
 - **Beside the title** (`beside`): a `HeaderPicker`, when one choice narrows everything on the page (Email's accounts).
 - **Actions** sit on the right and are quiet: `HeaderButton`, never a filled accent button. A page's one primary action lives in its content or on the add button. The only exception is a confirm that only appears after choosing things (“Organise 3”), which is a small accent pill.
 - **Search** is always the last action, in the same corner on every page. `PageHeader` puts it there, so pages never add their own ([Search](SearchField.md)).

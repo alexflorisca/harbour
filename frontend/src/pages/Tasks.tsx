@@ -167,16 +167,19 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
     if (focus && waiting.some((t) => t.id === focus)) setShowWaiting(true)
   }, [focus, openData]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // The shopping list is one of Cooking's pages, and has their ground.
+  const ground = shopping ? 'bg' : 'panel'
   useAddHere(onShopping ? 'Item' : 'Task', () => {
     scroller.current?.scrollTo({ top: 0 })
     requestAnimationFrame(() => addBox.current?.querySelector('input')?.focus())
   })
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-panel">
+    <main className={clsx('flex min-w-0 flex-1 flex-col', ground === 'bg' ? 'bg-bg' : 'bg-panel')}>
       <PageHeader
         title={within?.title ?? list ?? 'Tasks'}
         icon={within ? within.icon : shopping ? ShoppingCart : ListChecks}
+        ground={ground}
         hairline={hairline}
         actions={
           canShare && (
@@ -217,6 +220,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
                 <QuickAdd
                   key={adding.at}
                   list={list}
+                  ground={ground}
                   initial={adding.text}
                   autoFocus={!!adding.text}
                   placeholder={onShopping ? 'Add things to buy, like “milk, eggs”' : list ? `New task for ${list}` : 'New task, like “post parcel fri”'}
