@@ -8,15 +8,20 @@ each answer against what it should be. Nothing of the library is read or sent, a
 What plain.py reads at once is asked too, as the AI has to agree with it."""
 
 import json
+import os
 import statistics
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# An empty library, never the real one.
+os.environ["HARBOUR_DATA_DIR"] = tempfile.mkdtemp(prefix="harbour-quick-add-")
 from app import ai, claude_code, modules, typed
+from app.db import init_db
 
 TODAY = date.today()  # noqa: DTZ011
 
@@ -173,6 +178,7 @@ def ask(text: str, model: str) -> tuple[dict, float]:
 
 
 def main(models: list[str]) -> None:
+    init_db()
     for model in models:
         with ThreadPoolExecutor(3) as pool:
             answers = list(pool.map(lambda x, model=model: ask(x[0], model), ASKED))
