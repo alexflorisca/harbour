@@ -30,15 +30,20 @@ def is_public(address: str) -> bool:
     return ip.is_global and not ip.is_multicast
 
 
-def resolve(host: str, port: int) -> str:
-    """An IP address of `host` to connect to. Raises NotPublic unless every address it has is public."""
+def addresses(host: str, port: int) -> list[str]:
+    """The IP addresses of `host` to connect to. Raises NotPublic unless every one it has is public."""
     try:
         found = [info[4][0] for info in socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)]
     except (OSError, UnicodeError) as e:
         raise NotPublic(f"can't find {host}") from e
     if not found or not all(is_public(a) for a in found):
         raise NotPublic(f"{host} is on a private network")
-    return found[0]
+    return list(dict.fromkeys(found))
+
+
+def resolve(host: str, port: int) -> str:
+    """An IP address of `host` to connect to, as `addresses` finds them."""
+    return addresses(host, port)[0]
 
 
 class PublicTransport(httpx.HTTPTransport):

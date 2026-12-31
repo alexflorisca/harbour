@@ -1113,6 +1113,15 @@ wheels = [
 ]
 
 [[package]]
+name = "imapclient"
+version = "5.0.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/b0/57/7357e2c7a225efa0924813e7a793752b75eac5b9be22dd1782a95a687019/imapclient-5.0.0.tar.gz", hash = "sha256:1d6cd2dc510028dd03b0d107244b2154ffb73d5e70012e04bcdb4164697ef6d6", size = 82117, upload-time = "2026-12-28T11:37:30.347Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a2/14/44c73b75203e7d23fa7e77c01701e87091bf934eeb53f457d7e97d4007ec/imapclient-5.0.0-py3-none-any.whl", hash = "sha256:2bd3421fc74ac84128b60bf5debac6e0b52c394ea698fdb30aef52acd4579e31", size = 58211, upload-time = "2026-12-28T11:37:29.522Z" },
+]
+
+[[package]]
 name = "iniconfig"
 version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2962,6 +2971,7 @@ dependencies = [
     { name = "google-auth" },
     { name = "google-auth-oauthlib" },
     { name = "httpx" },
+    { name = "imapclient" },
     { name = "lxml" },
     { name = "markdown-it-py" },
     { name = "markdownify" },
@@ -3004,6 +3014,7 @@ requires-dist = [
     { name = "google-auth", specifier = ">=2.63.3" },
     { name = "google-auth-oauthlib", specifier = ">=1.5.0" },
     { name = "httpx", specifier = ">=0.29.0" },
+    { name = "imapclient", specifier = ">=5.0.0" },
     { name = "lxml", specifier = ">=6.2.1" },
     { name = "markdown-it-py", specifier = ">=4.3.0" },
     { name = "markdownify", specifier = ">=1.2.4" },

@@ -1,6 +1,6 @@
 # Connecting Outlook
 
-Gmail comes with [Google](google.md). Outlook.com, Hotmail, Live and Microsoft 365 mail is added under **Settings → Connections → Other email accounts**, and shows on the Email page, in search and in Ask beside Gmail or without it.
+Gmail comes with [Google](google.md), and iCloud, Yahoo, Fastmail and the rest are [connected with a password](other-email.md). Outlook.com, Hotmail, Live and Microsoft 365 mail is added under **Settings → Connections → Other email accounts**, and shows on the Email page, in search and in Ask beside Gmail or without it.
 
 > New, and so far tried only against a stand-in for Microsoft, not real accounts. If something goes wrong with yours, [say so](https://github.com/alexflorisca/harbour/issues).
 

@@ -193,14 +193,14 @@ def test_an_email_outlook_wont_give_stops_nothing(outlook, client, monkeypatch, 
 
 
 def test_an_email_whose_body_cant_be_had_is_asked_for_again_then_found_by_its_subject(outlook, client, monkeypatch):  # noqa: F811
-    from app.mailboxes import outlook as box
+    from app.mailboxes import connected
 
     bad = outlook.add("bad", "Boiler service", body="<p>They come on Tuesday")
     refusing(outlook, monkeypatch, lambda path, params: path.endswith("/" + bad) and "body" in params["$select"].split(","),
              error(500, "ErrorInternalServerError"))
     sync(outlook, client)
     assert not found(client, "boiler")
-    monkeypatch.setattr(box, "WAIT_FOR", -1)
+    monkeypatch.setattr(connected, "WAIT_FOR", -1)
     sync(outlook, client)
     assert found(client, "boiler") == ["Boiler service"]
 
@@ -233,10 +233,10 @@ def test_a_passing_failure_loses_nothing(outlook, client, monkeypatch, then):  #
     assert not failures
     sync(outlook, client)
     assert found(client, "tuesday") == ["Boiler service"]
-    from app.mailboxes import outlook as box
+    from app.mailboxes import connected
 
     sync(outlook, client)
-    assert not tell(outlook, box._waiting)
+    assert not tell(outlook, connected.waiting)
 
 
 def test_a_mailbox_that_refuses_everything_passes_over_nothing(outlook, client, monkeypatch):  # noqa: F811

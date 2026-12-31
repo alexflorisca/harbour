@@ -129,10 +129,15 @@ def compose(subject: str, to: list[dict], cc: list[dict], bcc: list[dict]) -> Em
     return message
 
 
+_IDS = re.compile(r"<[^<>\s]{1,500}>")
+MAX_IDS = 20_000
+
+
 def _in_answer_to(message: EmailMessage, h: dict[str, str]) -> None:
-    if h.get("message-id"):
-        message["In-Reply-To"] = h["message-id"]
-        message["References"] = f"{h.get('references', '')} {h['message-id']}".strip()
+    # Only what is really an id: these are the sender's words, and a line break in one would stop the answer from being made.
+    if own := _IDS.findall(h.get("message-id", "")[:MAX_IDS])[:1]:
+        message["In-Reply-To"] = own[0]
+        message["References"] = " ".join([*_IDS.findall(h.get("references", "")[:MAX_IDS]), *own])
 
 
 def sent_to(message: EmailMessage) -> str:

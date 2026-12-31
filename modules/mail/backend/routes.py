@@ -44,8 +44,8 @@ def _gmail(ahead: bool = False):
     except inbox.NeedsPermission as e:
         raise HTTPException(403, str(e)) from e
     except mailboxes.MaybeSent as e:
-        raise HTTPException(502, "The connection dropped while it was being sent, so it may have gone. Check Sent before "
-                                 "sending it again.") from e
+        raise HTTPException(502, "The connection dropped while it was being sent, so it may have gone. "
+                                 + mailboxes.LOOK_IN_SENT) from e
     except mailboxes.NotUnderstood as e:
         raise HTTPException(422, mailboxes.say(e)) from e
     except mailboxes.SignedOut as e:

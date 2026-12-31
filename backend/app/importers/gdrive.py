@@ -196,7 +196,7 @@ def needs_reconnect(message: str) -> bool:
 def plain(message: str) -> str:
     """An error without the exception name and API status code in front."""
     message = re.sub(r"^[A-Z]\w*(?:Error|Exception|NotConnected): ", "", message.strip())
-    return re.sub(r"^[A-Z]\w* API \d{3}: ", "", message)
+    return re.sub(r"^[^:]{1,80} API \d{3}: ", "", message)
 
 
 def is_transient(e: BaseException) -> bool:

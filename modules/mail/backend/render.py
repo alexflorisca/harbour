@@ -36,16 +36,7 @@ def _bad_css(css: str) -> bool:
 
 
 def _parts_of(payload: dict) -> tuple[str, str]:
-    plain = html = ""
-    for part in gmail_index._parts(payload):
-        data = (part.get("body") or {}).get("data")
-        if not data or part.get("filename"):
-            continue
-        if part.get("mimeType") == "text/plain" and not plain:
-            plain = gmail_index._decode(data)
-        elif part.get("mimeType") == "text/html" and not html:
-            html = gmail_index._decode(data)
-    return plain, html
+    return gmail_index.words_of(payload)
 
 
 def _tracker(img) -> bool:
