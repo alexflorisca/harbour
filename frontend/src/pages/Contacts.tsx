@@ -82,7 +82,7 @@ export default function ContactsPage() {
               icon={RefreshCw}
               busy={sync.isPending}
               aria-label="Refresh"
-              title="Refresh from Gmail and Google Contacts"
+              title="Refresh from your email and Google Contacts"
               onClick={() => sync.mutate()}
             />
             {!floating && <HeaderButton icon={Plus} label="New contact" compact onClick={() => setAdding(true)} />}

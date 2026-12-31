@@ -189,6 +189,14 @@ CREATE TABLE IF NOT EXISTS gmail_messages (
 );
 CREATE INDEX IF NOT EXISTS gmail_messages_item ON gmail_messages(item_id);
 
+-- What a mailbox other than Gmail calls a message or conversation, by the shorter id Harbour gives it (mailboxes).
+CREATE TABLE IF NOT EXISTS mail_ids (
+    id TEXT PRIMARY KEY,
+    theirs TEXT NOT NULL,
+    account TEXT NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS mail_ids_account ON mail_ids(account);
+
 -- Who each email was from and to, by address.
 CREATE TABLE IF NOT EXISTS gmail_addresses (
     message_id TEXT NOT NULL REFERENCES gmail_messages(id) ON DELETE CASCADE,

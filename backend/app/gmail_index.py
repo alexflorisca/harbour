@@ -11,6 +11,7 @@ import logging
 import re
 import sqlite3
 from collections.abc import Iterator
+from contextvars import ContextVar
 from datetime import UTC, date, datetime, timedelta
 from email.utils import parseaddr, parsedate_to_datetime
 
@@ -269,16 +270,38 @@ def _with_text(msg: dict) -> dict:
 
 
 class Stopped(Exception):
-    """The mailbox was turned off while a sync was running."""
+    """The mailbox was turned off while a sync was running, or off and on again."""
+
+
+# How many times an account's mail has been forgotten, which is itself kept when the account goes. A sync that began before the last time would otherwise carry on as
+# if what it had stored were still there.
+_began: ContextVar[str | None] = ContextVar("began")
+
+
+def _going_on() -> bool:
+    """Whether the sync under way still counts. Asked holding the write lock, the answer holds until it's let go."""
+    times = kv_get(gdrive.key("gmail_forgotten"))
+    return enabled() and _began.get(times) == times
+
+
+def _finish(marker: str) -> None:
+    """Keep where the next sync carries on from, unless what this one stored has been forgotten."""
+    with transaction() as c:
+        if not _going_on():
+            raise Stopped
+        c.execute("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                  (gdrive.key("gmail_history_id"), marker))
 
 
 def fetch_and_store(ids: list[str]) -> int:
     stored = 0
     for start in range(0, len(ids), SAVE_EVERY):
-        if not enabled():
+        if not _going_on():
             raise Stopped
         messages = [_with_text(m) for m in mailboxes.current().messages(ids[start:start + SAVE_EVERY])]
         with transaction() as c:
+            if not _going_on():
+                raise Stopped
             for m in messages:
                 # One message that can't be saved is skipped, or every sync would stop at it.
                 c.execute("SAVEPOINT message")
@@ -309,7 +332,7 @@ def _read(pages: Iterator[mailboxes.Page], known: set[str]) -> tuple[set[str], s
     seen: set[str] = set()
     marker = None
     for page in pages:
-        if not enabled():
+        if not _going_on():
             raise Stopped
         seen.update(page.ids)
         marker = page.marker or marker
@@ -328,15 +351,15 @@ def full_scan() -> int:
     kv_set(gdrive.key("gmail_total"), str(state.total or "") or None)
     known = _kept()
     seen, marker = _read(box.scan(state, left_out()), known)
-    if not enabled():
-        raise Stopped
     if marker is None:
         # Whatever isn't in a scan is dropped below, so one that didn't get to the end mustn't count.
         raise gdrive.DriveError(f"{box.name} stopped before all the mail was listed")
     with transaction() as c:
+        if not _going_on():
+            raise Stopped
         for message_id in known - seen:
             remove(c, message_id)
-    kv_set(gdrive.key("gmail_history_id"), marker)
+    _finish(marker)
     return len(seen)
 
 
@@ -349,7 +372,7 @@ def apply_changes(since: str) -> int:
             if not keep:
                 remove(c, message_id)
     fetch_and_store(sorted(m for m, keep in found.wanted.items() if keep))
-    kv_set(gdrive.key("gmail_history_id"), found.marker)
+    _finish(found.marker)
     return len(found.wanted)
 
 
@@ -360,15 +383,26 @@ def explain(message: str) -> dict:
 
 def sync(full: bool = False) -> None:
     kv_set(gdrive.key("gmail_error"), None)
+    began = _began.set(kv_get(gdrive.key("gmail_forgotten")))
     try:
         _sync(full)
+        if not _going_on():
+            raise Stopped
     except Stopped:
+        if enabled():
+            # Off and on again: what was stored has gone, so another run begins at the beginning.
+            from .scheduler import queue_once
+
+            queue_once("gmail_sync", {"full": True}, priority=SYNC_PRIORITY)
+            return
         # Turned off part way: whatever this run stored is dropped, and a later connection starts afresh.
         forget()
         return
     except gdrive.DriveError as e:
         kv_set(gdrive.key("gmail_error"), json.dumps(explain(str(e))))
         raise
+    finally:
+        _began.reset(began)
     kv_set(gdrive.key("gmail_error"), None)
 
 
@@ -398,6 +432,9 @@ def forget() -> None:
     aren't held up for long."""
     account = gdrive.current()
     with transaction() as c:
+        c.execute("""INSERT INTO kv (key, value) VALUES (?, '1')
+                     ON CONFLICT(key) DO UPDATE SET value = CAST(CAST(value AS INTEGER) + 1 AS TEXT)""",
+                  (gdrive.key("gmail_forgotten"),))
         c.execute("""DELETE FROM jobs WHERE type IN ('gmail_sync', 'gmail_attachments') AND status = 'pending'
                      AND coalesce(json_extract(payload, '$.account'), '') = ?""", (account,))
     while True:
@@ -451,7 +488,7 @@ def status() -> dict:
                AND coalesce(json_extract(payload, '$.account'), '') = ?""", (account,)
         ).fetchone() is not None
     return {
-        "account": account, "granted": enabled(), "enabled": enabled(),
+        "account": account, "provider": mailboxes.current().name, "granted": enabled(), "enabled": enabled(),
         "address": kv_get(gdrive.key("gmail_address")) or gdrive.email_of(),
         "messages": messages, "scanned": int(kv_get(gdrive.key("gmail_scan_count")) or 0),
         "total": int(kv_get(gdrive.key("gmail_total")) or 0) or None, "syncing": syncing,

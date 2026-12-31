@@ -11,7 +11,7 @@ import { showError } from '../../../lib/showError'
 import { withoutTheWay } from './services'
 import { Problem, ReconnectButton, FixLink } from './Problem'
 
-function GmailLabels({ account = 'main', email }: { account?: string; email?: string }) {
+function GmailLabels({ account = 'main', email, what }: { account?: string; email?: string; what: 'labels' | 'folders' }) {
   const qc = useQueryClient()
   const [open, setOpen] = useState(false)
   const labels = useQuery({ queryKey: ['gmail', 'labels', account], queryFn: () => api.gmailLabels(account), enabled: open })
@@ -21,8 +21,8 @@ function GmailLabels({ account = 'main', email }: { account?: string; email?: st
       for (const key of ['gmail', 'items', 'stats']) qc.invalidateQueries({ queryKey: [key] })
       toast.success(
         leftOut
-          ? `Label left out; ${r.dropped.toLocaleString()} emails removed from Harbour`
-          : 'Label brought back; its mail is read in the background',
+          ? `Left out; ${r.dropped.toLocaleString()} emails removed from Harbour`
+          : 'Brought back; its mail is read in the background',
       )
     },
     onError: showError,
@@ -32,13 +32,13 @@ function GmailLabels({ account = 'main', email }: { account?: string; email?: st
     <div className="text-xs">
       <button onClick={() => setOpen((o) => !o)} className="tap flex items-center gap-1 text-muted hover:text-ink">
         <ChevronRight size={12} className={clsx('transition-transform duration-300 ease-spring', open && 'rotate-90')} />
-        Leave out labels{email ? ` in ${email}` : ''}
+        Leave out {what}{email ? ` in ${email}` : ''}
       </button>
       {open && (
         <div className="mt-2 space-y-1 pl-4">
           {labels.isLoading && <p className="text-faint">Loading…</p>}
           {labels.isError && <p className="text-danger">{(labels.error as Error).message}</p>}
-          {labels.isSuccess && !list.length && <p className="text-faint">No labels of your own in Gmail.</p>}
+          {labels.isSuccess && !list.length && <p className="text-faint">None of your own yet.</p>}
           {list.map((l) => (
             <label key={l.id} className="flex cursor-pointer items-center gap-2 py-0.5 text-muted">
               <input
@@ -51,7 +51,7 @@ function GmailLabels({ account = 'main', email }: { account?: string; email?: st
               <span className="truncate">{l.name}</span>
             </label>
           ))}
-          {list.length > 0 && <p className="pt-1 text-faint">Mail with a ticked label stays out of Harbour.</p>}
+          {list.length > 0 && <p className="pt-1 text-faint">Mail in what you tick stays out of Harbour.</p>}
         </div>
       )}
     </div>
@@ -68,7 +68,7 @@ export function Gmail() {
   const sync = async () => {
     try {
       await api.gmailSync()
-      toast.success('Syncing with Gmail')
+      toast.success('Checking for new mail')
       qc.invalidateQueries({ queryKey: ['gmail'] })
     } catch (e) {
       showError(e)
@@ -80,21 +80,21 @@ export function Gmail() {
   const n = (x: number) => x.toLocaleString()
 
   return (
-    <Card icon={<Mail size={18} />} title="Gmail" description="Search your email alongside your notes.">
+    <Card icon={<Mail size={18} />} title="Email in search" description="Search your email alongside your notes.">
       <div className="space-y-3">
         {!s && <p className="text-sm text-muted">Loading…</p>}
         {accounts.map((a) => (
           <GmailAccountStatus key={a.account ?? 'main'} s={a} several={several} n={n} />
         ))}
         <p className="text-xs text-faint">
-          Social, spam, trash and drafts are left out, and promotions apart from receipts. New mail is picked up every few minutes. Untick
-          Gmail for an account under Google to take its mail out of Harbour.
+          Social, spam, trash and drafts are left out, and promotions apart from receipts. New mail is picked up every few minutes. To take an
+          account’s mail out of Harbour, turn it off above.
         </p>
         {s?.attachments && (s.attachments.read > 0 || s.attachments.waiting > 0) && (
           <p className="text-xs text-faint">
             Text read from {n(s.attachments.read)} attachments
             {s.attachments.waiting > 0 ? `; ${n(s.attachments.waiting)} emails still to read` : ''}. Only the text is kept; the files stay
-            in Gmail.
+            in your mailbox.
           </p>
         )}
         <button onClick={sync} className="btn-outline btn-small">
@@ -108,6 +108,8 @@ export function Gmail() {
 /** How reading one account's mail is going. */
 function GmailAccountStatus({ s, several, n }: { s: GmailStatus; several: boolean; n: (x: number) => string }) {
   const connect = useGoogleConnect(() => api.googleSignInAgain(s.account))
+  // Others are signed in to again where they're listed.
+  const google = !s.provider || s.provider === 'Gmail'
   return (
     <div className="space-y-1.5">
       {s.error && (
@@ -117,7 +119,7 @@ function GmailAccountStatus({ s, several, n }: { s: GmailStatus; several: boolea
             {withoutTheWay(s.error.text)}
           </span>
           {s.error.link && <FixLink href={s.error.link}>Turn on the Gmail API</FixLink>}
-          {s.error.reconnect && <ReconnectButton onClick={() => connect.mutate()} />}
+          {s.error.reconnect && google && <ReconnectButton onClick={() => connect.mutate()} />}
         </Problem>
       )}
       <p className="text-sm text-muted">
@@ -129,7 +131,7 @@ function GmailAccountStatus({ s, several, n }: { s: GmailStatus; several: boolea
               ? `No emails read yet${s.address ? ` from ${s.address}` : ''}.`
               : `Waiting to read ${s.address ?? 'your mail'}.`}
       </p>
-      {s.indexed && <GmailLabels account={s.account ?? 'main'} email={several ? (s.address ?? undefined) : undefined} />}
+      {s.indexed && <GmailLabels account={s.account ?? 'main'} email={several ? (s.address ?? undefined) : undefined} what={google ? 'labels' : 'folders'} />}
     </div>
   )
 }

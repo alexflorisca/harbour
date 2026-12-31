@@ -291,7 +291,11 @@ export interface Conversation extends State {
   mailing?: { sender: string; address: string; list: string; left: boolean } | null
   link: string
   can_act: boolean
-  /** Which Google account it's in: "main" for the one you sign in with. */
+  /** Whose mailbox it's in, such as "Gmail" or "Outlook". */
+  provider?: string
+  /** Its emails each sit in one folder, which `labels` names, rather than having any number of labels. */
+  folders?: boolean
+  /** Which account it's in: "main" for the Google account you sign in with. */
   account_id: string
   /** Someone in it is waiting for a reply, as Contacts says. */
   waiting?: boolean
@@ -341,6 +345,8 @@ export interface Label {
 
 export interface Found {
   threads: Thread[]
+  /** Why some accounts weren't searched, when others were. */
+  unsearched?: string[]
   /** Asks for the page after, when there is one. */
   next: string | null
 }
@@ -403,7 +409,9 @@ export const api = {
   nudge: (id: string, at: string | null) => request<void>(thread(id, 'nudge'), json('PUT', { at })),
   restoreNudge: (id: string) => request<void>(thread(id, 'nudge/restore'), { method: 'POST' }),
   star: (id: string, starred: boolean) => request<void>(thread(id, 'star'), json('PUT', { starred })),
-  setLabels: (id: string, add: string[], remove: string[]) => request<void>(thread(id, 'labels'), json('PUT', { add, remove })),
+  /** `batch` names the notification whose Undo takes back a move to a folder. */
+  setLabels: (id: string, add: string[], remove: string[], batch?: string) =>
+    request<void>(thread(id, 'labels'), json('PUT', { add, remove, batch })),
   /** `batch` names the notification whose Undo takes back a move to the trash or spam. */
   move: (id: string, to: 'inbox' | 'trash' | 'spam', batch?: string) => request<void>(thread(id, 'move'), json('POST', { to, batch })),
   labels: (account: string | null) => request<{ labels: Label[] }>(`/api/mail/labels${query({ account: account ?? undefined })}`),

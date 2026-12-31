@@ -110,6 +110,12 @@ class Settings(BaseSettings):
 
     google_client_id: str | None = None
     google_client_secret: str | None = None
+    # Outlook: the ID of an app registered with Microsoft. With a secret too, people sign in on Microsoft's own page and
+    # come back; without one, they type a code there.
+    microsoft_client_id: str | None = None
+    microsoft_client_secret: str | None = None
+    # Seals saved passwords and mail sign-ins. Without it, a key is made in the data folder.
+    secret_key: str | None = None
     # Turns on accounts: people sign in with Google, each with their own library. This person's library is the
     # data folder itself; people they invite get theirs under data/users.
     owner_email: str | None = None

@@ -48,7 +48,7 @@ export const search: SearchPlace = {
     }))
   },
   more: (q) => ({
-    label: q ? 'All of Gmail' : 'Sent, spam and labels',
+    label: q ? 'All your mail' : 'Sent, spam and labels',
     to: gmail(q),
   }),
 }

@@ -116,6 +116,8 @@ export interface EmailInvitation {
   my_answer?: Answer | 'none' | null
   my_note?: string
   invited_by?: string | null
+  /** The account has no calendar here: an answer is sent, and the event isn't put anywhere. */
+  email_only?: boolean
   /** It has moved since the email was sent. */
   moved?: boolean
 }

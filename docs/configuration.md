@@ -19,6 +19,8 @@ These go in `backend/.env`. `install.sh` makes it from [`backend/.env.example`](
 | `HARBOUR_LOCAL_BACKUPS` | How many daily database copies to keep in `data/backups` (default 7, `0` turns them off). To restore one, stop the server and `gunzip -c data/backups/recall-<date>.db.gz > data/recall.db`. |
 | `HARBOUR_BROWSER` | The browser that works through unsubscribe pages in the background, by command or path. Harbour finds Chrome, Chromium, Edge or Brave by itself; `off` leaves such pages for you to open. |
 | `HARBOUR_GOOGLE_CLIENT_ID` / `_SECRET` | The Google client for Drive, Gmail, Calendar and sign-in, if you'd rather set it here than paste it in Settings. Needed here to turn on accounts. See [Google](google.md). |
+| `HARBOUR_MICROSOFT_CLIENT_ID` / `_SECRET` | The app registered with Microsoft for Outlook mail, if you'd rather set it here than paste it in Settings. The secret is only for signing in by redirect. See [Outlook](email.md). |
+| `HARBOUR_SECRET_KEY` | A key of your own for encrypting the sign-ins of email accounts besides Google's. Without one, Harbour makes `data/secret.key`. Changing it means signing in to them again. |
 | `HARBOUR_ENABLEBANKING_APP_ID` / `_KEY` | Turns on open banking sync in Money for EEA banks. Starling needs no setting. See [Money](../modules/finance/README.md). |
 | `HARBOUR_PUBLIC_URL` | The address you open Harbour at (default `http://localhost:8000`). Google, Monzo and AI agents are sent here. |
 | `HARBOUR_OPEN_TO_CLAUDE` | `true` lets Claude's phone, web and desktop apps in from the internet, and nobody else. Set it before opening Harbour with Tailscale Funnel. See [Harbour in Claude's apps](claude.md). |

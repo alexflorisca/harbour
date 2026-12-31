@@ -2,8 +2,16 @@
 
 const THREAD = /^#[^?]*\/([0-9a-f]{12,20})$/
 
-/** An email in Gmail, by the address Harbour keeps for it, or an address to write to. */
+/** An email of any other mailbox has an address in Harbour. */
+const HERE = /^\/email\?mail=(m[0-9a-f]{27})$/
+
+/** An email, by the address Harbour keeps for it, or an address to write to. */
 export function opens(href: string): Record<string, string> | null {
+  // As it was kept, or as the browser gives a link on the page.
+  const origin = globalThis.location?.origin
+  const own = origin && href.startsWith(`${origin}/`) ? href.slice(origin.length) : href
+  const here = own.match(HERE)?.[1]
+  if (here) return { mail: here }
   let u: URL
   try {
     u = new URL(href)

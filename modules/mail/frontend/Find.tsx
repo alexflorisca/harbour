@@ -18,7 +18,7 @@ const PLACES: { key: Place; label: string }[] = [
 ]
 const LABEL = 'label:'
 
-/** What is being looked for: words, and where. `in` is a place, or a label as "label:<id>". */
+/** What is being looked for: words, and where. `in` is a place, or a label as "label:<account>:<id>". */
 export interface Looking {
   q: string
   in: string
@@ -78,7 +78,7 @@ export function FindBar({
         current={looking.in}
         options={[
           ...PLACES,
-          ...(labels.data?.labels ?? []).map((l) => ({ key: LABEL + l.id, label: l.account ? `${l.name} (${l.account})` : l.name })),
+          ...(labels.data?.labels ?? []).map((l) => ({ key: `${LABEL}${l.account_id}:${l.id}`, label: l.account ? `${l.name} (${l.account})` : l.name })),
         ]}
         onPick={(where) => onChange({ q: words.trim(), in: where })}
       />
@@ -88,25 +88,32 @@ export function FindBar({
 
 /** Conversations from anywhere in Gmail, newest first. */
 export function Results({ looking, account, onOpen }: { looking: Looking; account: string | null; onOpen: (id: string) => void }) {
-  const label = looking.in.startsWith(LABEL) ? looking.in.slice(LABEL.length) : undefined
+  // Its own account is asked for a label's mail. No other has it.
+  const [, owner, label] = looking.in.match(/^label:([^:]+):(.+)$/) ?? []
   const hide = useHideArchiving()
   const found = useInfiniteQuery({
     queryKey: ['mail-find', looking, account],
     queryFn: ({ pageParam }) =>
-      api.find({ q: looking.q, place: label ? 'all' : (looking.in as Place), label, account: account ?? undefined, after: pageParam }),
+      api.find({ q: looking.q, place: label ? 'all' : (looking.in as Place), label, account: owner ?? account ?? undefined, after: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
   })
+  const unsearched = [...new Set(found.data?.pages.flatMap((p) => p.unsearched ?? []))]
   const threads = hide({ important: found.data?.pages.flatMap((p) => p.threads) } as Inbox).important ?? []
   if (!found.data) return <Loading query={found} what="what was found" />
   if (!threads.length && !found.hasNextPage)
     return (
       <EmptyState scene="letter" title={looking.q ? 'No email found' : 'Nothing here'}>
-        {looking.q ? 'Try fewer words, or a name. Gmail’s own searches work too, such as from:sam or has:attachment.' : null}
+        {unsearched.length ? unsearched.join(' ') : looking.q ? 'Try fewer words, or a name. Searches such as from:sam and has:attachment work too.' : null}
       </EmptyState>
     )
   return (
     <>
+      {unsearched.map((why) => (
+        <p key={why} className="rounded-2xl bg-raised px-4 py-3 text-sm text-muted">
+          {why}
+        </p>
+      ))}
       <ul className="divide-y divide-line/60">
         {threads.map((t) => (
           <li key={t.id}>

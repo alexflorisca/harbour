@@ -5,7 +5,20 @@ import logging
 import threading
 from datetime import UTC, datetime, timedelta
 
-from . import auto_tags, contacts, drive_backup, gcal, gmail_index, items, mailin, modules, notebook_covers, renames, tenant
+from . import (
+    auto_tags,
+    contacts,
+    drive_backup,
+    gcal,
+    gmail_index,
+    items,
+    mailboxes,
+    mailin,
+    modules,
+    notebook_covers,
+    renames,
+    tenant,
+)
 from .config import get_settings
 from .db import connect, kv_get, kv_set, optimize, transaction
 from .importers import gdrive
@@ -121,15 +134,15 @@ def _tidy() -> None:
 
 def _tick_google() -> bool:
     queued = False
-    # Each Google account syncs on its own, and one that Google signed out doesn't stop the others.
-    for account in gdrive.account_ids():
+    # Each account syncs on its own, and one that was signed out doesn't stop the others.
+    for account in [*gdrive.account_ids(), *mailboxes.others()]:
         with gdrive.using(account):
             if gdrive.last_error():
                 # Asked again now and then, so a refusal that has passed doesn't stop the account for good.
                 if not _due(gdrive.key("gdrive_asked_again"), ASK_AGAIN_EVERY):
                     continue
                 kv_set(gdrive.key("gdrive_asked_again"), datetime.now(UTC).isoformat())
-                if not gdrive.works_again():
+                if not mailboxes.works_again():
                     continue
             if gmail_index.enabled() and _due(gdrive.key("gmail_sync_started"), SYNC_EVERY):
                 queued |= queue_once("gmail_sync", priority=gmail_index.SYNC_PRIORITY)

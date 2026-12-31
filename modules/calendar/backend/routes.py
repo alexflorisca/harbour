@@ -7,7 +7,7 @@ from zoneinfo import available_timezones
 from fastapi import HTTPException, Path, Query
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app import gcal, reminders
+from app import gcal, mailboxes, reminders
 from app.importers import gdrive
 from app.modules import Routes
 from app.web import DAY, NEW_ID
@@ -119,7 +119,13 @@ def _google():
         raise HTTPException(400, str(e)) from e
     except change.Gone as e:
         raise HTTPException(404, "This event isn’t in your calendar any more.") from e
+    except mailboxes.MaybeSent as e:
+        raise HTTPException(502, "Your answer may not have been sent. Look in Sent before answering again.") from e
+    except mailboxes.SignedOut as e:
+        raise HTTPException(403, str(e)) from e
     except gdrive.DriveError as e:
+        if mailboxes.name_of(e) != "Gmail":
+            raise HTTPException(502, mailboxes.say(e)) from e
         raise HTTPException(*gcal.problem(e)) from e
 
 

@@ -100,7 +100,7 @@ def account_ids() -> list[str]:
 def email_of(account: str | None = None) -> str:
     account = current() if account is None else account
     if account:
-        return next((a["email"] for a in extra_accounts() if a["id"] == account), "")
+        return next((a["email"] for a in extra_accounts() if a["id"] == account), "") or kv_get(key("gmail_address", account)) or ""
     return kv_get("google_email") or kv_get("gmail_address") or ""
 
 
@@ -196,7 +196,7 @@ def needs_reconnect(message: str) -> bool:
 def plain(message: str) -> str:
     """An error without the exception name and API status code in front."""
     message = re.sub(r"^[A-Z]\w*(?:Error|Exception|NotConnected): ", "", message.strip())
-    return re.sub(r"^Drive API \d{3}: ", "", message)
+    return re.sub(r"^[A-Z]\w* API \d{3}: ", "", message)
 
 
 def is_transient(e: BaseException) -> bool:

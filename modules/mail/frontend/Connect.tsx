@@ -1,4 +1,5 @@
 import { Loader2 } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { api as core } from '@/api'
 import { EmptyState } from '@/components/EmptyState'
 import { useGoogleConnect } from '@/lib/useGoogleConnect'
@@ -10,9 +11,14 @@ export function Connect() {
       scene="letter"
       title="Your inbox, sorted"
       action={
-        <button onClick={() => connect.mutate()} className="btn-primary">
-          {connect.isPending && <Loader2 size={15} className="animate-spin" />} Connect Google
-        </button>
+        <div className="flex flex-col items-center gap-3">
+          <button onClick={() => connect.mutate()} className="btn-primary">
+            {connect.isPending && <Loader2 size={15} className="animate-spin" />} Connect Google
+          </button>
+          <Link to="/settings?tab=connections" className="text-sm text-muted hover:text-ink hover:underline">
+            Use Outlook instead
+          </Link>
+        </div>
       }
     >
       People who matter first, newsletters and receipts out of the way, and a summary of what came in.

@@ -5,6 +5,7 @@ rather than as it was when the email was sent. One that isn't there (sent from e
 takes invitations from people it knows) is answered with an email of the kind every calendar understands, and added.
 """
 
+import json
 import re
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -14,6 +15,7 @@ from zoneinfo import ZoneInfo
 from tzlocal.windows_tz import win_tz
 
 from app import contacts, gcal, mailboxes
+from app.db import kv_get, kv_set
 from app.importers import gdrive
 
 from . import change
@@ -230,7 +232,8 @@ def _to_google(at: date | datetime) -> dict:
 
 def _as_event(inv: Invitation) -> dict:
     """The invitation as Google would keep it, for one that isn't in the calendar."""
-    zone = inv.zone or gcal._time_zone()
+    # An account without a calendar has no zone of its own; the times say theirs.
+    zone = inv.zone or ("UTC" if _by_email_alone(gdrive.current()) else gcal._time_zone())
     guests = [{**g, "self": True} if _is_me(g["email"]) else g for g in inv.guests]
     if not any(g.get("self") for g in guests):
         # Sent on by someone else, or to a group.
@@ -244,10 +247,58 @@ def _as_event(inv: Invitation) -> dict:
     }
 
 
+def _by_email_alone(account: str) -> bool:
+    """Whether an account has mail but no calendar Harbour can keep the event in, as every one that isn't Google's."""
+    return account in mailboxes.others()
+
+
+ANSWERED = "mail_invitations"
+MOST_ANSWERED = 300
+
+
+def _which(inv: Invitation) -> str:
+    """An invitation, and a changed one apart from it, since that asks again."""
+    return f"{inv.uid[:300]} {inv.instead_of or ''} {inv.sequence}"
+
+
+def _answered() -> dict[str, dict]:
+    """What invitations were answered, for an account with no calendar to say so."""
+    return json.loads(kv_get(gdrive.key(ANSWERED)) or "{}")
+
+
+def _look_at_email(inv: Invitation) -> dict:
+    event = _as_event(inv)
+    said = _answered().get(_which(inv)) or {}
+    return {
+        "state": "cancelled" if inv.method == "CANCEL" else "open",
+        "event": gcal._event({"id": "", **event}),
+        "my_answer": said.get("answer") or "none",
+        "my_note": said.get("note") or "",
+        "invited_by": _name(event["organizer"]) or None,
+        "moved": False,
+        # Answering tells whoever sent it, and puts nothing in a calendar.
+        "email_only": True,
+    }
+
+
+def _answer_by_email(text: str, reply: str, note: str | None) -> None:
+    inv = _readable(text)
+    if inv.method != "REQUEST":
+        raise change.Gone
+    if not (mailboxes.enabled() and mailboxes.current().can_act()):
+        raise change.Refused("Harbour can’t send from this account. Sign in to it again in Settings.")
+    me = next(a for a in _as_event(inv)["attendees"] if a.get("self"))
+    was = _answered()
+    kept = note if note is not None else (was.get(_which(inv)) or {}).get("note") or ""
+    _send(inv, {**me, "responseStatus": change.ANSWERS[reply]}, reply, kept)
+    now = {**{k: v for k, v in was.items() if k != _which(inv)}, _which(inv): {"answer": reply, "note": kept}}
+    kv_set(gdrive.key(ANSWERED), json.dumps(dict(list(now.items())[-MOST_ANSWERED:])))
+
+
 def look(text: str, account: str) -> dict | None:
     """What an email's calendar file asks, and what has been answered. None when it asks nothing of this person: their
     own event, someone's answer to it, or a file that only lists an event."""
-    if account not in gcal.accounts():
+    if not _by_email_alone(account) and account not in gcal.accounts():
         return {"state": "off"} if re.search(r"^METHOD:REQUEST\s*$", text, re.IGNORECASE | re.MULTILINE) else None
     with gdrive.using(account):
         try:
@@ -256,6 +307,8 @@ def look(text: str, account: str) -> dict | None:
             return None
         if inv.method not in ("REQUEST", "CANCEL") or _is_me(inv.organiser.get("email", "")):
             return None
+        if _by_email_alone(account):
+            return _look_at_email(inv)
         raw, gone = _find(inv)
         if raw and (raw.get("organizer") or {}).get("self"):
             return None
@@ -279,13 +332,20 @@ def look(text: str, account: str) -> dict | None:
 SAID = {"yes": "Accepted", "maybe": "Maybe", "no": "Declined"}
 
 
+def _readable(text: str) -> Invitation:
+    try:
+        return read(text)
+    except Unreadable as e:
+        raise change.Refused("Harbour can’t read this invitation. Answer it from the email itself.") from e
+
+
 def answer(text: str, account: str, reply: str, note: str | None) -> None:
     """Answer an invitation, tell whoever sent it, and keep it in the calendar."""
+    if _by_email_alone(account):
+        with gdrive.using(account):
+            return _answer_by_email(text, reply, note)
     with change._using(account):
-        try:
-            inv = read(text)
-        except Unreadable as e:
-            raise change.Refused("Harbour can’t read this invitation. Answer it from the email itself.") from e
+        inv = _readable(text)
         raw, gone = _find(inv)
         if gone or inv.method != "REQUEST":
             raise change.Gone

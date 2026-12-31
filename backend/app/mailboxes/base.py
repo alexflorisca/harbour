@@ -18,6 +18,7 @@ from email.message import EmailMessage
 from typing import Literal
 
 from ..importers import gdrive
+from ..receipt_text import SELLING
 
 # A mailing that is selling something.
 PROMOTIONS = "CATEGORY_PROMOTIONS"
@@ -28,6 +29,14 @@ Place = Literal["all", "starred", "sent", "spam", "trash"]
 
 class Gone(gdrive.DriveError):
     """The message or conversation isn't there any more."""
+
+
+class SignedOut(gdrive.NotConnected):
+    """The provider won't let Harbour in until the person signs in again. Its message says so in words for them."""
+
+
+class NotUnderstood(gdrive.DriveError):
+    """A search asks for something this mailbox can't look for. Its message says what."""
 
 
 class TooOld(Exception):
@@ -44,6 +53,11 @@ class PartlyMoved(Exception):
     def __init__(self, was: dict[str, str], why: Exception) -> None:
         super().__init__(str(why))
         self.was, self.why = was, why
+
+
+def is_selling(subject: str, bulk: bool) -> bool:
+    """Whether an email is a promotion, for a mailbox that doesn't say: a mailing whose subject sells something."""
+    return bulk and bool(SELLING.search(subject))
 
 
 def is_gone(e: Exception) -> bool:
@@ -172,9 +186,9 @@ class Mailbox(ABC):
         by message id. Raises PartlyMoved when it stops part way."""
 
     @abstractmethod
-    def put_back(self, moved: list[str], away: Literal["trash", "spam"] | None, inbox: list[str], was: dict[str, str]) -> None:
-        """Undo a move: `moved` went to `away`, `inbox` are those that had been in the inbox, and `was` is what `move`
-        returned."""
+    def put_back(self, moved: list[str], away: str | None, inbox: list[str], was: dict[str, str]) -> None:
+        """Undo a move: `moved` went to `away` ("trash", "spam" or, from `label`, a folder), `inbox` are those that had been
+        in the inbox, and `was` is what `move` or `label` returned. One that `was` "" goes to the inbox."""
 
     @abstractmethod
     def to_inbox(self, messages: list[dict]) -> list[str]:
@@ -182,8 +196,9 @@ class Mailbox(ABC):
         the ids of those now in the inbox."""
 
     @abstractmethod
-    def label(self, ids: list[str], add: list[str], remove: list[str]) -> None:
-        """Change labels, or with folders, move to the one in `add`."""
+    def label(self, ids: list[str], add: list[str], remove: list[str]) -> dict[str, str]:
+        """Change labels. With folders, move to the one in `add`, and return what `put_back` needs to know of each message
+        that moved. Raises PartlyMoved when that stops part way."""
 
     @abstractmethod
     def send(self, message: EmailMessage, thread_id: str | None = None, answering: str | None = None,

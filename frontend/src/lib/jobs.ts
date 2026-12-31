@@ -22,7 +22,7 @@ const LABELS: Record<string, string> = {
   notebook_cover: 'Drawing notebook covers',
   plant_look: 'Drawing plants',
   plant_care: 'Looking up plant care',
-  gmail_sync: 'Syncing Gmail',
+  gmail_sync: 'Reading new email',
   gmail_attachments: 'Reading attachments',
   calendar_sync: 'Syncing the calendar',
   contacts_sync: 'Syncing contacts',
