@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Habit } from './api'
-import { wholeTime } from './progress'
+import { weeksOf } from './progress'
 
 // A Thursday; its week starts on Monday the 15th.
 const today = '2026-06-18'
@@ -16,37 +16,33 @@ const habit = (h: Partial<Habit> = {}): Habit => ({
   total: 0,
   ...h,
 })
-const bars = (h: Habit) => wholeTime(h, today).stretches.map((s) => [s.from, s.done, s.full])
+const weeks = (h: Habit) => weeksOf(h, today).map((w) => [w.from, w.done, w.level])
 
-describe('wholeTime', () => {
+describe('weeksOf', () => {
   it('goes from the week it was started to this one, empty weeks too', () => {
-    expect(bars(habit({ days: ['2026-06-03', '2026-06-15', '2026-06-16', '2026-06-17'] }))).toEqual([
-      ['2026-06-01', 1, 0.5],
+    expect(weeks(habit({ days: ['2026-06-03', '2026-06-15', '2026-06-16', '2026-06-17'] }))).toEqual([
+      ['2026-06-01', 1, 2],
       ['2026-06-08', 0, 0],
-      ['2026-06-15', 3, 1],
+      ['2026-06-15', 3, 4],
     ])
   })
 
   it('takes the weeks the server counted together with the days it sent', () => {
-    expect(bars(habit({ earlier: { '2026-06-01': 2, '2026-06-08': 1 }, days: ['2026-06-14', '2026-06-15'] }))).toEqual([
-      ['2026-06-01', 2, 1],
-      ['2026-06-08', 2, 1],
-      ['2026-06-15', 1, 0.5],
+    expect(weeks(habit({ earlier: { '2026-06-01': 2, '2026-06-08': 1 }, days: ['2026-06-14', '2026-06-15'] }))).toEqual([
+      ['2026-06-01', 2, 4],
+      ['2026-06-08', 2, 4],
+      ['2026-06-15', 1, 2],
     ])
   })
 
   it('counts a day partly done for its share', () => {
     const h = habit({ started: today, time: 'morning,evening', parts: { '2026-06-15': ['morning'] } })
-    expect(bars(h)).toEqual([['2026-06-15', 0.5, 0.25]])
+    expect(weeks(h)).toEqual([['2026-06-15', 0.5, 1]])
   })
 
-  it('goes by month after a year, where a busy week doesn’t hide an empty one', () => {
-    const year = habit({ started: '2025-06-23' })
-    expect([wholeTime(year, today).by, wholeTime(year, today).stretches.length]).toEqual(['week', 52])
-
-    const { by, stretches } = wholeTime({ ...year, started: '2025-06-16', earlier: { '2025-07-07': 7 } }, today)
-    expect([by, stretches.length]).toEqual(['month', 13])
-    // July 2025 has four Mondays.
-    expect(stretches[1]).toEqual({ from: '2025-07-07', done: 7, aim: 8, full: 0.25 })
+  it('is only at its darkest once the aim is met', () => {
+    const days = ['2026-06-15', '2026-06-16', '2026-06-17', '2026-06-18', '2026-06-19', '2026-06-20', '2026-06-21']
+    const levels = days.map((_, i) => weeksOf(habit({ started: days[0], per_week: 7, days: days.slice(0, i + 1) }), today)[0].level)
+    expect(levels).toEqual([1, 1, 2, 2, 3, 3, 4])
   })
 })
