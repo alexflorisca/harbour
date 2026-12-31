@@ -17,6 +17,7 @@ import subprocess
 import tempfile
 import threading
 import time
+from contextlib import suppress
 from types import SimpleNamespace
 
 
@@ -127,40 +128,150 @@ def _prompt(messages: list[dict]) -> list:
     return blocks
 
 
+class _Process:
+    """Claude Code, started with everything but the question. Starting it takes longer than sending the question does."""
+
+    def __init__(self, command: list[str]) -> None:
+        self.command = command
+        # An empty folder, so no project instructions or settings are picked up.
+        self._folder = tempfile.TemporaryDirectory(prefix="harbour-claude-", ignore_cleanup_errors=True)
+        self._errors = tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace")  # noqa: SIM115
+        self._process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self._errors, encoding="utf-8",
+                                         errors="replace", cwd=self._folder.name)
+
+    def waiting(self) -> bool:
+        return self._process.poll() is None
+
+    def ask(self, line: str) -> tuple[dict | None, str]:
+        """Its answer, and what it said went wrong. It ends with the answer, without waiting for Claude Code to close."""
+        late = threading.Event()
+
+        def give_up() -> None:
+            late.set()
+            self._process.kill()
+
+        timer = threading.Timer(TIMEOUT, give_up)
+        timer.start()
+        result = None
+        try:
+            # One that has already stopped says why on its way out.
+            with suppress(OSError):
+                self._process.stdin.write(line + "\n")
+                self._process.stdin.close()
+            for out in self._process.stdout:
+                try:
+                    event = json.loads(out)
+                except ValueError:
+                    continue
+                if event.get("type") == "result":
+                    result = event
+                    break
+            if result is None:
+                self._process.wait()
+            self._errors.seek(0)
+            wrong = self._errors.read()
+        finally:
+            timer.cancel()
+            self.end()
+        if late.is_set() and result is None:
+            raise Error("Claude Code took too long to answer.")
+        return result, wrong
+
+    def end(self) -> None:
+        self._process.kill()
+        self._process.wait()
+        for pipe in (self._process.stdin, self._process.stdout, self._errors):
+            with suppress(OSError):
+                pipe.close()
+        self._folder.cleanup()
+
+
+# Started ahead of a question that is likely to come, such as while Quick add is open: one at most, for a few minutes.
+KEEP_READY = 300
+_ready: _Process | None = None
+_ready_until: threading.Timer | None = None
+_ready_lock = threading.Lock()
+
+
+def _swap(process: _Process | None) -> _Process | None:
+    global _ready, _ready_until
+    with _ready_lock:
+        before, _ready = _ready, process
+        if _ready_until:
+            _ready_until.cancel()
+            _ready_until = None
+        if process:
+            _ready_until = threading.Timer(KEEP_READY, _let_go, [process])
+            _ready_until.daemon = True
+            _ready_until.start()
+    return before
+
+
+def _let_go(process: _Process) -> None:
+    global _ready
+    with _ready_lock:
+        if _ready is not process:
+            return
+        _ready = None
+    process.end()
+
+
+def prepare(*, model: str, system: str | list, output_config: dict | None = None, **_ignored) -> None:
+    """Starts Claude Code for a question asked with the same words around it, so that it is up when the question comes."""
+    path = binary()
+    if not path:
+        return
+    command = _command(path, model, system, output_config)
+    with _ready_lock:
+        if _ready and _ready.command == command and _ready.waiting():
+            return
+    if before := _swap(_Process(command)):
+        before.end()
+
+
+def forget_ready() -> None:
+    if before := _swap(None):
+        before.end()
+
+
+def _started(command: list[str]) -> _Process | None:
+    """The one that was made ready, when it is for this."""
+    with _ready_lock:
+        fits = _ready is not None and _ready.command == command
+    if not fits or not (process := _swap(None)):
+        return None
+    if process.command == command and process.waiting():
+        return process
+    process.end()
+    return None
+
+
+def _command(path: str, model: str, system: str | list, output_config: dict | None) -> list[str]:
+    command = [path, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
+               "--tools", "", "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "",
+               "--system-prompt", system if isinstance(system, str) else _text(system), "--model", model]
+    output_config = output_config or {}
+    if schema := (output_config.get("format") or {}).get("schema"):
+        command += ["--json-schema", json.dumps(schema)]
+    if output_config.get("effort"):
+        command += ["--effort", output_config["effort"]]
+    return command
+
+
 def run(*, model: str, system: str | list, messages: list[dict], output_config: dict | None = None, **_ignored):
     """One answer from Claude Code, shaped like the SDK's Message."""
     path = binary()
     if not path:
         raise SignedOut("Claude Code isn't installed on this computer.")
-    if not isinstance(system, str):
-        system = _text(system)
-    command = [path, "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-               "--tools", "", "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "",
-               "--system-prompt", system, "--model", model]
-    output_config = output_config or {}
-    schema = (output_config.get("format") or {}).get("schema")
-    if schema:
-        command += ["--json-schema", json.dumps(schema)]
-    if output_config.get("effort"):
-        command += ["--effort", output_config["effort"]]
+    command = _command(path, model, system, output_config)
     line = json.dumps({"type": "user", "message": {"role": "user", "content": _prompt(messages)}})
-    # An empty folder, so no project instructions or settings are picked up.
-    with tempfile.TemporaryDirectory(prefix="harbour-claude-") as folder:
-        try:
-            done = subprocess.run(command, input=line + "\n", capture_output=True, encoding="utf-8",
-                                  errors="replace", timeout=TIMEOUT, check=False, cwd=folder)
-        except subprocess.TimeoutExpired as e:
-            raise Error("Claude Code took too long to answer.") from e
     result = None
-    for out in done.stdout.splitlines():
-        try:
-            event = json.loads(out)
-        except ValueError:
-            continue
-        if event.get("type") == "result":
-            result = event
+    if waiting := _started(command):
+        result, _ = waiting.ask(line)
     if result is None:
-        raise Error((done.stderr or "Claude Code gave no answer.").strip()[:300])
+        result, wrong = _Process(command).ask(line)
+        if result is None:
+            raise Error((wrong or "Claude Code gave no answer.").strip()[:300])
     if result.get("is_error"):
         message = str(result.get("result") or "Claude Code couldn't answer.")
         # Whether it failed for want of a sign-in is asked of Claude Code itself, not read from the message.
@@ -168,7 +279,7 @@ def run(*, model: str, system: str | list, messages: list[dict], output_config: 
         if not ready():
             raise SignedOut(message)
         raise Error(message[:300])
-    if schema:
+    if "--json-schema" in command:
         found = result.get("structured_output")
         text = json.dumps(found) if found is not None else str(result.get("result") or "")
     else:

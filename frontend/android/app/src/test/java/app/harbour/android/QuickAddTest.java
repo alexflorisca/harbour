@@ -63,7 +63,8 @@ public class QuickAddTest {
         server = new PretendServer(body -> status, body -> {
             try {
                 JSONObject asked = new JSONObject(body);
-                received.add(asked);
+                // The box says that it is open with nothing in it.
+                if (asked.length() > 0) received.add(asked);
                 return asked.has("actions") ? saved : planned;
             } catch (JSONException e) {
                 return "{}";

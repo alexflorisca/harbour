@@ -14,6 +14,8 @@ state = json.load(open(os.environ["FAKE_CLAUDE_STATE"]))
 if args[:2] == ["auth", "status"]:
     print(json.dumps({{"loggedIn": state["signed_in"], "authMethod": "claude.ai", "subscriptionType": "max", "planTier": "max_20x"}}))
     sys.exit(0 if state["signed_in"] else 1)
+with open(os.environ["FAKE_CLAUDE_LOG"] + ".started", "a") as started:
+    started.write("x")
 line = json.loads(sys.stdin.readline())
 with open(os.environ["FAKE_CLAUDE_LOG"], "a") as log:
     log.write(json.dumps({{"args": args, "message": line, "cwd": os.getcwd()}}) + "\n")
@@ -21,7 +23,7 @@ if not state["signed_in"]:
     print(json.dumps({{"type": "result", "is_error": True, "result": "Not logged in · Please run /login"}}))
     sys.exit(1)
 print(json.dumps({{"type": "system", "subtype": "init"}}))
-result = {{"type": "result", "is_error": False, "result": "Hello there", "stop_reason": "end_turn"}}
+result = {{"type": "result", "is_error": False, "result": state.get("says", "Hello there"), "stop_reason": "end_turn"}}
 if "--json-schema" in args:
     result["structured_output"] = {{"headline": "All quiet", "points": []}}
 print(json.dumps(result))
@@ -59,10 +61,18 @@ def claude(tmp_path, monkeypatch):
             state.write_text(json.dumps({"signed_in": signed_in}))
             claude_code.forget_status()
 
+        def says(self, words):
+            state.write_text(json.dumps({"signed_in": True, "says": words}))
+
         def calls(self):
             return [json.loads(x) for x in log.read_text().splitlines()] if log.exists() else []
 
+        def starts(self):
+            started = tmp_path / "log.jsonl.started"
+            return len(started.read_text()) if started.exists() else 0
+
     yield Fake()
+    claude_code.forget_ready()
     claude_code.forget_status()
     get_settings.cache_clear()
 
@@ -143,3 +153,68 @@ def test_plans_go_by_their_current_names():
     assert plan_name({"subscriptionType": "pro"}) == "Pro"
     assert plan_name({"subscriptionType": "something_new"}) == "Something New"
     assert plan_name({}) is None
+
+
+def test_one_started_ahead_answers_the_question_it_was_started_for(claude):
+    from app import ai, claude_code
+
+    claude_code.set_enabled(True)
+    asked = {"system": "Be brief", "schema": {"type": "object", "required": ["headline"]}}
+    ai.expect_quick(**asked)
+    ai.expect_quick(**asked)
+    waiting = claude_code._ready
+    claude.says('Here it is: {"headline": "Short"}')
+    assert ai.ask_quick(**asked, content="Hello", max_tokens=100) == {"headline": "Short"}
+    assert "claude-sonnet-5-6" in claude.calls()[-1]["args"]
+    assert claude.starts() == 1
+    assert claude_code._ready is None
+    assert not waiting.waiting()
+    # Anything else starts its own, and leaves the one waiting alone.
+    ai.expect_quick(**asked)
+    ai.ask_quick(system="Be long", schema=asked["schema"], content="Hello", max_tokens=100)
+    assert claude_code._ready.waiting()
+    assert claude.calls()[-1]["args"][claude.calls()[-1]["args"].index("--system-prompt") + 1].startswith("Be long")
+
+
+def test_one_that_stopped_while_waiting_is_replaced(claude):
+    from app import ai, claude_code
+
+    claude_code.set_enabled(True)
+    asked = {"system": "Be brief", "schema": {"type": "object", "required": ["headline"]}}
+    ai.expect_quick(**asked)
+    claude_code._ready._process.kill()
+    claude_code._ready._process.wait()
+    assert ai.ask_quick(**asked, content="Hello", max_tokens=100)
+    ai.expect_quick(**asked)
+    claude_code._let_go(claude_code._ready)
+    assert claude_code._ready is None
+
+
+def test_a_quick_answer_that_makes_no_sense_is_asked_for_again_with_a_schema(claude):
+    from app import ai, claude_code
+
+    claude_code.set_enabled(True)
+    asked = {"system": "Be brief", "schema": {"type": "object", "required": ["headline"]}, "content": "Hello", "max_tokens": 100}
+    for odd in ("I can't say", '{"points": 1}', "{not json}"):
+        claude.says(odd)
+        assert ai.ask_quick(**asked)["headline"] == "All quiet"
+        assert "--json-schema" in claude.calls()[-1]["args"]
+    # A model they chose is used for this too.
+    ai.set_model("claude_code", "claude-opus-5-6")
+    claude.says('{"headline": "Hi"}')
+    ai.ask_quick(**asked)
+    assert "claude-opus-5-6" in claude.calls()[-1]["args"]
+
+
+def test_an_answer_that_never_comes_is_given_up_on(claude, monkeypatch, tmp_path):
+    from app import claude_code
+
+    slow = tmp_path / "slow"
+    slow.write_text(f"#!{sys.executable}\nimport time; time.sleep(60)")
+    slow.chmod(0o755)
+    if os.name == "nt":
+        pytest.skip("a script isn't run by its first line there")
+    monkeypatch.setenv("HARBOUR_CLAUDE_CODE", str(slow))
+    monkeypatch.setattr(claude_code, "TIMEOUT", 0.3)
+    with pytest.raises(claude_code.Error, match="too long"):
+        claude_code.run(model="m", system="s", messages=[{"role": "user", "content": "Hello"}])
