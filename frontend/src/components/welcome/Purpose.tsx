@@ -14,7 +14,8 @@ export function Purpose() {
         Make your information work for you
       </p>
       <p className="mt-3 animate-enter text-[0.9375rem] text-pretty text-muted [animation-delay:120ms]">
-        Your notes, tasks, email and calendar in one calm place. Put something in once, and it turns up wherever it’s useful.
+        All your notes, tasks, email, calendar and more connected and in one calm place. Everything only when it’s needed and easily
+        searchable.
       </p>
       <ul className="mt-7 space-y-4">
         {JOINED.map(({ from: From, to: To, text }, i) => (
