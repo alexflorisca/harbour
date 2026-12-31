@@ -10,7 +10,7 @@ def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
 // Raise this with every change to the native app. Once it's on main, that version is signed and released
 // (.github/workflows/android.yml).
-def harbourVersion = '1.0.0'
+def harbourVersion = '1.1.0'
 def (major, minor, patch) = harbourVersion.tokenize('.')*.toInteger()
 
 android {

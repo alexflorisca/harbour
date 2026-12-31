@@ -1,9 +1,11 @@
 import { Capacitor } from '@capacitor/core'
 import { useQuery } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError, googleSignInUrl, passing } from '../api'
 import { desktop } from '../lib/desktop'
+import { codeInSearch, comesBack, onCode } from '../lib/signInLink'
 import { Harbour } from '../pages/home/Harbour'
 import { Logo } from './Logo'
 
@@ -108,7 +110,7 @@ function GoogleSignIn({ onDone }: { onDone: () => void }) {
       return
     }
     try {
-      const { url, poll } = await api.startPhoneSignIn()
+      const { url, poll } = await api.startPhoneSignIn(await comesBack())
       setSecret(poll)
       setReady(false)
       setCode('')
@@ -119,7 +121,7 @@ function GoogleSignIn({ onDone }: { onDone: () => void }) {
     }
   }
 
-  const submit = async () => {
+  const submit = async (code: string) => {
     if (!secret) return
     try {
       await api.enterSignInCode(secret, code)
@@ -138,13 +140,26 @@ function GoogleSignIn({ onDone }: { onDone: () => void }) {
     }
   }
 
+  // The browser brings the code back by itself where it can.
+  const { search } = useLocation()
+  const navigate = useNavigate()
+  const arrived = useEffectEvent((code: string) => void submit(code))
+  useEffect(() => onCode((code) => arrived(code)), [])
+  const brought = native ? codeInSearch(search) : null
+  useEffect(() => {
+    if (!brought) return
+    // Out of the address first, or Harbour would open on a search for it.
+    navigate('/', { replace: true })
+    arrived(brought)
+  }, [brought, navigate])
+
   if (secret && ready) {
     return (
       <form
         className="space-y-3"
         onSubmit={(e) => {
           e.preventDefault()
-          submit()
+          submit(code)
         }}
       >
         <p className="text-sm text-muted">Type the code your browser is showing.</p>

@@ -34,6 +34,15 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
 
+            <!-- Back from the browser after signing in with Google. Any app or page can open this link, so what it
+                 brings only counts together with the secret the app kept (lib/signInLink.ts). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="harbour" android:host="signed-in" />
+            </intent-filter>
+
         </activity>
 
         <!-- Its own empty task affinity keeps it from bringing the main app forward. -->

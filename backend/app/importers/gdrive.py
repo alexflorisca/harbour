@@ -282,13 +282,13 @@ def safe_back(back: str | None) -> str:
 
 
 def auth_url(back: str = "/settings", poll: bool = False, started_by: str | None = None, add: bool = False,
-             email: str = ""):
+             email: str = "", app: str | None = None):
     """Google's sign-in page, asking for everything at once: who the person is, and Drive, Gmail, Calendar and
     Contacts. `back` is the page to return to afterwards. With `add`, it adds another Google account instead,
     asking for Gmail, Drive and Calendar and letting the person pick which account. `email` is the account to sign in
     to again, which Google then offers rather than whichever it last used. Returns the address and what
     accounts.start_sign_in gave back: the nonce for this browser's cookie, and with `poll` the app's secret and
-    code."""
+    code. `app` is the kind of app waiting, if a link can bring it back."""""
     from .. import accounts
 
     scopes = [*IDENTITY_SCOPES, *(EXTRA_SCOPES if add else ALL_SCOPES)]
@@ -297,7 +297,7 @@ def auth_url(back: str = "/settings", poll: bool = False, started_by: str | None
     choose = add and not email
     url, state = flow.authorization_url(access_type="offline", prompt="select_account consent" if choose else "consent",
                                         include_granted_scopes="true", **({"login_hint": email} if email else {}))
-    return url, accounts.start_sign_in(state, flow.code_verifier, safe_back(back), poll, started_by, add=add)
+    return url, accounts.start_sign_in(state, flow.code_verifier, safe_back(back), poll, started_by, add=add, app=app)
 
 
 @dataclass

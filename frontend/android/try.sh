@@ -35,6 +35,10 @@ tap Connect
 sees 'Change server address'
 shot unreachable
 
+# The link a browser comes back with after signing in with Google.
+adb shell input keyevent HOME
+adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d "'harbour://signed-in?code=ABCD-2345'" | tee /dev/stderr | grep -qF "$id/.MainActivity"
+
 found=$(adb shell dumpsys appwidget | grep -o "$id/$id\.[A-Za-z]*Widget" | sort -u)
 echo "$found"
 test "$(wc -l <<<"$found")" = "$widgets"

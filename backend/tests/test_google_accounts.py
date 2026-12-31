@@ -279,7 +279,7 @@ def test_adding_an_account_keeps_it_for_whoever_started_and_signs_nobody_in(inst
     connect_google(scopes=[*gdrive.SCOPES, gdrive.GMAIL_SCOPE])
     started = {}
 
-    def start(state, code_verifier, back, poll, started_by=None, add=False):
+    def start(state, code_verifier, back, poll, started_by=None, add=False, app=None):
         started.update(state=state, add=add)
         return accounts.Started(nonce="nonce-1", poll=None)
 
