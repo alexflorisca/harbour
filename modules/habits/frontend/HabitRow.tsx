@@ -109,7 +109,7 @@ export function HabitRow({
                   <span
                     className={clsx(
                       'grid size-6 place-items-center rounded-full transition',
-                      ticked ? 'bg-accent text-white' : 'border border-line group-enabled:group-hover:border-accent',
+                      ticked ? 'bg-accent text-white' : 'border border-faint group-enabled:group-hover:border-accent',
                       day === today && !ticked && 'border-accent/60',
                     )}
                   >
