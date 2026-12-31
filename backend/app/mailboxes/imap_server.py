@@ -359,6 +359,13 @@ class _Client(IMAPClient):
     def rest(self) -> None:
         self._imap.answered()
 
+    def fetch(self, *args, **kwargs):
+        try:
+            return super().fetch(*args, **kwargs)
+        except RecursionError as e:
+            # An email of parts inside parts, over and over. Taken as one the server can't give, it doesn't stop the rest.
+            raise exceptions.IMAPClientError("an answer that can't be read") from e
+
     @contextmanager
     def patiently(self, size: int) -> Iterator[None]:
         """Time enough to send something this large on a slow line."""

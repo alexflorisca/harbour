@@ -181,8 +181,11 @@ def event(event_id: str, account: str = "") -> dict | None:
 
 # Where calls happen: an address for one of these in the location or description makes an event a meeting.
 CALL_URL = re.compile(
-    r"https://(?:[\w-]+\.)*(?:zoom\.us|zoomgov\.com|meet\.google\.com|teams\.microsoft\.(?:com|us)|teams\.live\.com|teams\.cloud\.microsoft|webex\.com|"
-    r"whereby\.com|meet\.jit\.si|gotomeeting\.com|chime\.aws|around\.co|discord\.gg|slack\.com/huddle)[^\s<>\"')]*",
+    r"https://(?:[\w-]+\.)*(?:slack\.com/huddle|"
+    r"(?:zoom\.us|zoomgov\.com|meet\.google\.com|teams\.microsoft\.(?:com|us)|teams\.live\.com|teams\.cloud\.microsoft|webex\.com|"
+    r"whereby\.com|meet\.jit\.si|gotomeeting\.com|chime\.aws|around\.co|discord\.gg)"
+    # The name has to end there: "zoom.us.example.com" is somebody else's.
+    r"(?=[/?#\s<>\"'),;]|:\d{1,5}(?:[/?#\s]|$)|\.?(?:\s|$)))[^\s<>\"')]*",
     re.IGNORECASE,
 )
 
