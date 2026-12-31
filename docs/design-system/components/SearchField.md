@@ -9,7 +9,8 @@ There is one search, and it opens from every page: the magnifier at the right en
 - **Nothing here** says so in the page's group (“Nothing here matches.”) and still lists what was found elsewhere. Where typing something new makes sense, it is offered (“Add “polish boots” as a task”).
 - **The journal is private.** Its entries are searched only from its own page, while it is shown, and what is typed there isn't kept as a recent search.
 - **Phones**: the search fills the screen, with a back arrow, and Back closes it. No row is highlighted, since there is no Enter key to say which opens. **Desktop**: a dialog, with the first result highlighted. Results come one kind after another, and the first one shown is highlighted again as they do, until the arrows or the pointer move the highlight.
-- **Preview** (desktop, `palette/Preview.tsx`): beside the results, what the highlighted one is. A note or email shows its text; a contact, how to reach them and the next few things with them; anything else, its row in full.
+- **Keys**: until ↓ the cursor is in the box, and the row Enter opens is only outlined (`data-typing`). ↓ lights the first result, and ↑ from it goes back to the box. ← and → change the kind from a result, or from either end of the words, and go on doing so until something else is pressed. ← in something opened over the page from a result goes back to the search as it was: words, kind, row and scroll (`lib/searchReturn.ts`).
+- **Preview** (desktop, `palette/Preview.tsx`): beside the results, what the highlighted one is. A note or email shows its text; a contact, how to reach them, each with a `CopyButton`, and the next few things with them; anything else, its row in full.
 
 A kind of thing becomes searchable by declaring a `SearchPlace` (`src/module.ts`): core ones are in `lib/searchPlaces.ts`, a module's in its `search`.
 

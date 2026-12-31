@@ -37,7 +37,8 @@ const calendar = defineModule({
       ['D', 'Day'],
       ['W', 'Week'],
       ['M', 'Month'],
-      ['← →', 'Earlier and later'],
+      ['← →', 'Between the views'],
+      ['⇧← ⇧→', 'Earlier and later'],
     ],
   },
   pages: [

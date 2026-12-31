@@ -5,6 +5,7 @@ import { ago, ItemGlyph, itemIcon, itemLabel, smartDate, Snippet } from '../../l
 import { birthdayWords, nameOf, phonesOf, roleOf, usePerson, usePersonRelated } from '../../lib/people'
 import { phoneHref } from '../../lib/phones'
 import Avatar from '../Avatar'
+import CopyButton from '../CopyButton'
 import { DriveText } from '../DriveText'
 import { eventWhen } from '../Related'
 
@@ -75,18 +76,22 @@ function PersonPreview({ id, name }: { id: string; name: string }) {
       {c && (
         <ul className="mt-3 space-y-2 text-[0.8125rem]">
           {phonesOf(c).map((v) => (
-            <Line key={v} icon={Phone}>
+            <Line key={v} icon={Phone} copy={v}>
               <a href={phoneHref(v)} tabIndex={-1} className="text-accent hover:underline">
                 {v}
               </a>
             </Line>
           ))}
           {c.emails.map((v) => (
-            <Line key={v} icon={Mail}>
+            <Line key={v} icon={Mail} copy={v}>
               {v}
             </Line>
           ))}
-          {c.birthday && <Line icon={Cake}>{birthdayWords(c.birthday)}</Line>}
+          {c.birthday && (
+            <Line icon={Cake} copy={birthdayWords(c.birthday)}>
+              {birthdayWords(c.birthday)}
+            </Line>
+          )}
         </ul>
       )}
       {related && (
@@ -129,7 +134,7 @@ function Few({ title, children }: { title: string; children: ReactNode[] }) {
   )
 }
 
-function Line({ icon: Icon, note, children }: { icon: LucideIcon; note?: string; children: ReactNode }) {
+function Line({ icon: Icon, note, copy, children }: { icon: LucideIcon; note?: string; copy?: string; children: ReactNode }) {
   return (
     <li className="flex gap-2">
       <Icon size={14} className="mt-0.5 shrink-0 text-faint" />
@@ -137,6 +142,7 @@ function Line({ icon: Icon, note, children }: { icon: LucideIcon; note?: string;
         {children}
         {note && <span className="block text-xs text-faint">{note}</span>}
       </span>
+      {copy && <CopyButton text={copy} inSearch className="-my-px self-start p-1" />}
     </li>
   )
 }

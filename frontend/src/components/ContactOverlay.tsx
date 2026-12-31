@@ -6,6 +6,7 @@ import { birthdayWords, isOwn, nameOf, phonesOf, roleOf, usePerson, usePersonMai
 import { phoneHref } from '../lib/phones'
 import Avatar from './Avatar'
 import { Beside } from './Beside'
+import CopyButton from './CopyButton'
 import { ToolButton } from './item/parts'
 import Loading from './Loading'
 import { PersonForm } from './PersonForm'
@@ -70,7 +71,10 @@ function Details({ contact: c, onEdit, onClose }: { contact: Contact; onEdit?: (
           {c.birthday && (
             <li className="flex items-center gap-3 py-3 text-[0.9375rem]">
               <Cake size={16} className="shrink-0 text-faint" />
-              <span title="Birthday">{birthdayWords(c.birthday)}</span>
+              <span title="Birthday" className="min-w-0 flex-1">
+                {birthdayWords(c.birthday)}
+              </span>
+              <CopyButton text={birthdayWords(c.birthday)} className="-my-1.5 p-2" />
             </li>
           )}
         </ul>
@@ -87,15 +91,16 @@ function Details({ contact: c, onEdit, onClose }: { contact: Contact; onEdit?: (
   )
 }
 
-const ROW = '-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 text-[0.9375rem] transition hover:bg-raised/60'
+const ROW = '-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-3 text-[0.9375rem] transition hover:bg-raised/60'
 
 function Reach({ icon: Icon, href, label, text }: { icon: LucideIcon; href: string; label: string; text: string }) {
   return (
-    <li>
+    <li className="flex items-center gap-1">
       <a {...row()} href={href} title={label} className={ROW}>
         <Icon size={16} className="shrink-0 text-faint" />
         <span className="min-w-0 flex-1 break-words text-accent">{text}</span>
       </a>
+      <CopyButton text={text} className="p-2" />
     </li>
   )
 }

@@ -10,6 +10,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { api, type Capabilities } from '../api'
 import type { Shortcut } from '../module'
 import { desktop } from './desktop'
+import { MAC } from './keys'
 import { showError } from './showError'
 import { takesText } from './useKeydown'
 
@@ -130,6 +131,8 @@ const MODIFIERS = /^[⌥⇧⌘]*/
 export function pressed(e: KeyboardEvent): string | null {
   // AltGr types letters. It comes with Ctrl on Windows and without Alt on Linux; on a Mac, Firefox calls ⌥ alone that.
   if (e.isComposing || (e.getModifierState?.('AltGraph') && (e.ctrlKey || !e.altKey))) return null
+  // On a Mac ⌃ is another key than ⌘: ⌃N moves down a line.
+  if (MAC && e.ctrlKey && !e.metaKey) return null
   const mod = e.metaKey || e.ctrlKey
   // With ⌥ a key gives another character (⌥N is ˜), and other alphabets have none of ours, so the key itself is read.
   const place = /^(?:Key|Digit)(.)$/.exec(e.code ?? '')?.[1]

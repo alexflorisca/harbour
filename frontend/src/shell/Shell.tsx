@@ -1,3 +1,7 @@
+import { closeOver, readOver, topOver } from '../lib/over'
+import { topmost } from '../lib/rows'
+import { searchBehind, type LeftSearch } from '../lib/searchReturn'
+import { sheetsOpen } from '../lib/useKeydown'
 import { useFollowShortcuts, useHints } from '../lib/shortcuts'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, ListChecks, NotebookPen, Users } from 'lucide-react'
@@ -110,12 +114,31 @@ export function Shell() {
   const addByAi = () => setTyping(true)
   // The page the search was opened from: what it holds comes first.
   const [searchFrom, setSearchFrom] = useState('/home')
-  const openSearch = useCallback((from: string) => {
+  // A search to go back to, just as it was left.
+  const [searchLeft, setSearchLeft] = useState<LeftSearch | null>(null)
+  const openSearch = useCallback((from: string, left: LeftSearch | null = null) => {
     setSearchFrom(from)
+    setSearchLeft(left)
     setPaletteOpen(true)
   }, [])
   const here = useLatest(location.pathname + location.search)
   const openPalette = useCallback(() => openSearch(here.current), [openSearch, here])
+  const backToSearch = () => {
+    const left = searchBehind()
+    const over = topOver()
+    // Not away from a form being filled in, or from a menu or a sheet that isn't what the search opened.
+    if (
+      !left ||
+      !over ||
+      paletteOpen ||
+      sheetsOpen(true) > readOver(location.search).stack.length ||
+      topmost()?.querySelector('form, [contenteditable="true"]')
+    )
+      return false
+    closeOver(navigate, over)
+    openSearch(left.from, left)
+    return true
+  }
   // Spoken commands need the server to read recordings, so they're offered only when it can.
   const startCommand = caps && caps.voice_commands !== 'off' && caps.transcription ? () => setCommanding(true) : undefined
 
@@ -196,6 +219,7 @@ export function Shell() {
     speak: startCommand,
     addTask,
     addByAi,
+    backToSearch,
     addHere: nav.view === 'trash' ? undefined : addHere?.run,
   })
 
@@ -243,6 +267,7 @@ export function Shell() {
           <CommandPalette
             open={paletteOpen}
             from={searchFrom}
+            left={searchLeft}
             onOpenChange={setPaletteOpen}
             onNewNote={newNote}
             creators={creators}

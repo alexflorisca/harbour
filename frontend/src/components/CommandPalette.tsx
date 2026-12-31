@@ -2,8 +2,9 @@ import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-quer
 import clsx from 'clsx'
 import { Command } from 'cmdk'
 import { ArrowLeft, AudioLines, Book, Columns2, Hash, Keyboard, ListChecks, Loader2, Plus, Search, Settings, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { askedBeside, closeBeside, markBeside, openBeside, toggleBeside, useSplit, useSplitNavigate, wantsBeside } from '../lib/split'
+import { openFromSearch, type LeftSearch } from '../lib/searchReturn'
 import { useIsMobile } from '../lib/useIsMobile'
 import { openGoogleFile } from '../lib/driveLinks'
 import { openInside, openLink } from '../lib/openLink'
@@ -34,6 +35,8 @@ interface Props {
   open: boolean
   /** The address of the page it was opened on: what that page holds comes first. */
   from: string
+  /** A search to open as it was left, rather than an empty one. */
+  left: LeftSearch | null
   onOpenChange: (open: boolean) => void
   onNewNote: () => void
   /** The kinds of note modules make, each with what starts one. */
@@ -45,7 +48,18 @@ interface Props {
   onShortcuts: () => void
 }
 
-export default function CommandPalette({ open, from, onOpenChange, onNewNote, creators, onAddTask, onCommand, onType, onShortcuts }: Props) {
+export default function CommandPalette({
+  open,
+  from,
+  left,
+  onOpenChange,
+  onNewNote,
+  creators,
+  onAddTask,
+  onCommand,
+  onType,
+  onShortcuts,
+}: Props) {
   // Shift+Enter or Shift-click opens a result side by side, on desktop.
   const navigate = useSplitNavigate()
   const qc = useQueryClient()
@@ -58,6 +72,12 @@ export default function CommandPalette({ open, from, onOpenChange, onNewNote, cr
   const list = useRef<HTMLDivElement>(null)
   // Whether someone has moved the highlight since they last typed.
   const moved = useRef(false)
+  // The search being gone back to, until the result opened from it is listed again.
+  const returning = useRef<LeftSearch | null>(null)
+  // Whether the arrows are in the results, rather than the cursor in the box.
+  const [inList, setInList] = useState(false)
+  // Whether ← and → just changed what's searched, so they go on doing so wherever the cursor is.
+  const switching = useRef(false)
   // The one kind of thing the search is narrowed to, by its pill.
   const [only, setOnly] = useState<string | null>(null)
   const { here, places } = useSearchPlaces(from)
@@ -69,13 +89,34 @@ export default function CommandPalette({ open, from, onOpenChange, onNewNote, cr
     return () => clearTimeout(t)
   }, [input])
   useEffect(() => {
-    if (open) api.warmSearch()
-    else {
+    if (open) {
+      api.warmSearch()
+      if (!left) return
+      setInput(left.input)
+      setQ(left.input.trim())
+      setOnly(left.only)
+      setSelected(left.selected)
+      setInList(true)
+      moved.current = true
+      returning.current = left
+    } else {
       setInput('')
       setOnly(null)
+      setInList(false)
       moved.current = false
+      switching.current = false
+      returning.current = null
     }
-  }, [open])
+  }, [open, left])
+  useEffect(() => {
+    const was = returning.current
+    // Results come a moment later, and until then something else is highlighted.
+    if (!was || ![...(list.current?.querySelectorAll<HTMLElement>('[cmdk-item]') ?? [])].some((r) => r.dataset.value === was.selected))
+      return
+    returning.current = null
+    setSelected(was.selected)
+    requestAnimationFrame(() => list.current?.scrollTo({ top: was.scroll }))
+  })
 
   const everything = open && !narrowed
   const results = useQuery({
@@ -128,10 +169,44 @@ export default function CommandPalette({ open, from, onOpenChange, onNewNote, cr
 
   const close = () => onOpenChange(false)
   const run = (fn: () => void) => () => {
+    const search = { from, input, only: narrowed?.id ?? null, selected, scroll: list.current?.scrollTop ?? 0 }
     close()
-    fn()
+    openFromSearch(search, fn)
   }
   const matches = (label: string) => !input || label.toLowerCase().includes(input.toLowerCase())
+  const pick = (id: string | null) => {
+    moved.current = false
+    setOnly(id)
+  }
+  /** The arrows: ↓ goes from the box to the first result and on, ↑ back to the box, and ← and → change what's searched
+   * where they have no words to move through. True when that's all the key does. */
+  const arrow = (e: KeyboardEvent<HTMLElement>): boolean => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.nativeEvent.isComposing) return false
+    const firstOne = () => list.current?.querySelector<HTMLElement>('[cmdk-item]:not([aria-disabled="true"])')
+    if (e.key === 'ArrowDown' && !inList) {
+      // The first one is chosen already, for Enter.
+      if (firstOne()) setInList(true)
+      list.current?.scrollTo({ top: 0 })
+      return true
+    }
+    if (e.key === 'ArrowUp' && (!inList || firstOne()?.dataset.value === selected)) {
+      setInList(false)
+      moved.current = false
+      return true
+    }
+    const box = e.target
+    if (!/^Arrow(Left|Right)$/.test(e.key) || !(box instanceof HTMLInputElement)) return false
+    const by = e.key === 'ArrowRight' ? 1 : -1
+    const atEnd = box.selectionStart === box.selectionEnd && box.selectionStart === (by > 0 ? box.value.length : 0)
+    if (!inList && !switching.current && !atEnd) return false
+    const kinds = [null, ...places.map((p) => p.id)]
+    const next = kinds[kinds.indexOf(narrowed?.id ?? null) + by]
+    // There is nothing before Everything, so the cursor can have ← back.
+    if (next === undefined) return inList || atEnd
+    switching.current = true
+    pick(next)
+    return true
+  }
   // Results arrive one kind after another, each above what was already there, so the first one is highlighted again as
   // they come, until someone moves the highlight. The page's own go before anything else.
   const best = placeHits[0]
@@ -233,10 +308,23 @@ export default function CommandPalette({ open, from, onOpenChange, onNewNote, cr
       value={selected}
       onValueChange={setSelected}
       label="Search"
+      data-typing={!inList || undefined}
       onKeyDownCapture={(e) => {
+        returning.current = null
+        if (arrow(e)) {
+          e.preventDefault()
+          e.stopPropagation()
+          return
+        }
+        switching.current = false
         if (e.key === 'Enter' && wantsBeside(e, mobile)) markBeside()
+        // In the box, Home and End are the cursor's.
+        if (/^(Home|End)$/.test(e.key) && !inList) return e.stopPropagation()
         // The arrows, Home and End, and the Ctrl+N, P, J and K that cmdk takes too.
-        if (/^(Arrow(Up|Down)|Home|End)$/.test(e.key) || (e.ctrlKey && /^[npjk]$/.test(e.key))) moved.current = true
+        if (/^(Arrow(Up|Down)|Home|End)$/.test(e.key) || (e.ctrlKey && /^[npjk]$/.test(e.key))) {
+          moved.current = true
+          setInList(true)
+        }
       }}
       onClickCapture={(e) => wantsBeside(e, mobile) && markBeside()}
       overlayClassName="fixed inset-0 z-[61] animate-fade scrim"
@@ -259,8 +347,10 @@ export default function CommandPalette({ open, from, onOpenChange, onNewNote, cr
           <Command.Input
             autoFocus
             value={input}
+            onPointerDown={() => (switching.current = false)}
             onValueChange={(v) => {
               moved.current = false
+              setInList(false)
               setInput(v)
               api.warmSearch()
             }}
@@ -284,8 +374,8 @@ export default function CommandPalette({ open, from, onOpenChange, onNewNote, cr
         places={places}
         only={narrowed?.id ?? null}
         onPick={(id) => {
-          moved.current = false
-          setOnly(id)
+          setInList(false)
+          pick(id)
         }}
       />
       {hits.length > 0 && results.data?.corrected && (
@@ -297,7 +387,11 @@ export default function CommandPalette({ open, from, onOpenChange, onNewNote, cr
         <Command.List
           ref={list}
           // Rows moving under a resting pointer aren't the pointer moving, though some browsers say so.
-          onPointerMoveCapture={(e) => (e.movementX || e.movementY ? (moved.current = true) : e.stopPropagation())}
+          onPointerMoveCapture={(e) => {
+            if (!e.movementX && !e.movementY) return e.stopPropagation()
+            moved.current = true
+            setInList(true)
+          }}
           className="min-w-0 flex-1 overflow-y-auto overscroll-contain p-2 pb-[calc(1rem+env(safe-area-inset-bottom))] md:max-h-[64vh] md:pb-2"
         >
           {q &&

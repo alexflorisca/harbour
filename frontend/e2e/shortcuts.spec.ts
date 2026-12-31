@@ -109,11 +109,28 @@ test('the calendar changes view and moves on by key', async ({ page }) => {
   await on('Day')
   const today = page.getByRole('button', { name: 'Today', exact: true })
   await expect(today).toHaveCount(0)
-  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('Shift+ArrowRight')
   await expect(today).toBeVisible()
+  await on('Day')
   await page.keyboard.press('t')
   await expect(today).toHaveCount(0)
   await on('Day')
+
+  // ← and → go along the views, and stop at the ends.
+  for (const view of ['Week', 'Month', 'Month']) {
+    await page.keyboard.press('ArrowRight')
+    await on(view)
+  }
+  for (const view of ['Week', 'Day', 'Upcoming', 'Upcoming']) {
+    await page.keyboard.press('ArrowLeft')
+    await on(view)
+  }
+  await page.keyboard.press('m')
+  await on('Month')
+  // With a day picked they go from day to day.
+  await page.keyboard.press('ArrowDown')
+  for (let n = 0; n < 8; n++) await page.keyboard.press('ArrowRight')
+  await on('Month')
 })
 
 test('emails are read one after another, answered and archived by key', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { useMemo, type ComponentType } from 'react'
 import { useLocation, type NavigateFunction } from 'react-router-dom'
+import { openedOver } from './searchReturn'
 
 /**
  * What is open over the page: a note, a task, an event, a person, an email. Each opens on top of the last, whatever
@@ -49,6 +50,11 @@ export function writeOver(own: URLSearchParams, stack: Over[]): string {
   return search ? `?${search}` : ''
 }
 
+export const keyOf = (o: Over) => `${o.kind}:${o.id}`
+
+/** What is on top of everything open over the page. */
+export const topOver = () => readOver(window.location.search).stack.at(-1)
+
 const same = (a: Over, b: Over) => a.kind === b.kind && a.id === b.id
 
 interface Entry {
@@ -87,6 +93,7 @@ export function openOver(navigate: NavigateFunction, what: Over) {
   const at = stack.findIndex((o) => same(o, what))
   if (at >= 0) return closeTop(navigate, stack.length - 1 - at)
   if (what.kind === 'note' && window.location.pathname === '/' && own.get('item') === what.id) return closeTop(navigate, stack.length)
+  openedOver(keyOf(what))
   navigate({ pathname: window.location.pathname, search: writeOver(own, [...stack, what]) }, { state: { over: opened() + 1 } })
 }
 
