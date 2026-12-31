@@ -3,7 +3,7 @@
 Buttons with words come from a utility in `index.css`; don't write out the colours and padding. Use one primary per screen or sheet.
 
 - **Primary, `btn-primary`**: `accent` fill with the top highlight (`btn-accent`, also on round icon buttons: gradient to `accent`, inset white line). The one action the screen is for: New note, Save, Start cooking, Connect.
-- **Soft, `btn-soft`**: `raised` fill, `ink` text. Beside a primary, or something small to do with what's above it: Reply later, Archive, Choose photos.
+- **Soft, `btn-soft`**: `raised` fill, `ink` text. Beside a primary, or something small to do with what's above it: Reply later, Archive, Choose photos. A row of them ends in a round one with just … when there is more to do (`MoreMenu` with `soft`).
 - **Outline, `btn-outline`**: a `line` border, `ink` text. A neutral choice standing on its own.
 - **Text, `btn-text`**: no fill, `muted` text, lifting to `raised` on hover. Cancel, always just before the primary, and quiet actions at a sheet's foot. Header actions are `HeaderButton` (see PageHeader).
 

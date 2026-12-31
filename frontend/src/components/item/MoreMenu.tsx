@@ -12,10 +12,13 @@ export default function MoreMenu({
   actions,
   icon = <Ellipsis size={15} />,
   label = 'More',
+  soft,
 }: {
   actions: MenuAction[]
   icon?: ReactNode
   label?: string
+  /** Drawn as a soft button, to stand in a row of them. */
+  soft?: boolean
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const box = useRef<HTMLDivElement>(null)
@@ -23,7 +26,13 @@ export default function MoreMenu({
   const shown = actions.filter((a) => !!a)
   return (
     <div ref={box}>
-      <ToolButton icon={icon} label={label} onClick={() => setAnchor(box.current?.querySelector('button') ?? null)} />
+      {soft ? (
+        <button onClick={(e) => setAnchor(e.currentTarget)} aria-label={label} title={label} className="btn-soft size-9 p-0">
+          {icon}
+        </button>
+      ) : (
+        <ToolButton icon={icon} label={label} onClick={() => setAnchor(box.current?.querySelector('button') ?? null)} />
+      )}
       {anchor && (
         <PopMenu label={label} anchor={anchor} onClose={close}>
           {shown.map((a, i) => (

@@ -266,74 +266,13 @@ export default function Reader({
       <SheetHeader
         title={c?.subject ?? thread?.subject ?? ''}
         actions={
-          c && (
-            <>
-              {canAct && (
-                <ToolButton
-                  icon={<Star size={15} className={clsx('transition duration-300 ease-spring', c.starred && 'fill-accent text-accent')} />}
-                  label={c.starred ? 'Remove the star' : 'Star'}
-                  onClick={() => star(!c.starred)}
-                />
-              )}
-              <MoreMenu
-                actions={[
-                  canAct &&
-                    !answering &&
-                    newest && {
-                      icon: <Forward size={15} />,
-                      label: 'Forward',
-                      onClick: () => forward?.(),
-                    },
-                  {
-                    icon: <ListPlus size={15} />,
-                    label: 'Create task',
-                    onClick: () => void makeTask(qc, id),
-                  },
-                  canAddEvent && {
-                    icon: <CalendarPlus size={15} />,
-                    label: 'Add event',
-                    onClick: () => setMakingEvent(true),
-                  },
-                  canAct && {
-                    icon: <MailOpen size={15} />,
-                    label: 'Mark as unread',
-                    apart: true,
-                    onClick: unread,
-                  },
-                  canAct && {
-                    icon: <Tag size={15} />,
-                    label: c.folders ? 'Move to folder' : 'Labels',
-                    onClick: () => setLabelling(true),
-                  },
-                  canAct &&
-                    !c.in_inbox && {
-                      icon: <Inbox size={15} />,
-                      label: c.spam ? 'Not spam' : 'Move to the inbox',
-                      onClick: toInbox,
-                    },
-                  canAct &&
-                    !c.spam &&
-                    !c.trashed && {
-                      icon: <ShieldAlert size={15} />,
-                      label: 'Report spam',
-                      onClick: () => away('spam'),
-                    },
-                  canAct &&
-                    !c.trashed && {
-                      icon: <Trash2 size={15} />,
-                      label: 'Move to trash',
-                      onClick: () => away('trash'),
-                    },
-                  // Only Gmail has an address for a conversation that opens there.
-                  c.link.startsWith('https:') && {
-                    icon: <ExternalLink size={15} />,
-                    label: 'Open in Gmail',
-                    apart: true,
-                    onClick: () => window.open(c.link, '_blank', 'noopener,noreferrer'),
-                  },
-                ]}
-              />
-            </>
+          c &&
+          canAct && (
+            <ToolButton
+              icon={<Star size={15} className={clsx('transition duration-300 ease-spring', c.starred && 'fill-accent text-accent')} />}
+              label={c.starred ? 'Remove the star' : 'Star'}
+              onClick={() => star(!c.starred)}
+            />
           )
         }
         onClose={onClose}
@@ -437,12 +376,12 @@ export default function Reader({
         </Foot>
       )}
       {!answering && comes && <Foot>{comes}</Foot>}
-      {/* One row: what most emails need. The rest is in the menu at the top. */}
-      {!answering && (canAct || inInbox) && (
+      {/* One row: what most emails need. The rest is in the menu at its end. */}
+      {!answering && (canAct || inInbox || c) && (
         <div className="@container mt-2 border-t border-line/60 pt-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 @max-[20rem]:gap-1">
             {canAct && latest && (
-              <button onClick={reply} className="btn-primary px-3 md:px-4">
+              <button onClick={reply} className="btn-primary px-3 md:px-4 @max-[20rem]:px-2.5">
                 <Reply size={14} className="@max-[20rem]:hidden" /> Reply
               </button>
             )}
@@ -453,6 +392,66 @@ export default function Reader({
               inInbox && <Action ref={later} onClick={openLater} icon={<Clock size={14} />} label="Reply later" />
             )}
             {canAct && inInbox && <Action onClick={putAway} icon={<Archive size={14} />} label="Archive" />}
+            {c && (
+              <MoreMenu
+                soft
+                actions={[
+                  {
+                    icon: <ListPlus size={15} />,
+                    label: 'Create task',
+                    onClick: () => void makeTask(qc, id),
+                  },
+                  canAddEvent && {
+                    icon: <CalendarPlus size={15} />,
+                    label: 'Add event',
+                    onClick: () => setMakingEvent(true),
+                  },
+                  canAct &&
+                    newest && {
+                      icon: <Forward size={15} />,
+                      label: 'Forward',
+                      onClick: () => forward?.(),
+                    },
+                  canAct && {
+                    icon: <MailOpen size={15} />,
+                    label: 'Mark as unread',
+                    apart: true,
+                    onClick: unread,
+                  },
+                  canAct && {
+                    icon: <Tag size={15} />,
+                    label: c.folders ? 'Move to folder' : 'Labels',
+                    onClick: () => setLabelling(true),
+                  },
+                  canAct &&
+                    !c.in_inbox && {
+                      icon: <Inbox size={15} />,
+                      label: c.spam ? 'Not spam' : 'Move to the inbox',
+                      onClick: toInbox,
+                    },
+                  canAct &&
+                    !c.spam &&
+                    !c.trashed && {
+                      icon: <ShieldAlert size={15} />,
+                      label: 'Report spam',
+                      onClick: () => away('spam'),
+                    },
+                  canAct &&
+                    !c.trashed && {
+                      icon: <Trash2 size={15} />,
+                      label: 'Move to trash',
+                      onClick: () => away('trash'),
+                    },
+                  // Only Gmail has an address for a conversation that opens there.
+                  c.link.startsWith('https:') && {
+                    icon: <ExternalLink size={15} />,
+                    label: 'Open in Gmail',
+                    apart: true,
+                    onClick: () => window.open(c.link, '_blank', 'noopener,noreferrer'),
+                  },
+                ]}
+              />
+            )}
           </div>
         </div>
       )}
@@ -481,7 +480,7 @@ function MessageButton({ label, onClick, children }: { label: string; onClick: (
 /** On a narrow screen, or with large text, the icon goes so the row still fits. */
 function Action({ ref, onClick, icon, label }: { ref?: Ref<HTMLButtonElement>; onClick: () => void; icon: ReactNode; label: string }) {
   return (
-    <button ref={ref} onClick={onClick} className="btn-soft px-3 md:px-4">
+    <button ref={ref} onClick={onClick} className="btn-soft px-3 whitespace-nowrap md:px-4 @max-[20rem]:px-2.5">
       <span className="@max-[20rem]:hidden">{icon}</span> {label}
     </button>
   )

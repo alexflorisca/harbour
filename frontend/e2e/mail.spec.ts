@@ -99,7 +99,9 @@ for (const [name, viewport, size] of [
     // Asked again until the sheet has finished sliding up.
     const spread = async () => {
       const tops = await Promise.all(
-        ['Reply', 'Reply later', 'Archive'].map(async (n) => (await email.getByRole('button', { name: n, exact: true }).boundingBox())!.y),
+        ['Reply', 'Reply later', 'Archive', 'More'].map(
+          async (n) => (await email.getByRole('button', { name: n, exact: true }).boundingBox())!.y,
+        ),
       )
       return Math.max(...tops) - Math.min(...tops)
     }
@@ -110,7 +112,7 @@ for (const [name, viewport, size] of [
 
     // The whole menu is on the screen, however short the email.
     await email.getByRole('button', { name: 'More' }).click()
-    await expect(page.getByRole('menuitem', { name: 'Forward' })).toBeInViewport({ ratio: 1 })
+    await expect(page.getByRole('menuitem', { name: 'Create task' })).toBeInViewport({ ratio: 1 })
     await expect(page.getByRole('menuitem', { name: 'Open in Gmail' })).toBeInViewport({ ratio: 1 })
     if (process.env.SHOTS) await page.waitForTimeout(400)
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/${name}-more.png` })
