@@ -30,8 +30,8 @@ export const ANYWHERE = [
   { id: 'app.here', what: 'Add to this page', usual: ['N'] },
   { id: 'app.note', what: 'New note', usual: ['⌘N', '⌥N'] },
   { id: 'app.task', what: 'New task', usual: ['⌥T'] },
-  { id: 'app.ai', what: 'Add with AI', usual: ['⌥A'] },
-  { id: 'app.speak', what: 'Speak', usual: ['⌥R'] },
+  { id: 'app.ai', what: 'Quick add', usual: ['⌥A'] },
+  { id: 'app.speak', what: 'Quick add by speaking', usual: ['⌥R'] },
   { id: 'app.find', what: 'Search this list', usual: ['/'] },
   { id: 'app.shortcuts', what: 'Keyboard shortcuts', usual: ['⌘?', '?'] },
 ] as const satisfies readonly Action[]

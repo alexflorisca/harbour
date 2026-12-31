@@ -30,7 +30,7 @@ These are the maintainer's choices. If the maintainer asks for something that go
 ## How it should behave
 
 - **What it is matters, not how it was captured.** Everything is a note, and any note can hold text, scans, recordings and files.
-- **Say or type it anywhere.** Speak, AI add and Ask all take something to save and something to find out, and all show what they will save first. A first name alone means whoever the person is in touch with most.
+- **Say or type it anywhere.** Quick add and Ask both take something to save and something to find out, and both show what they will save first. A first name alone means whoever the person is in touch with most.
 - **Do the work for people.** Automate what you can and keep setup to the fewest steps. Say plainly what is happening in the background and how long it will take, without getting in the way.
 - **But don't add clutter or guess at intentions.** Notes never create tasks by themselves, and summaries are made only when asked for. Events are not tasks: they aren't ticked, and they go once they've passed.
 - **Instant, especially on a phone.** Open from what's on the device, show a change straight away, and put it back if it fails. The main things work offline.

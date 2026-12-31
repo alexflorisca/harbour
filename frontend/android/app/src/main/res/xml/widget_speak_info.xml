@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The size it starts at; minWidth lets it fit a 4-column home screen too. -->
+<!-- Widgets from when this was Speak. They carry on, but there are no new ones: Quick add is in the list once. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:description="@string/widget_speak_description"
+    android:description="@string/widget_quick_add_description"
     android:initialLayout="@layout/widget_buttons"
     android:minWidth="40dp"
     android:minHeight="40dp"
     android:minResizeWidth="40dp"
     android:minResizeHeight="40dp"
-    android:previewLayout="@layout/widget_preview_speak"
+    android:previewLayout="@layout/widget_preview_quick_add"
     android:resizeMode="none"
     android:targetCellWidth="1"
     android:targetCellHeight="1"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="hide_from_picker" />

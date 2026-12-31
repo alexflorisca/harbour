@@ -259,7 +259,7 @@ def _starts_request(sentence: str) -> bool:
 TALKING_WORDS = 60
 
 
-def _just_talking(text: str) -> bool:
+def just_talking(text: str) -> bool:
     if len(text.split()) < TALKING_WORDS:
         return False
     begins, partway = _request_patterns()
@@ -325,9 +325,20 @@ def _one_at_a_time(request: str) -> list[str]:
     return [request]
 
 
+def _pieces(text: str) -> list[str]:
+    """Text in pieces that a planner can take, split between sentences where it can be."""
+    pieces = [""]
+    for sentence in SENTENCES.split(text):
+        if pieces[-1] and len(pieces[-1]) + len(sentence) >= MAX_INPUT_CHARS:
+            pieces.append("")
+        pieces[-1] = f"{pieces[-1]} {sentence}".strip()
+    return [p[i:i + MAX_INPUT_CHARS] for p in pieces for i in range(0, len(p), MAX_INPUT_CHARS)]
+
+
 def _planned(text: str) -> list[dict]:
     actions = []
-    for d in PLANNERS[get_settings().voice_commands](text[:MAX_INPUT_CHARS]):
+    planner = PLANNERS[get_settings().voice_commands]
+    for d in [d for piece in _pieces(text) for d in planner(piece)]:
         if d["type"] == "note":
             actions.append({"type": "note", "text": as_sentence(d["text"])})
             continue
@@ -344,7 +355,7 @@ def _sentences(text: str) -> list[str]:
 
 def _read(text: str) -> list[dict]:
     """The actions in what was said. A `dictated` one takes in what is said next, so it may still be empty."""
-    if _just_talking(text):
+    if just_talking(text):
         return [{"type": "note", "text": as_sentence(text), "dictated": True}]
     text, titles_said = heard.mark_titles(text)
     actions: list[dict] = []
@@ -438,7 +449,7 @@ def asks_to_add(text: str) -> bool:
     """Whether something typed or spoken to Ask plainly asks for something to be added or done rather than answered: "remind
     me to call Sam on Friday". When in doubt it is a question."""
     asked = asked_for(text.strip().rstrip("?!. "))
-    if not asked or not available() or is_question(text) or _just_talking(text):
+    if not asked or not available() or is_question(text) or just_talking(text):
         return False
     marked, said = heard.mark_titles(asked)
     return bool(_TO_ADD.match(asked) or shopping_words.read(asked) or LIST_ADD.match(asked) or heard.adds_to_note(marked) or _by_module(asked) or _by_title(marked, said)
@@ -648,7 +659,7 @@ def listen(session_id: str, piece: bytes, start: int, final: bool = False, plann
         live.pending = ""
         # Each sentence was read on its own as it was said. Now it's clear whether they were one long thought.
         said = " ".join(live.heard)
-        if live.planning and all(a["type"] != "module" for a in live.actions) and _just_talking(said):
+        if live.planning and all(a["type"] != "module" for a in live.actions) and just_talking(said):
             live.actions = [{"type": "note", "text": as_sentence(said)}]
         state = _state(live)
     return {**state, "actions": with_people(state["actions"])}

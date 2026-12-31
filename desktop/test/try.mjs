@@ -204,7 +204,7 @@ try {
   })
 
   await step('records from the microphone', async () => {
-    // With Speak, noting how much sound it sends the server.
+    // With Quick add, noting how much sound it sends the server.
     await w.main(`
       window.sent = 0
       const send = window.fetch

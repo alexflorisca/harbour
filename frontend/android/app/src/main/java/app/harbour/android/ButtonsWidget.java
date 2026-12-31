@@ -44,12 +44,8 @@ abstract class ButtonsWidget extends AppWidgetProvider {
         return new Button(R.string.widget_new, R.drawable.ic_new, R.drawable.widget_plus, overlay(context, NewActivity.class));
     }
 
-    static Button speak(Context context) {
-        return new Button(R.string.widget_speak, R.drawable.ic_speak, R.drawable.widget_action, overlay(context, VoiceCommandActivity.class));
-    }
-
-    static Button aiAdd(Context context) {
-        return new Button(R.string.widget_ai_add, R.drawable.ic_ai_add, R.drawable.widget_plus, overlay(context, TypedCommandActivity.class));
+    static Button quickAdd(Context context) {
+        return new Button(R.string.widget_quick_add, R.drawable.ic_quick_add, R.drawable.widget_action, overlay(context, QuickAddActivity.class));
     }
 
     static Button add(int label, int icon, Intent intent) {

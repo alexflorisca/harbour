@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { Command } from 'cmdk'
-import { ArrowLeft, AudioLines, Book, Columns2, Hash, Keyboard, ListChecks, Loader2, Plus, Search, Settings, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
+import { ArrowLeft, Book, Columns2, Hash, Keyboard, ListChecks, Loader2, Plus, Search, Settings, ShoppingCart, Sparkles, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { askedBeside, closeBeside, markBeside, openBeside, toggleBeside, useSplit, useSplitNavigate, wantsBeside } from '../lib/split'
 import { openFromSearch, type LeftSearch } from '../lib/searchReturn'
@@ -43,8 +43,7 @@ interface Props {
   creators: (NewKind & { run: () => void })[]
   onAddTask: () => void
   /** Absent when spoken commands are turned off. */
-  onCommand?: () => void
-  onType: () => void
+  onQuickAdd: () => void
   onShortcuts: () => void
 }
 
@@ -56,8 +55,7 @@ export default function CommandPalette({
   onNewNote,
   creators,
   onAddTask,
-  onCommand,
-  onType,
+  onQuickAdd,
   onShortcuts,
 }: Props) {
   // Shift+Enter or Shift-click opens a result side by side, on desktop.
@@ -280,8 +278,7 @@ export default function CommandPalette({
     ...creators.map((k) => ({ label: k.label, icon: <k.icon size={15} />, fn: k.run })),
     { label: 'Transcribe a meeting', icon: <Users size={15} />, fn: () => startMeeting() },
     { label: 'New task', icon: <ListChecks size={15} />, fn: onAddTask, hint: hint('app.task') },
-    { label: 'Add with AI', icon: <PlusStar size={15} />, fn: onType, hint: hint('app.ai') },
-    ...(onCommand ? [{ label: 'Speak', icon: <AudioLines size={15} />, fn: onCommand, hint: hint('app.speak') }] : []),
+    { label: 'Quick add', icon: <PlusStar size={15} />, fn: onQuickAdd, hint: hint('app.ai') },
     { label: 'Tasks', icon: <ListChecks size={15} />, fn: () => navigate('/tasks'), hint: goHint('t') },
     { label: 'Shopping list', icon: <ShoppingCart size={15} />, fn: () => navigate('/shopping'), hint: goHint('y') },
     ...(mobile

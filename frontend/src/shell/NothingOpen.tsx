@@ -9,7 +9,7 @@ export function NothingOpen({ onNewNote }: { onNewNote: () => void }) {
   const shown: [AppAction, string][] = [
     ['app.search', 'Search'],
     ['app.note', 'New note'],
-    ['app.speak', 'Speak'],
+    ['app.ai', 'Quick add'],
   ]
   return (
     <div className="flex h-full flex-col items-center justify-center">

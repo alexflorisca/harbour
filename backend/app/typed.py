@@ -1,4 +1,4 @@
-"""Do what someone asks for in plain words: "add Space Jam to my list of films to watch", "email Sam that I'll be late".
+"""Do what someone asks for in plain words, typed or spoken to Quick add: "add Space Jam to my list of films to watch", "email Sam that I'll be late".
 
 An AI reads the request and says what is wanted, as actions with a few plain fields (`FIELDS`). What each kind of action is
 for comes from `KINDS` here and from the modules' `Typed`s, which also check what was filled in and save it. Nothing the AI
@@ -18,7 +18,7 @@ from .spoken import Spoken, Typed, as_day, as_time, day_and_time
 
 log = logging.getLogger(__name__)
 
-MAX_INPUT_CHARS = 4000
+MAX_INPUT_CHARS = 20_000
 
 SYSTEM = """You turn what someone typed to their organiser app, in plain words, into actions for them to check and save. They \
 say what they want added or done; work out where it belongs.
@@ -289,7 +289,7 @@ def _kept_here(text: str) -> tuple[list[dict], str]:
     return kept, ". ".join(rest)
 
 
-def plan(text: str) -> dict:
+def plan(text: str, spoken: bool = False) -> dict:
     """The actions someone's words ask for, for them to check, as voice.plan has them; whether it is a question for Ask instead;
     and `by_rules`, why no AI read it, when none did."""
     text = text.strip()
@@ -297,6 +297,9 @@ def plan(text: str) -> dict:
         return {"actions": [], "question": False}
     if shopping_words.JOTTED.match(text):
         # "shopping-onions" says it all, so nothing has to be asked.
+        return {"actions": voice.plan(text), "question": False}
+    if spoken and voice.just_talking(text):
+        # Someone thinking aloud: a note in their own words, which no AI has to see.
         return {"actions": voice.plan(text), "question": False}
     asking = voice.is_question(text)
     # "Did my stretches" looks like a question too: without a question mark, the AI is asked which it is.

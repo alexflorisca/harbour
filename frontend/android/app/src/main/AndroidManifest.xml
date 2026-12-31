@@ -58,25 +58,15 @@
             android:windowSoftInputMode="stateVisible|adjustResize" />
 
         <activity
-            android:name=".VoiceCommandActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:label="@string/voice_command_title"
-            android:launchMode="singleInstance"
-            android:noHistory="true"
-            android:taskAffinity=""
-            android:theme="@style/QuickTaskTheme" />
-
-        <activity
-            android:name=".TypedCommandActivity"
+            android:name=".QuickAddActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:excludeFromRecents="true"
             android:exported="false"
-            android:label="@string/typed_command_title"
+            android:label="@string/quick_add_title"
             android:launchMode="singleInstance"
             android:taskAffinity=""
             android:theme="@style/QuickTaskTheme"
-            android:windowSoftInputMode="stateVisible|adjustResize" />
+            android:windowSoftInputMode="stateHidden|adjustResize" />
 
         <!-- What + opens on a widget. -->
         <activity
@@ -165,7 +155,7 @@
         <receiver
             android:name=".SpeakWidget"
             android:exported="false"
-            android:label="@string/widget_speak_label">
+            android:label="@string/widget_quick_add_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -177,13 +167,13 @@
         <receiver
             android:name=".AiAddWidget"
             android:exported="false"
-            android:label="@string/widget_ai_add_label">
+            android:label="@string/widget_quick_add_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_ai_add_info" />
+                android:resource="@xml/widget_quick_add_info" />
         </receiver>
 
         <receiver
@@ -243,7 +233,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Speak, and recordings made in the WebView. -->
+    <!-- Quick add, and recordings made in the WebView. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Plants' camera, which stays open for one photo after another. -->
     <uses-permission android:name="android.permission.CAMERA" />

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { createNote } from './helpers'
 
-/** Opens AI add. `actions` stand in for what the AI makes of what is typed; they are checked and saved for real. */
+/** Opens Quick add. `actions` stand in for what the AI makes of what is typed; they are checked and saved for real. */
 async function open(page: Page, answer: object) {
   await page.route('**/api/typed/plan', (route) =>
     route.fulfill({ json: { text: '', actions: [], question: false, kinds: [{ kind: 'task', label: 'Task' }, { kind: 'note', label: 'Note' }], notes: [], ...answer } }),
@@ -42,7 +42,7 @@ test('what is typed is checked, then saved to the note it was meant for', async 
 
 test('it opens empty every time, and offers what was never saved', async ({ page }) => {
   await open(page, { actions: [{ type: 'task', text: 'Buy milk', due: null, repeat: null, list: null, priority: 0 }], by_rules: 'No AI is set up.' })
-  const carryOn = page.getByRole('button', { name: 'Carry on with what you typed before' })
+  const carryOn = page.getByRole('button', { name: 'Carry on where you left off' })
   await expect(carryOn).toBeHidden()
   await page.keyboard.type('buy milk')
   await page.keyboard.press('Escape')
@@ -129,6 +129,6 @@ test('it is in the phone’s + sheet', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 })
   await page.goto('/home')
   await page.getByRole('button', { name: 'New', exact: true }).click()
-  await page.getByRole('dialog', { name: 'New' }).getByRole('button', { name: 'AI add' }).click()
+  await page.getByRole('dialog', { name: 'New' }).getByRole('button', { name: 'Quick add' }).click()
   await expect(box(page)).toBeVisible()
 })

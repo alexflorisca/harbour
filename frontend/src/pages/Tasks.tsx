@@ -258,7 +258,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
                   title={onShopping ? 'Nothing to buy' : list ? `Nothing left on ${list}` : 'All clear'}
                 >
                   {onShopping
-                    ? 'Type above, or tell Speak “add onions to the shopping list”. In the box for any task, “shopping-onions” goes here too.'
+                    ? 'Type above, or say “add onions to the shopping list” in Quick add. In the box for any task, “shopping-onions” goes here too.'
                     : 'Type a task above. “tomorrow” gives it a date, “at 3pm” a time, “every monday” repeats it, “#home” puts it on a list.'}
                 </EmptyState>
               )}

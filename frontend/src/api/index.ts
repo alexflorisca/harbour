@@ -105,9 +105,8 @@ export const api = {
         file: new File([piece], 'piece', { type: piece.type }),
       }),
     ),
-  voicePlanAudio: (file: File) => request<Heard>('/api/voice/plan-audio', form({ file })),
   /** What is asked for in plain words, read by the AI, to check and then save with voiceApply. */
-  typedPlan: (text: string) => request<TypedPlan>('/api/typed/plan', json('POST', { text })),
+  typedPlan: (text: string, spoken: boolean) => request<TypedPlan>('/api/typed/plan', json('POST', { text, spoken })),
   /** The tasks on a photo or scan of a handwritten list, to check and then save with voiceApply. */
   scanTasks: (file: File) => request<{ text: string; actions: VoiceAction[] }>('/api/tasks/scan', form({ file })),
   /** Whether a page just added is a to-do list, or has things to do on it. */

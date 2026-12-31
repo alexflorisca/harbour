@@ -11,9 +11,10 @@ interface Actions {
   toggleShortcuts: () => void
   togglePalette: () => void
   newNote: () => void
-  speak?: () => void
+  /** Quick add, already listening; absent where speech can't be read. */
+  quickSpeak?: () => void
   addTask: () => void
-  addByAi: () => void
+  quickAdd: () => void
   /** From something opened from the search, back to it; false when there's none to go back to. */
   backToSearch: () => boolean
   /** Adds what the page is about; absent where a page adds nothing. */
@@ -53,9 +54,9 @@ export function useShortcutKeys({
   toggleShortcuts,
   togglePalette,
   newNote,
-  speak,
+  quickSpeak,
   addTask,
-  addByAi,
+  quickAdd,
   addHere,
   backToSearch,
 }: Actions) {
@@ -64,8 +65,8 @@ export function useShortcutKeys({
     'app.here': addHere,
     'app.note': newNote,
     'app.task': addTask,
-    'app.ai': addByAi,
-    'app.speak': speak,
+    'app.ai': quickAdd,
+    'app.speak': quickSpeak ?? quickAdd,
     'app.find': () => document.querySelector<HTMLInputElement>(LIST_SEARCH)?.focus(),
     'app.shortcuts': toggleShortcuts,
   }
