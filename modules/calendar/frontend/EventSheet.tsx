@@ -1,7 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import {
   AlignLeft,
+  AudioLines,
   CalendarPlus,
   CalendarDays,
   ExternalLink,
@@ -32,10 +33,11 @@ import { PhoneLinks, TextLinks } from '@/components/TextLinks'
 import { useWhichCalendar } from '@/components/WhichCalendar'
 import { contactPage, usePersonMail } from '@/lib/people'
 import { useAskToNotify } from '@/lib/meetingNotices'
-import { aboutToStart, startMeeting } from '@/lib/meetings'
+import { aboutToStart, startMeeting, startsAlone } from '@/lib/meetings'
 import { openInside } from '@/lib/openLink'
 import { phonesIn } from '@/lib/phones'
 import { useLostTouch } from '@/lib/reach'
+import { showError } from '@/lib/showError'
 import { api, type Answer, type EventDetails } from './api'
 import { eventKey, isOver, knownEvent, useChanges } from './changes'
 import Confirm from './Confirm'
@@ -192,6 +194,18 @@ function Body({
   const which = useWhichCalendar()
   const [unasked, askToNotify] = useAskToNotify()
   const caps = useQuery({ queryKey: ['capabilities'], queryFn: app.capabilities })
+  const qc = useQueryClient()
+  const plans = useQuery({ queryKey: ['meetings', 'planned'], queryFn: app.meetingsPlanned, enabled: !!e.call_url })
+  const planned = !!plans.data?.events.includes(e.id)
+  const near = aboutToStart(e, now.getTime())
+  const plan = useMutation({
+    mutationFn: (on: boolean) => app.planMeeting(e.id, on),
+    onSuccess: (data) => {
+      qc.setQueryData(['meetings', 'planned'], data)
+      void qc.invalidateQueries({ queryKey: ['meetings'] })
+    },
+    onError: showError,
+  })
   const [adding, setAdding] = useState(false)
   const [refused, setRefused] = useState<Error | null>(null)
   const toGoogle = async (account?: string) => {
@@ -237,14 +251,31 @@ function Body({
           <a href={e.call_url!} target="_blank" rel="noopener noreferrer" className="btn-primary flex-1">
             <Video size={16} /> Join {call}
           </a>
-          {caps.data?.transcription && (
-            <button onClick={() => startMeeting(e, aboutToStart(e))} className="btn-soft flex-1">
+          {caps.data?.transcription && (!planned || near) && (
+            <button onClick={() => (near ? startMeeting(e, true) : plan.mutate(true))} disabled={plan.isPending} className="btn-soft flex-1">
               <Mic size={16} /> Transcribe
             </button>
           )}
         </div>
       )}
-      {call && !over && caps.data?.transcription && unasked && (
+      {planned && !over && (
+        <div role="status" className="mt-3 flex items-start gap-3 rounded-xl bg-accent-soft px-3 py-2.5 text-sm">
+          <AudioLines size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
+          <p className="min-w-0 flex-1">
+            <span className="font-medium">Transcribed when it starts.</span>{' '}
+            {startsAlone
+              ? 'Keep Harbour running and this Mac awake then. If they aren’t, it starts once they are.'
+              : 'The Harbour app on your Mac does it, if it’s running and the Mac is awake. A phone or a browser can’t start by itself, so there you’re asked.'}
+          </p>
+          <button onClick={() => plan.mutate(false)} disabled={plan.isPending} className="btn-fix">
+            Cancel
+          </button>
+        </div>
+      )}
+      {planned && over && d && !d.note && (
+        <p className="mt-3 text-sm text-muted">This was to be transcribed, but there’s no recording. Harbour has to be running on a Mac that’s awake.</p>
+      )}
+      {call && !over && !planned && caps.data?.transcription && unasked && (
         <p className="mt-2 text-xs text-muted">
           Harbour can offer this a minute before each meeting.{' '}
           <button onClick={() => void askToNotify()} className="font-medium text-accent hover:underline">

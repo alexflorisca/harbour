@@ -20,6 +20,12 @@ async function pretendMeeting(page: Page, inMs: number) {
       },
     }),
   )
+  let planned: string[] = []
+  await page.route('**/api/meetings/planned', (r) => {
+    // The tests' server has transcription off, so it refuses plans.
+    if (r.request().method() === 'PUT') planned = r.request().postDataJSON().on ? [r.request().postDataJSON().event_id] : []
+    return r.fulfill({ json: { events: planned } })
+  })
   const made: { title: string; event: { id: string } }[] = []
   await page.route('**/api/meetings', async (r) => {
     made.push(r.request().postDataJSON())
@@ -55,11 +61,58 @@ test('changing your mind about what to share asks instead', async ({ page }) => 
   expect(made).toEqual([])
 })
 
-test('days ahead it asks first', async ({ page }) => {
+test('days ahead it is planned, which can be called off', async ({ page }) => {
   const { made, sheet } = await pretendMeeting(page, 48 * HOUR)
-  await sheet.getByRole('button', { name: 'Transcribe' }).click()
-  await expect(setup(page).getByRole('textbox', { name: 'Name' })).toHaveValue('Kitchen plans')
+  const transcribe = sheet.getByRole('button', { name: 'Transcribe' })
+  await transcribe.click()
+  await expect(sheet.getByText('Transcribed when it starts.')).toBeVisible()
+  await expect(transcribe).toBeHidden()
+  await page.waitForTimeout(500)
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/planned.png` })
+  await page.reload()
+  await expect(sheet.getByText('Transcribed when it starts.')).toBeVisible()
+  await sheet.getByRole('button', { name: 'Cancel' }).click()
+  await expect(transcribe).toBeVisible()
   expect(made).toEqual([])
+})
+
+test('the Mac app has a planned meeting recorded when it starts, unless it was moved', async ({ page, context }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>
+    const sent: Record<string, unknown>[] = []
+    Object.assign(w, {
+      harbourMac: { meetings: 2 },
+      sent,
+      webkit: {
+        messageHandlers: {
+          recall: {
+            postMessage: (m: Record<string, unknown>) => {
+              sent.push(m)
+              if (m.type === 'callStart')
+                setTimeout(() => window.dispatchEvent(new CustomEvent('harbour:call', { detail: { state: 'started', item: m.item } })))
+            },
+          },
+        },
+      },
+    })
+  })
+  const { made, event } = await pretendMeeting(page, -60_000)
+  const later = new Date(Date.now() + 2 * HOUR).toISOString()
+  let start = later
+  await context.route('**/api/meetings/today*', (r) =>
+    r.fulfill({ json: { meetings: [{ ...event, start, end: new Date(Date.parse(start) + HOUR).toISOString(), recorded: false, planned: true }] } }),
+  )
+  await page.goto('/home')
+  const told = () => page.evaluate(() => (window as unknown as { sent: { meetings?: { planned: boolean }[] }[] }).sent.some((m) => m.meetings?.[0]?.planned))
+  await expect.poll(told).toBe(true)
+  const begin = () => page.evaluate(() => window.dispatchEvent(new CustomEvent('harbour:begin-meeting', { detail: 'call' })))
+  await begin()
+  await page.waitForTimeout(500)
+  expect(made).toEqual([])
+  start = event.start
+  await begin()
+  await expect(page.getByRole('button', { name: /^Stop/ })).toBeVisible()
+  expect(made).toEqual([expect.objectContaining({ title: 'Kitchen plans', by_itself: true })])
 })
 
 test('turning on notifications from an event brings the offer when the meeting is near', async ({ page, context }) => {
@@ -96,7 +149,8 @@ test('the buttons can be reached with the arrow keys', async ({ page }) => {
   for (let i = 0; i < 8 && !(await transcribe.evaluate((b) => b === document.activeElement)); i++) await page.keyboard.press(i % 2 ? 'ArrowRight' : 'ArrowDown')
   await expect(transcribe).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(setup(page)).toBeVisible()
+  await expect(sheet.getByText('Transcribed when it starts.')).toBeVisible()
+  await sheet.getByRole('button', { name: 'Cancel' }).click()
 })
 
 for (const [width, height] of [[1280, 560], [390, 844]])

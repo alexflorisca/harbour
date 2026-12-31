@@ -20,7 +20,7 @@ export default function Meetings({ offer }: { offer: boolean }) {
   const openRef = useRef(open)
   openRef.current = open
   useEffect(() => onStartMeeting((start) => openRef.current(start)), [])
-  useSystemNotifications(offer, (event, now) => openRef.current({ event, now }))
+  useSystemNotifications(offer, (start) => openRef.current(start))
   return (
     <>
       {/* The Mac and Android apps tell of a meeting with a notification of their own instead. */}
@@ -29,6 +29,7 @@ export default function Meetings({ offer }: { offer: boolean }) {
         <MeetingSetup
           event={setup.event}
           now={setup.now}
+          byItself={setup.byItself}
           onClose={() => setSetup(null)}
           onStarted={(s) => {
             setSetup(null)

@@ -1,4 +1,4 @@
-import type { CalendarEvent } from '../api'
+import type { CalendarEvent, Meeting } from '../api'
 
 const START = 'harbour:meeting'
 
@@ -7,6 +7,8 @@ export interface StartMeeting {
   event: CalendarEvent | null
   /** Record at once, rather than asking for its name and what to record first. */
   now: boolean
+  /** Nobody pressed anything: it was planned, and has started. */
+  byItself?: boolean
 }
 
 /** Opens the meeting recorder, for an event in the calendar or for a meeting that isn't in it. */
@@ -56,9 +58,12 @@ export function offerNow(e: CalendarEvent, now = Date.now()): boolean {
 const OFFER_BEFORE_MS = 90_000
 const OFFER_UNTIL_MS = 20 * 60_000
 
-/** Whether a press of Transcribe on an event starts recording at once. Long before it, that is more likely a slip or a
- * look at what it does, so the recorder asks first. */
-export const aboutToStart = (e: CalendarEvent, now = Date.now()) => now >= Date.parse(e.start) - 60 * 60_000
+/** Whether a press of Transcribe on an event starts recording at once. Before then it plans that for when it starts. */
+export const aboutToStart = (e: CalendarEvent, now = Date.now()) => now >= Date.parse(e.start) - 5 * 60_000
+
+/** Whether a planned meeting is to be recorded now. It may have been moved, or recorded, since the Mac app was told of it. */
+export const due = (m: Meeting, now = Date.now()) =>
+  !!m.planned && !m.recorded && now >= Date.parse(m.start) - 60_000 && now < Date.parse(m.end)
 
 interface MacBridge {
   postMessage: (message: Record<string, unknown>) => void
@@ -75,6 +80,10 @@ export const mac: MacBridge | null = (() => {
   const handler = w.webkit?.messageHandlers?.recall
   return w.harbourMac?.meetings && handler ? handler : null
 })()
+
+/** Whether this is a Mac app that starts recording planned meetings by itself. */
+export const startsAlone =
+  !!mac && ((window as unknown as { harbourMac?: { meetings?: number } }).harbourMac?.meetings ?? 0) >= 2
 
 /** Waits for the Mac app's answer about the call's sound for one note. */
 export function macCall(item: string, want: (state: string) => boolean, timeoutMs: number): Promise<MacCallEvent> {

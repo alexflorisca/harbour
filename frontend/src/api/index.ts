@@ -326,8 +326,11 @@ export const api = {
   meetingToDo: (id: string) => request<{ actions: ActionItem[] }>(`/api/meetings/${id}/to-do`),
   meetingDealtWith: (id: string, keys: string[]) => request<void>(`/api/meetings/${id}/to-do/dealt-with`, json('POST', { keys })),
   meetingsToday: (days = 1) => request<{ meetings: Meeting[] }>(`/api/meetings/today?days=${days}`),
+  /** The ids of the events to transcribe when they start. */
+  meetingsPlanned: () => request<{ events: string[] }>('/api/meetings/planned'),
+  planMeeting: (event_id: string, on: boolean) => request<{ events: string[] }>('/api/meetings/planned', json('PUT', { event_id, on })),
   /** A note for a meeting, to write in while it's recorded. */
-  newMeeting: (body: { title?: string; event?: CalendarEvent | null; notebook_id?: string | null }) =>
+  newMeeting: (body: { title?: string; event?: CalendarEvent | null; notebook_id?: string | null; by_itself?: boolean }) =>
     request<Item>('/api/meetings', json('POST', body)),
   /** The meeting's recording, which the server writes up in the note. */
   meetingRecording: (id: string, file: File, callOffset = 0) =>
