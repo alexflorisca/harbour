@@ -8,6 +8,7 @@ import { openInside } from '../lib/openLink'
 import { phoneHref } from '../lib/phones'
 import { showError } from '../lib/showError'
 import { whenLabel } from '../lib/tasks'
+import CopyButton from './CopyButton'
 import { DriveText } from './DriveText'
 import EntityChip, { entityLabel, entityName } from './EntityChip'
 import { ToolButton } from './item/parts'
@@ -136,14 +137,20 @@ function ContactCard({ contact: c }: { contact: PersonContact }) {
       <div className="min-w-0 space-y-1">
         {role && <p className="font-medium">{role}</p>}
         {c.emails.map((v) => (
-          <a key={v} href={`mailto:${v}`} className="flex items-center gap-1.5 truncate text-muted hover:text-ink">
-            <Mail size={13} className="shrink-0" /> {v}
-          </a>
+          <span key={v} className="flex items-center gap-1">
+            <a href={`mailto:${v}`} className="flex min-w-0 items-center gap-1.5 text-muted hover:text-ink">
+              <Mail size={13} className="shrink-0" /> <span className="truncate">{v}</span>
+            </a>
+            <CopyButton text={v} className="p-1" />
+          </span>
         ))}
         {phones.map((v) => (
-          <a key={v} href={phoneHref(v)} className="flex items-center gap-1.5 text-accent hover:underline">
-            <Phone size={13} className="shrink-0" /> {v}
-          </a>
+          <span key={v} className="flex items-center gap-1">
+            <a href={phoneHref(v)} className="flex items-center gap-1.5 text-accent hover:underline">
+              <Phone size={13} className="shrink-0" /> {v}
+            </a>
+            <CopyButton text={v} className="p-1" />
+          </span>
         ))}
         {mail && <p className="text-xs text-faint">{mail}</p>}
       </div>

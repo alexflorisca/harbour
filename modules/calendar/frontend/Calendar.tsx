@@ -13,7 +13,7 @@ import * as haptics from '@/lib/haptics'
 import { useScrolledHairline } from '@/lib/scrolled'
 import { useRefreshOnNewDay } from '@/lib/today'
 import { letterFor } from '@/lib/shortcuts'
-import { dialogOpen, plainKey, useKeydown } from '@/lib/useKeydown'
+import { dialogOpen, plainKey, takesText, useKeydown } from '@/lib/useKeydown'
 import { api, type Day, type Days, type Part, type Scope } from './api'
 import { useChanges } from './changes'
 import Confirm, { asks } from './Confirm'
@@ -32,9 +32,10 @@ import Upcoming from './Upcoming'
 import type { Span } from './useDragEvent'
 import { whenOf } from './words'
 import { showError } from '@/lib/showError'
-import { arrowRow, isArrow } from '@/lib/rows'
+import { arrowRow, isArrow, onRow } from '@/lib/rows'
 
-type View = 'upcoming' | 'day' | 'week' | 'month'
+const VIEWS = ['upcoming', 'day', 'week', 'month'] as const
+type View = (typeof VIEWS)[number]
 
 /** The day a step in the history opened, if it did. */
 const dayIn = (state: unknown) => (state as { day?: string } | null)?.day
@@ -191,23 +192,33 @@ export default function CalendarPage() {
     setSelected(next === 0 ? today : iso(addDays(home, next * WEEKS * 7)))
   }
 
+  /** The view beside this one, in the order of the tabs. */
+  const turn = (by: -1 | 1) => {
+    const next = VIEWS[VIEWS.indexOf(view) + by]
+    if (next) show(next)
+  }
+
   // As in Google Calendar, where it has a key for it.
   useKeydown((e) => {
     if (e.repeat || dialogOpen()) return
     const letter = letterFor(e, 'calendar', 'tudwm')
+    const shifted = e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !takesText(e.target)
     const run = {
       t: () => (view === 'upcoming' ? toTop() : show(view, today)),
       u: () => show('upcoming'),
       d: () => show('day'),
       w: () => show('week'),
       m: () => show('month'),
-      ArrowLeft: () => view !== 'upcoming' && step(-1),
-      ArrowRight: () => view !== 'upcoming' && step(1),
-    }[letter ?? (plainKey(e) ? e.key : '')]
+      ArrowLeft: () => turn(-1),
+      ArrowRight: () => turn(1),
+      'Shift ArrowLeft': () => view !== 'upcoming' && step(-1),
+      'Shift ArrowRight': () => view !== 'upcoming' && step(1),
+    }[letter ?? (plainKey(e) ? e.key : shifted ? `Shift ${e.key}` : '')]
     if (!run) return
     e.preventDefault()
-    // With a day or an event picked, the arrows go to the one beside it first.
-    if (!isArrow(e.key) || !arrowRow(e.key)) run()
+    // With an event picked, the arrows go to one beside it first. A day picked in Month keeps them, to the end of its week.
+    const picked = isArrow(e.key) && !shifted && (arrowRow(e.key) || (view === 'month' && onRow()))
+    if (!picked) run()
   })
 
   const keepClear = async (on: string, part: Part, clear: boolean) => {

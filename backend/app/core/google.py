@@ -2,6 +2,7 @@
 
 import html
 import logging
+from typing import Literal
 
 import requests
 from fastapi import Form, HTTPException, Request
@@ -193,16 +194,17 @@ routes.get("/api/integrations/calendar/connect")(google_connect)
 
 
 @routes.get("/api/auth/google")
-def google_sign_in(back: str = "/", poll: bool = False):
+def google_sign_in(back: str = "/", poll: bool = False, app: Literal["phone", "computer"] | None = None):
     """Start signing in with Google. A browser is sent straight there; the phone and Mac apps, whose web views Google
-    won't sign in, get the address to open in the system browser and a secret to wait for the result with."""
+    won't sign in, get the address to open in the system browser and a secret to wait for the result with. `app` is
+    the kind of app, from one that a link can bring back to the front."""
     # Without accounts there is no one to sign in, and this must not let a stranger connect their Google
     # account to the library; connecting goes through google_connect, behind the app token.
     if not accounts.enabled():
         raise HTTPException(404, "accounts aren't on")
     if not gdrive.configured():
         raise HTTPException(400, NOT_SET_UP)
-    url, started = gdrive.auth_url(back, poll=poll)
+    url, started = gdrive.auth_url(back, poll=poll, app=app)
     if poll:
         return {"url": url, "poll": started.poll}
     return _with_cookie(RedirectResponse(url), SIGN_IN_COOKIE, started.nonce)
@@ -319,11 +321,12 @@ def _connect_library(user: tenant.User | None, sign_in: gdrive.SignIn) -> None:
 
 def _ask_who_started(state: str, user: tenant.User | None, email: str) -> HTMLResponse:
     """For a sign-in the phone app is waiting on: its code is shown only once the person says they started it."""
+    button = "Yes, sign me in" if (accounts.pending_sign_in(state) or {}).get("app") else "Yes, I started it: show the code"
     page = _sign_in_page(
         f"<p>Signed in to Google as {html.escape(email)}.</p>"
         "<p>Did you start this in the Harbour app on your own phone or computer? If someone sent you this link, stop here "
         "and close this page.</p>"
-        + _confirm_form("/api/auth/google/reveal", "Yes, I started it: show the code", state=state))
+        + _confirm_form("/api/auth/google/reveal", button, state=state))
     return _with_cookie(page, SIGN_IN_COOKIE, accounts.await_reveal(state, user))
 
 
@@ -403,14 +406,29 @@ def _sign_in_page(body: str, status: int = 200) -> HTMLResponse:
         + body, status_code=status)
 
 
+# What opens the app with a code. The computer apps already open a search from a link, so the ones people have need no
+# update; the sign-in screen (Login.tsx) takes the code from it.
+RETURN_LINKS = {"phone": "harbour://signed-in?code=", "computer": "recall://search?q=sign-in:"}
+
+
 @routes.post("/api/auth/google/reveal")
 def google_sign_in_reveal(request: Request, state: str = Form(...)):
-    """Show the phone app's code, in the browser that signed in, once the person says they started it."""
+    """Give the phone app's code to the browser that signed in, once the person says they started it: as a link that
+    opens the app with it, where the app has one, and to type."""
+    pending = accounts.pending_sign_in(state)
     code = accounts.reveal_code(state, request.cookies.get(SIGN_IN_COOKIE, ""))
     if not code:
         return _page("This sign-in has expired. Start again in the Harbour app.", status=400)
+    # The link carries the code and no more, and the code only works together with the secret that the app which
+    # started this holds. So it does nothing in another person's Harbour, or in another app that takes the link.
+    link = RETURN_LINKS.get((pending or {}).get("app") or "", "")
     resp = _sign_in_page(
-        "<p>Type this code into the Harbour app:</p>"
+        (f'<meta http-equiv="refresh" content="0;url={link}{code}">'
+         "<p>You’re signed in to Google. Now go back to Harbour.</p>"
+         f'<p><a href="{link}{code}" style="display:inline-block;padding:.7rem 1.6rem;border-radius:.6rem;'
+         'background:#6d5dfc;color:#fff;text-decoration:none;font-weight:600">Open Harbour</a></p>'
+         '<p style="margin-top:2.5rem">If it doesn’t open, type this code into the Harbour app:</p>' if link else
+         "<p>Type this code into the Harbour app:</p>") +
         f'<p style="font:600 1.8rem ui-monospace,monospace;letter-spacing:.1em">{code}</p>'
         '<p style="color:#888;font-size:14px">Never read or send this code to anyone. Whoever has it can get into '
         "your Harbour.</p>")

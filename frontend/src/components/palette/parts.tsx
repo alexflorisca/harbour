@@ -1,5 +1,6 @@
 import { Command } from 'cmdk'
 import { Clock, Sparkles } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import type { SearchPlace } from '../../module'
 import { ItemGlyph } from '../../lib/format'
 import { recentItems, recentSearches } from '../../lib/recent'
@@ -85,8 +86,15 @@ export function SearchTips() {
 
 /** Narrows the search to one kind of thing. They keep their order while typing, with the page's own first. */
 export function Pills({ places, only, onPick }: { places: SearchPlace[]; only: string | null; onPick: (id: string | null) => void }) {
+  const line = useRef<HTMLDivElement>(null)
+  // The keyboard can choose one that's out of sight.
+  useEffect(() => {
+    // Not returned: newer browsers give a promise, which isn't a clean-up.
+    line.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [only])
   return (
     <div
+      ref={line}
       role="group"
       aria-label="What to search"
       onKeyDown={alongLine}

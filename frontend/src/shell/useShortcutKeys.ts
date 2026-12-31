@@ -14,6 +14,8 @@ interface Actions {
   speak?: () => void
   addTask: () => void
   addByAi: () => void
+  /** From something opened from the search, back to it; false when there's none to go back to. */
+  backToSearch: () => boolean
   /** Adds what the page is about; absent where a page adds nothing. */
   addHere?: () => void
 }
@@ -55,6 +57,7 @@ export function useShortcutKeys({
   addTask,
   addByAi,
   addHere,
+  backToSearch,
 }: Actions) {
   const run: Partial<Record<AppAction, () => void>> = {
     'app.search': togglePalette,
@@ -77,6 +80,7 @@ export function useShortcutKeys({
       if (held || e.shiftKey || e.defaultPrevented || e.isComposing) return
       if (typing && !(e.key === 'ArrowDown' && (e.target as HTMLElement).matches(LIST_SEARCH))) return
       if (sheetsOpen(true) > sheetsOpen() ? arrowMenu(e.key) : arrowRow(e.key)) e.preventDefault()
+      else if (e.key === 'ArrowLeft' && !e.repeat && backToSearch()) e.preventDefault()
       return
     }
     const action = appPressed(e)

@@ -34,6 +34,8 @@ There are seven home screen widgets:
 
 A new task, a journal entry, Speak and AI add open over the home screen, without starting the app. A page button or a new note opens the app there, not on Home first. You pick the pages when you add a widget, and can change them later from its settings (hold it on the home screen). Drag a widget to another size and its buttons rearrange: eight pages can be one long row, 4×2 or 2×4. The list of pages is in `Page.java`.
 
+Signing in with Google happens in the phone's browser, which then opens Harbour again, signed in. If it doesn't, type the code it shows. The iPhone, Mac, Windows and Linux apps do the same.
+
 The server must be reachable over HTTPS from the phone, for example with Tailscale Serve, and should have `HARBOUR_APP_TOKEN` set.
 
 You need JDK 21 and the Android SDK. Without Android Studio, Homebrew works and needs no admin password:

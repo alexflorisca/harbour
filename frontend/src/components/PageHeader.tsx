@@ -53,7 +53,8 @@ export default function PageHeader({
 }
 
 /**
- * A quiet header action: muted text on no fill that lifts to `raised` on hover.
+ * A quiet header action: muted text on no fill that lifts to `raised` on hover. `primary` fills it with the accent, for
+ * the one thing a page is there to start.
  * With a label it is a small pill; without one, a round icon button. Labels hide on narrow phones when `compact`.
  */
 export function HeaderButton({
@@ -65,6 +66,7 @@ export function HeaderButton({
   active,
   disabled,
   compact,
+  primary,
   href,
   ...rest
 }: {
@@ -78,15 +80,18 @@ export function HeaderButton({
   active?: boolean
   disabled?: boolean
   compact?: boolean
+  primary?: boolean
   href?: string
   'aria-label'?: string
   'aria-pressed'?: boolean
   'aria-expanded'?: boolean
 }) {
   const className = clsx(
-    'press flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-medium transition hover:bg-raised hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent',
+    'flex h-8 items-center justify-center gap-1.5 rounded-full text-xs font-medium disabled:opacity-40',
     label ? 'px-3' : 'w-8',
-    active ? 'text-accent' : 'text-muted',
+    primary
+      ? 'btn-accent bg-accent text-white'
+      : ['press transition hover:bg-raised hover:text-ink disabled:hover:bg-transparent', active ? 'text-accent' : 'text-muted'],
   )
   const body = (
     <>

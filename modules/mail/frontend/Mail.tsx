@@ -140,7 +140,7 @@ export default function MailPage() {
                 title={v.refreshed_at ? `Checked ${smartDate(v.refreshed_at)}` : 'Check for new mail'}
               />
               {v.can_act && !floating && (
-                <HeaderButton icon={Pencil} label="New email" compact title="New email (C)" onClick={() => compose('new')} />
+                <HeaderButton icon={Pencil} label="New email" compact primary title="New email (C)" onClick={() => compose('new')} />
               )}
             </>
           )

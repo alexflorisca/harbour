@@ -18,6 +18,11 @@ const IN_LISTS: Shortcut[] = [
   ['↵', 'Open'],
   ['Esc', 'Close, or clear the selection'],
 ]
+const SEARCH: Shortcut[] = [
+  ['↓', 'To the first result'],
+  ['← →', 'Change what’s searched'],
+  ['←', 'From what you opened, back to the search'],
+]
 const NOTES: Shortcut[] = [
   ['⌘click', 'Select several'],
   ['⌘⌫', 'Move to trash'],
@@ -45,6 +50,7 @@ export default function Shortcuts({ places, onClose }: { places: Place[]; onClos
     { title: 'Go to', keys: now(places.map(goAction)).map(([key, what]) => [`G then ${key}`, what]) },
     { title: 'Lists', keys: [...now(LISTS), ...IN_LISTS] },
     { title: 'Anywhere', keys: [...now(ANYWHERE), ...ALWAYS] },
+    { title: 'Search', keys: SEARCH },
     { title: 'Notes', keys: NOTES },
     ...modules.flatMap((m) => {
       if (!m.shortcuts) return []
