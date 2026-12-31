@@ -1,4 +1,4 @@
-import { addDays, differenceInMinutes, format, max, min, parseISO, startOfDay } from 'date-fns'
+import { addDays, differenceInMinutes, format, max, min, parseISO, startOfDay, startOfMinute } from 'date-fns'
 import type { CalendarEvent } from '@/api'
 import type { Day } from './api'
 
@@ -89,7 +89,7 @@ export function moments(d: Day, now = new Date()): Moment[] {
   const timed = d.events.filter((e) => !e.all_day).sort((a, b) => a.start.localeCompare(b.start))
   const out: Moment[] = []
   let cursor = new Date(from.getTime() + DAY_STARTS * 3600_000)
-  if (isToday && now > cursor) cursor = now
+  if (isToday && now > cursor) cursor = startOfMinute(now)
   let nowPlaced = !isToday
   const end = new Date(from.getTime() + DAY_ENDS * 3600_000)
 

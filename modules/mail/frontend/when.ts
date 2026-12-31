@@ -1,4 +1,5 @@
-import { addDays, differenceInCalendarDays, format, isThisYear, nextMonday, parseISO, set } from 'date-fns'
+import { addDays, differenceInCalendarDays, format, nextMonday, parseISO, set } from 'date-fns'
+import { saysYear } from '@/lib/year'
 
 /** A moment to bring an email back, and what to call it. */
 export interface When {
@@ -49,6 +50,6 @@ export function whenWords(iso: string, now = new Date()): string {
         ? 'tomorrow'
         : days > 1 && days < 7
           ? `on ${format(d, 'EEEE')}`
-          : `on ${format(d, isThisYear(d) ? 'd MMMM' : 'd MMMM yyyy')}`
+          : `on ${format(d, saysYear(d, now) ? 'd MMMM yyyy' : 'd MMMM')}`
   return `${day} at ${format(d, 'HH:mm')}`
 }

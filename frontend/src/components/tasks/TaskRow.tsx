@@ -10,7 +10,7 @@ import { leaveRow, row } from '../../lib/rows'
 import { hasLinks } from '../TextLinks'
 import { TaskLinks } from '../TaskText'
 import { format } from 'date-fns'
-import { DueDate, PriorityChoice, RepeatChoice, TimeChoice, WAITS } from './choices'
+import { DueDate, PriorityChoice, RepeatChoice, TimeChoice, Waits, WAITS, WAITS_ICON } from './choices'
 import { keepsStill, TaskQuestion } from './TaskQuestion'
 import { useBreakDown } from './BreakDown'
 import { useOpenTask } from './useOpenTask'
@@ -125,8 +125,12 @@ export function TaskRow({
               )}
               {!task.done && !isSubtask && !task.shared_by && <WaitChoice task={task} onChange={change} />}
               {!task.done && !isSubtask && (
-                <button onClick={() => setAddingSub(true)} className={clsx('items-center gap-1 hover:text-ink', WAITS)}>
-                  <Plus size={11} /> Subtask
+                <button
+                  onClick={() => setAddingSub(true)}
+                  title="Add a subtask"
+                  className={clsx('items-center gap-1 hover:text-ink', WAITS)}
+                >
+                  <Plus className={WAITS_ICON} /> <Waits>Subtask</Waits>
                 </button>
               )}
               {showList && task.list && !isSubtask && <span>#{task.list}</span>}

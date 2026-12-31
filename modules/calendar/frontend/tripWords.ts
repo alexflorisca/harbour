@@ -1,6 +1,7 @@
 import { differenceInCalendarDays, format, isSameYear, parseISO } from 'date-fns'
 import type { HomeLine } from '@/module'
 import { plural } from '@/lib/format'
+import { saysYear } from '@/lib/year'
 import type { Trip } from './api'
 import { iso } from './dates'
 
@@ -8,12 +9,12 @@ export const tripPage = (t: Pick<Trip, 'id'>) => `/trips?trip=${t.id}`
 
 const apart = (from: string, to: string) => differenceInCalendarDays(parseISO(to), parseISO(from))
 
-/** "Fri 15 to Mon 18 January", with the year when it isn't this one. */
+/** "Fri 15 to Mon 18 January", with the year when that is far off. */
 export function tripDays(t: Trip, now: Date): string {
   const [first, last] = [parseISO(t.first), parseISO(t.last)]
-  const end = format(last, `EEE d MMMM${isSameYear(last, now) ? '' : ' yyyy'}`)
+  const end = format(last, `EEE d MMMM${saysYear(last, now) ? ' yyyy' : ''}`)
   if (t.first === t.last) return end
-  const start = t.first.slice(0, 7) === t.last.slice(0, 7) ? 'EEE d' : isSameYear(first, last) ? 'EEE d MMMM' : 'EEE d MMMM yyyy'
+  const start = t.first.slice(0, 7) === t.last.slice(0, 7) ? 'EEE d' : isSameYear(first, last) || !saysYear(last, now) ? 'EEE d MMMM' : 'EEE d MMMM yyyy'
   return `${format(first, start)} to ${end}`
 }
 

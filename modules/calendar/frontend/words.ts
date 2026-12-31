@@ -1,13 +1,14 @@
-import { addDays, differenceInCalendarDays, differenceInMinutes, format, isSameDay, isSameYear, parseISO } from 'date-fns'
+import { addDays, differenceInCalendarDays, differenceInMinutes, format, isSameDay, parseISO } from 'date-fns'
 import type { CalendarEvent } from '@/api'
 import type { EventDetails, When } from './api'
 import { dayName, iso } from './dates'
+import { saysYear } from '@/lib/year'
 import { duration } from './shape'
 
 /** When an event is, in two lines: the hours large, and the day and length under them. */
 export function whenWords(e: CalendarEvent, now: Date): { main: string; detail: string } {
   const start = parseISO(e.start)
-  const dated = (d: Date, day = 'EEEE') => format(d, `${day} d MMMM${isSameYear(d, now) ? '' : ' yyyy'}`)
+  const dated = (d: Date, day = 'EEEE') => format(d, `${day} d MMMM${saysYear(d, now) ? ' yyyy' : ''}`)
   const near = Math.abs(differenceInCalendarDays(start, now)) <= 1 && start >= addDays(now, -1)
   const name = near && /^To/.test(dayName(iso(start))) ? `${dayName(iso(start))}, ` : ''
   if (e.all_day) {
