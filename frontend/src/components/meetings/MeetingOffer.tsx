@@ -3,23 +3,17 @@ import { format, parseISO } from 'date-fns'
 import { Mic, Users, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { api, type CalendarEvent } from '../../api'
-import { canNotify } from '../../lib/notify'
-import { dismiss, dismissed, mac, meetingKey, offerNow } from '../../lib/meetings'
-
-/** A notification from the browser itself, for a page open in Chrome, Safari or Firefox. The Mac and Android apps
- * show their own. */
-const canBrowserNotify = !mac && !canNotify && typeof Notification !== 'undefined'
-
-function askToNotify() {
-  if (canBrowserNotify && Notification.permission === 'default') void Notification.requestPermission().catch(() => undefined)
-}
+import { askToNotify, browserNotifies } from '../../lib/meetingNotices'
+import { dismiss, dismissed, meetingKey, offerNow } from '../../lib/meetings'
 
 /** A floating card when one of today's meetings is about to start or has just started. */
-export function MeetingOffer({ onRecord }: { onRecord: (event: CalendarEvent) => void }) {
+export function MeetingOffer({ onRecord }: { onRecord: (event: CalendarEvent, now: boolean) => void }) {
   const today = useQuery({
     queryKey: ['meetings', 'today'],
     queryFn: () => api.meetingsToday(),
     refetchInterval: 5 * 60_000,
+    // The page is usually behind the call's own window when a meeting is near.
+    refetchIntervalInBackground: true,
     refetchOnWindowFocus: true,
   })
   const [now, setNow] = useState(() => Date.now())
@@ -34,7 +28,7 @@ export function MeetingOffer({ onRecord }: { onRecord: (event: CalendarEvent) =>
   const recordRef = useRef(onRecord)
   recordRef.current = onRecord
   useEffect(() => {
-    if (!meeting || !key || !canBrowserNotify || Notification.permission !== 'granted') return
+    if (!meeting || !key || !browserNotifies()) return
     const told = sessionStorage.getItem('meeting-notified')?.split('\n') ?? []
     if (told.includes(key)) return
     sessionStorage.setItem('meeting-notified', [...told, key].slice(-20).join('\n'))
@@ -44,7 +38,8 @@ export function MeetingOffer({ onRecord }: { onRecord: (event: CalendarEvent) =>
     })
     n.onclick = () => {
       window.focus()
-      recordRef.current(meeting)
+      // Browsers share a call's sound only on a press in the page, so this asks for one.
+      recordRef.current(meeting, false)
       n.close()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -53,7 +48,7 @@ export function MeetingOffer({ onRecord }: { onRecord: (event: CalendarEvent) =>
   const start = parseISO(meeting.start)
   const started = start.getTime() <= now
   const later = () => {
-    askToNotify()
+    void askToNotify()
     dismiss(meeting)
     setHidden((n) => n + 1)
   }
@@ -81,8 +76,8 @@ export function MeetingOffer({ onRecord }: { onRecord: (event: CalendarEvent) =>
         </button>
         <button
           onClick={() => {
-            askToNotify()
-            onRecord(meeting)
+            void askToNotify()
+            onRecord(meeting, true)
           }}
           className="btn-primary"
         >

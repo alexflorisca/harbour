@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarEvent } from '../api'
-import { offerNow } from './meetings'
+import { aboutToStart, offerNow } from './meetings'
 
 const at = Date.parse('2026-12-21T10:00:00Z')
 const meeting: CalendarEvent = {
@@ -17,10 +17,15 @@ const min = 60_000
 
 describe('offerNow', () => {
   it('offers a meeting from just before it starts until a while into it', () => {
-    expect(offerNow(meeting, at - 5 * min)).toBe(false)
-    expect(offerNow(meeting, at - 2 * min)).toBe(true)
+    expect(offerNow(meeting, at - 2 * min)).toBe(false)
+    expect(offerNow(meeting, at - min)).toBe(true)
     expect(offerNow(meeting, at + 15 * min)).toBe(true)
     expect(offerNow(meeting, at + 25 * min)).toBe(false)
+  })
+  it('starts recording at once only near the meeting', () => {
+    expect(aboutToStart(meeting, at - 24 * 60 * min)).toBe(false)
+    expect(aboutToStart(meeting, at - 10 * min)).toBe(true)
+    expect(aboutToStart(meeting, at + 5 * min)).toBe(true)
   })
   it('stops at the end of a short meeting, and never offers other events', () => {
     expect(offerNow({ ...meeting, end: '2026-12-21T10:10:00Z' }, at + 12 * min)).toBe(false)

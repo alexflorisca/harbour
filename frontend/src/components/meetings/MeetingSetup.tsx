@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Mic, MonitorSpeaker, Upload } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { api, type CalendarEvent } from '../../api'
@@ -10,13 +10,16 @@ import SheetHeader from '../SheetHeader'
 import Sheet from '../Sheet'
 import { macRecordsCall, micAndCall, shareCall, type Session } from './recording'
 
-/** What to call the meeting, whether to record the call's sound too, then start; or pick a recording to write up. */
+/** What to call the meeting, whether to record the call's sound too, then start; or pick a recording to write up.
+ * With `now` it starts by itself, and asks only if that didn't work, such as when no window was chosen to share. */
 export function MeetingSetup({
   event,
+  now,
   onClose,
   onStarted,
 }: {
   event: CalendarEvent | null
+  now: boolean
   onClose: () => void
   onStarted: (s: Session) => void
 }) {
@@ -24,7 +27,7 @@ export function MeetingSetup({
   const navigate = useNavigate()
   const [title, setTitle] = useState(event?.title ?? '')
   const [withCall, setWithCall] = useState(() => canRecordCall && (!!event?.call_url || localStorage.getItem('meeting-call') === '1'))
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState(now)
   const [error, setError] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -73,6 +76,15 @@ export function MeetingSetup({
       setError(describeError(e))
     }
   }
+
+  const began = useRef(false)
+  const startRef = useRef(start)
+  startRef.current = start
+  useEffect(() => {
+    if (!now || began.current) return
+    began.current = true
+    void startRef.current()
+  }, [now])
 
   const fromFile = async (file: File) => {
     setBusy(true)

@@ -3,7 +3,7 @@ import AVFoundation
 import ScreenCaptureKit
 @preconcurrency import UserNotifications
 
-/// Meetings in the Mac app: a notification a few minutes before each one offering to transcribe it, and recording
+/// Meetings in the Mac app: a notification a minute before each one offering to transcribe it, and recording
 /// the call's sound, which the web view can't. The page sends the meetings to notify about and asks for the call's
 /// sound; answers go back to it as `harbour:` events.
 @MainActor
@@ -11,7 +11,7 @@ final class Meetings: NSObject, UNUserNotificationCenterDelegate {
     static let category = "harbour.meeting"
     nonisolated private static let prefix = "meeting:"
     /// How long before a meeting the notification comes.
-    private static let lead: TimeInterval = 3 * 60
+    private static let lead: TimeInterval = 60
 
     private let server: () -> URL
     private let page: () -> Browser
@@ -53,7 +53,7 @@ final class Meetings: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: Notifications
 
-    /// Replaces the scheduled meeting notifications with one for each meeting still more than a few minutes away.
+    /// Replaces the scheduled meeting notifications with one for each meeting still more than a minute away.
     private func schedule(_ meetings: [[String: Any]]) {
         let center = UNUserNotificationCenter.current()
         let iso = ISO8601DateFormatter()
@@ -108,7 +108,7 @@ final class Meetings: NSObject, UNUserNotificationCenterDelegate {
                     self.tell("harbour:dismiss-meeting", key)
                 } else if action != UNNotificationDismissActionIdentifier {
                     self.show()
-                    self.tell("harbour:open-meeting", key)
+                    self.tell(action == "transcribe" ? "harbour:transcribe-meeting" : "harbour:open-meeting", key)
                 }
             }
             completionHandler()

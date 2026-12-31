@@ -1,12 +1,13 @@
 """Google Calendar: today's events for the Today page, and adding reminders as events. It shares the Google
 connection with Drive and Gmail."""
 
+import html
 import json
 import logging
 import re
 import threading
 from datetime import UTC, date, datetime, timedelta
-from urllib.parse import quote, urlencode
+from urllib.parse import parse_qs, quote, urlencode, urlsplit
 from uuid import uuid4
 
 from . import cached, tenant
@@ -180,10 +181,22 @@ def event(event_id: str, account: str = "") -> dict | None:
 
 # Where calls happen: an address for one of these in the location or description makes an event a meeting.
 CALL_URL = re.compile(
-    r"https://(?:[\w-]+\.)*(?:zoom\.us|meet\.google\.com|teams\.microsoft\.com|teams\.live\.com|webex\.com|"
+    r"https://(?:[\w-]+\.)*(?:zoom\.us|zoomgov\.com|meet\.google\.com|teams\.microsoft\.(?:com|us)|teams\.live\.com|teams\.cloud\.microsoft|webex\.com|"
     r"whereby\.com|meet\.jit\.si|gotomeeting\.com|chime\.aws|around\.co|discord\.gg|slack\.com/huddle)[^\s<>\"')]*",
     re.IGNORECASE,
 )
+
+
+# Outlook puts links in invitations behind an address of its own, with the real one inside.
+SAFE_LINK = re.compile(r"https://[\w.-]+\.safelinks\.protection\.outlook\.(?:com|us)/[^\s<>\"')]*", re.IGNORECASE)
+
+
+def _call_in(text: str) -> str | None:
+    """The first address of a call in an event's words, which may be HTML."""
+    text = html.unescape(text)
+    text = SAFE_LINK.sub(lambda m: (parse_qs(urlsplit(m[0]).query).get("url") or [""])[0], text)
+    m = CALL_URL.search(text)
+    return m[0].rstrip(".,;:!?") if m else None
 
 
 def meeting_of(e: dict) -> dict:
@@ -200,8 +213,7 @@ def meeting_of(e: dict) -> dict:
         None,
     )
     if not call:
-        m = CALL_URL.search(f"{e.get('location') or ''} {e.get('description') or ''}")
-        call = m[0] if m else None
+        call = _call_in(f"{e.get('location') or ''} {e.get('description') or ''}")
     if not others and not call:
         return {"meeting": False}
     return {
