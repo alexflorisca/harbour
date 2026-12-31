@@ -4,6 +4,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { serverUrl } from '@/api'
 import { LinkedText } from '@/components/LinkedText'
 import { driveLink, driveName } from '@/lib/driveLinks'
+import { useKeysBack } from '@/lib/frameKeys'
 import { openLink as openWeb } from '@/lib/openLink'
 import { linkPhones } from '@/lib/phones'
 import { useLatest } from '@/lib/useLatest'
@@ -136,6 +137,7 @@ function HtmlBody({
   // What a tap does can change without the message being drawn again.
   const linked = useLatest(onLink)
   const ref = useRef<HTMLIFrameElement>(null)
+  useKeysBack(ref)
   const [height, setHeight] = useState(120)
   const dark = useDark()
   const qc = useQueryClient()

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useKeydown } from '../../lib/useKeydown'
+import { useEscape } from '../../lib/useKeydown'
 
 /** Which rows of a list are ticked. A list that changes to show something else starts with none. */
 export function useSelection(listKey: string) {
@@ -14,9 +14,7 @@ export function useSelection(listKey: string) {
   useEffect(clear, [listKey])
 
   const choosing = selecting || selected.size > 0
-  useKeydown((e) => {
-    if (e.key === 'Escape') clear()
-  }, choosing)
+  useEscape(clear, choosing)
 
   /** Changes the selection if the click was meant to. False when it should open the row instead. */
   const click = (e: React.MouseEvent, id: string, ids: string[]) => {

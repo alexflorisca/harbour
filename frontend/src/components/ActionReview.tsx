@@ -13,7 +13,6 @@ export { default as Sheet } from './Sheet'
 import Sheet from './Sheet'
 import { CloseButton } from './SheetHeader'
 import { plural } from '../lib/format'
-import { useEscape } from '../lib/useKeydown'
 
 const kindOf = (a: VoiceAction) => (a.type === 'module' ? a.kind : a.type)
 
@@ -49,7 +48,6 @@ export default function ActionReview({
   onClose: () => void
   onSaved?: () => void
 } & Choices) {
-  useEscape(onClose)
   return (
     // Closing would lose what was said or scanned, so a slip of the finger can't.
     <Sheet label={label} onClose={onClose} swipeToClose={false}>

@@ -76,7 +76,7 @@ export function ManualRow({ account: a, onChange }: { account: Account; onChange
             value={balance}
             onChange={(e) => setBalance(e.target.value)}
             onBlur={saveBalance}
-            onKeyDown={(e) => (e.key === 'Enter' ? saveBalance() : e.key === 'Escape' && setBalance(null))}
+            onKeyDown={(e) => (e.key === 'Enter' ? saveBalance() : e.key === 'Escape' && (e.preventDefault(), setBalance(null)))}
             inputMode="decimal"
             enterKeyHint="done"
             aria-label="Balance"

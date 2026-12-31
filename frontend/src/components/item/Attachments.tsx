@@ -10,6 +10,7 @@ import { bytes, Highlight, hitRegex } from '../../lib/format'
 import { hasPdfViewer } from '../../lib/ios'
 import { readable } from './media'
 import { RemoveButton } from './parts'
+import { useEscape } from '../../lib/useKeydown'
 
 /** A PDF, opened at the first page the search words are on, with a link to each other page they are on. */
 export function PdfView({
@@ -130,8 +131,9 @@ export function PdfPages<Pages extends { count: number }>({
 
 function PageZoom({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
   useClockOnBlack()
+  useEscape(onClose)
   return (
-    <div className="fixed inset-0 z-50 overflow-auto bg-black pt-[env(safe-area-inset-top)]">
+    <div role="dialog" aria-label={alt} className="fixed inset-0 z-50 overflow-auto bg-black pt-[env(safe-area-inset-top)]">
       <button
         onClick={onClose}
         aria-label="Close"

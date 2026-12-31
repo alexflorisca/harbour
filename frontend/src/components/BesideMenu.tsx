@@ -2,6 +2,7 @@ import { Columns2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { markBeside, wantsBeside } from '../lib/split'
 import { useIsMobile } from '../lib/useIsMobile'
+import { useEscape } from '../lib/useKeydown'
 
 /**
  * Side by side from a list of places (the sidebar, the rail): Shift-click a place, or right-click it and pick
@@ -10,15 +11,13 @@ import { useIsMobile } from '../lib/useIsMobile'
 export function useBesideMenu() {
   const mobile = useIsMobile()
   const [at, setAt] = useState<{ x: number; y: number; target: HTMLElement } | null>(null)
+  useEscape(() => setAt(null), !!at)
   useEffect(() => {
     if (!at) return
     const close = () => setAt(null)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
-    window.addEventListener('keydown', onKey)
     window.addEventListener('resize', close)
     window.addEventListener('scroll', close, true)
     return () => {
-      window.removeEventListener('keydown', onKey)
       window.removeEventListener('resize', close)
       window.removeEventListener('scroll', close, true)
     }

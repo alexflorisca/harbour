@@ -1,5 +1,7 @@
+import { useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api, driveContentUrl, drivePageUrl, drivePdfUrl } from '../../api'
+import { useKeysBack } from '../../lib/frameKeys'
 import { hasPdfViewer } from '../../lib/ios'
 import { PhoneLinks } from '../TextLinks'
 import { PdfPages } from '../item/Attachments'
@@ -30,6 +32,8 @@ export function DrivePreview({
   query?: string
 }) {
   const { id, name, mime } = file
+  const frame = useRef<HTMLIFrameElement>(null)
+  useKeysBack(frame)
   const url = driveContentUrl(id)
   switch (shownAs(file)) {
     case 'pdf': {
@@ -46,6 +50,7 @@ export function DrivePreview({
       const src = OFFICE.test(mime) ? drivePdfUrl(id) : url
       return (
         <iframe
+          ref={frame}
           title={name}
           src={`${src}#view=FitH${query ? `&search=${encodeURIComponent(query)}` : ''}`}
           className="h-[75vh] w-full rounded-xl border border-line bg-raised"

@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { arrowMenu, arrowRow, isArrow, LIST_SEARCH, stepRow } from '../lib/rows'
-import { dialogOpen, sheetsOpen, plainKey, takesText, useKeydown } from '../lib/useKeydown'
+import { dialogOpen, keyUsed, sheetsOpen, plainKey, takesText, useKeydown } from '../lib/useKeydown'
 import { appPressed, goAction, keysOf, letterFor, type AppAction } from '../lib/shortcuts'
 import type { Place } from './places'
 
@@ -70,7 +70,7 @@ export function useShortcutKeys({
     'app.shortcuts': toggleShortcuts,
   }
   useKeydown((e) => {
-    if (e.key === 'Escape' && !dialogOpen() && leaveFocus()) return
+    if (e.key === 'Escape' && !keyUsed(e) && !dialogOpen() && leaveFocus()) return
     // The Mac, Windows and Linux apps ask for a new note by sending ⌥N, whatever its keys are here.
     if (!e.isTrusted && e.altKey && e.code === 'KeyN') return newNote()
     const typing = takesText(e.target)

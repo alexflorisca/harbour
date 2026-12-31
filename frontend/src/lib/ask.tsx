@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import { sheetHost } from './leaving'
 import { useSheetSwipe } from './useSheetSwipe'
+import { useEscape } from './useKeydown'
 
 type Question = {
   title: string
@@ -58,11 +59,9 @@ function Sheet({ q }: { q: Pending }) {
   const [panel, setPanel] = useState<HTMLElement | null>(null)
   useSheetSwipe(panel, panel?.parentElement ?? null, text.trim() === (q.input?.value ?? ''), cancel)
 
+  useEscape(cancel)
   useEffect(() => {
     if (!q.input) primary.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && cancel()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return createPortal(

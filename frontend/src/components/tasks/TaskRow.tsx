@@ -200,7 +200,7 @@ export function TaskRow({
                 addSub.mutate(text)
                 e.currentTarget.value = ''
               }
-              if (e.key === 'Escape') setAddingSub(false)
+              if (e.key === 'Escape') (e.preventDefault(), setAddingSub(false))
             }}
             onBlur={(e) => !e.target.value.trim() && setAddingSub(false)}
             className="min-w-0 flex-1 bg-transparent text-[0.9375rem] outline-none md:text-sm"

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useClockOnBlack } from '@/lib/clock'
 import { plural } from '@/lib/format'
 import { newId } from '@/lib/newId'
+import { useEscape } from '@/lib/useKeydown'
 
 export const canUseCamera = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
@@ -51,6 +52,8 @@ export default function Camera({ onDone, onUnavailable }: { onDone: (files: File
     shots.forEach((s) => URL.revokeObjectURL(s.url))
     onDone(files)
   }
+
+  useEscape(() => close([]))
 
   const snap = () => {
     const v = video.current
