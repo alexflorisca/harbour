@@ -335,11 +335,19 @@ def from_structure(told, number: str = "", depth: int = 0) -> Part:
                 _file_name(mime, _name(about, params)))
 
 
+class _Bounded(policy.Compat32):
+    """What says how a part is made, no longer than anyone needs: Python goes over all of it again for each thing in it."""
+
+    def header_source_parse(self, sourcelines):
+        name, value = super().header_source_parse(sourcelines)
+        return name, value[:MAX_HEADER] if name.lower().startswith("content-") else value
+
+
 def from_whole(content: bytes) -> tuple[bytes, Part]:
     """A whole email's headers and its parts, for a server that can't say what the parts are."""
     header = re.split(rb"\r?\n\r?\n", content, maxsplit=1)[0]
     try:
-        return header, _taken_apart(message_from_bytes(content, policy=policy.compat32))
+        return header, _taken_apart(message_from_bytes(content, policy=_Bounded()))
     except (RecursionError, ValueError, LookupError):
         # Parts inside parts, over and over. It's shown by its headers, and says so.
         return header, Part("1", "text/plain", encoding="8bit", content=b"[This email is made in a way Harbour can't read.]")
