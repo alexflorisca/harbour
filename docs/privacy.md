@@ -40,6 +40,10 @@ An agent may pass on what it reads, so the rules always apply. Items with a secr
 
 **Claude's own apps**, once [Harbour is opened to them](claude.md) and the person has allowed it: what Claude looks up goes to Anthropic, as anything said to Claude does. The Journal isn't there to be read. Harbour keeps when each Claude was connected and last used, and only fingerprints of its keys.
 
+## To your own small apps
+
+A key made in **Settings → Connections**, such as the [Raycast extension](../extension/raycast/README.md)'s, lets an app on the person's own computer read and add things as they would. It is them looking, not an AI, so nothing is cut. It can only make the requests listed in `backend/app/app_keys.py`: never the journal's entries, the Money page, settings, deleting or sending. A search can still find a payment, as it does in the app. Harbour keeps only a fingerprint of the key.
+
 ## Elsewhere
 
 - **Google Drive backup**, when turned on: every file and a daily copy of the database, to the person's own Drive. It is a full copy, so it holds everything, the journal and private notes included. It is not encrypted by Harbour. Sign-ins and keys are left out.

@@ -671,6 +671,14 @@ export interface ClaudeApp {
   links: { id: string; created_at: string; last_used: string }[]
 }
 
+/** A key one of the person's own small apps uses, such as Raycast. The key itself is shown only when it is made. */
+export interface AppKey {
+  id: string
+  name: string
+  created_at: string
+  last_used: string | null
+}
+
 /** What Claude asked for when it sent someone to the page that lets it in, and their answer. */
 export interface ClaudeAsked {
   allow: boolean

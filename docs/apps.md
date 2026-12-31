@@ -144,3 +144,7 @@ The **Windows and Linux** workflow builds all of them on GitHub and tries each o
 ## Chrome extension
 
 Saves the page you're on to Harbour. See [its README](../extension/chrome/README.md).
+
+## Raycast extension
+
+Add, search, ask and tick off from [Raycast](https://raycast.com) on a Mac, whatever app you're in. See [its README](../extension/raycast/README.md).

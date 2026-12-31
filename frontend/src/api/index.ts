@@ -6,6 +6,7 @@ import { queryClient, sendOrKeep } from '../offline/outbox'
 import { failure, form, json, query, request, send } from './client'
 import { driveContentUrl } from './urls'
 import type {
+  AppKey,
   ActionItem,
   AiSettings,
   Alert,
@@ -212,6 +213,9 @@ export const api = {
   calendarToday: () => request<{ version?: string; connected: boolean; events: CalendarEvent[]; error?: string }>('/api/calendar/today'),
   claudeApp: () => request<ClaudeApp>('/api/claude'),
   answerClaude: (asked: ClaudeAsked) => request<{ go: string }>('/api/claude/answer', json('POST', asked)),
+  appKeys: () => request<AppKey[]>('/api/keys'),
+  makeAppKey: (name: string) => request<{ key: string }>('/api/keys', json('POST', { name })),
+  removeAppKey: (id: string) => request<void>(`/api/keys/${id}`, { method: 'DELETE' }),
   disconnectClaude: (id: string) => request<void>(`/api/claude/links/${id}`, { method: 'DELETE' }),
   calendarFeed: () => request<{ url: string }>('/api/reminders/feed'),
   revisions: (id: string) => request<Revision[]>(`/api/items/${id}/revisions`),

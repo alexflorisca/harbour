@@ -1,0 +1,302 @@
+{
+  "$schema": "https://www.raycast.com/schemas/extension.json",
+  "name": "harbour",
+  "title": "Harbour",
+  "description": "Add to your Harbour, search and ask it, and see your day.",
+  "icon": "icon.png",
+  "author": "alexflorisca",
+  "platforms": [
+    "macOS"
+  ],
+  "categories": [
+    "Productivity"
+  ],
+  "license": "AGPL-3.0-only",
+  "private": true,
+  "commands": [
+    {
+      "name": "quick-add",
+      "title": "Quick Add",
+      "subtitle": "Harbour",
+      "description": "Say what you want to add or do in your own words, and check it before it's saved",
+      "mode": "view",
+      "keywords": [
+        "ai",
+        "new",
+        "create"
+      ],
+      "arguments": [
+        {
+          "name": "text",
+          "placeholder": "Lunch with Sam on Friday at 1",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "search",
+      "title": "Search Harbour",
+      "subtitle": "Harbour",
+      "description": "Find notes, files, emails, events, tasks and people",
+      "mode": "view",
+      "keywords": [
+        "find",
+        "notes",
+        "recent"
+      ]
+    },
+    {
+      "name": "ask",
+      "title": "Ask Harbour",
+      "subtitle": "Harbour",
+      "description": "Get an answer from your notes, emails, calendar and tasks",
+      "mode": "view",
+      "keywords": [
+        "ai",
+        "question"
+      ],
+      "arguments": [
+        {
+          "name": "question",
+          "placeholder": "When is the boiler service due?",
+          "type": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "today",
+      "title": "Today",
+      "subtitle": "Harbour",
+      "description": "What's on, what there is to do, and today's habits",
+      "mode": "view",
+      "keywords": [
+        "agenda",
+        "home"
+      ]
+    },
+    {
+      "name": "add-task",
+      "title": "Add Task",
+      "subtitle": "Harbour",
+      "description": "Add a task, with its day, time and #list in the same line",
+      "mode": "no-view",
+      "keywords": [
+        "new",
+        "todo",
+        "reminder"
+      ],
+      "arguments": [
+        {
+          "name": "text",
+          "placeholder": "Call the dentist tomorrow 3pm #home",
+          "type": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "tasks",
+      "title": "Tasks",
+      "subtitle": "Harbour",
+      "description": "See, tick off, move and add tasks",
+      "mode": "view",
+      "keywords": [
+        "todo",
+        "lists"
+      ]
+    },
+    {
+      "name": "add-shopping",
+      "title": "Add to Shopping List",
+      "subtitle": "Harbour",
+      "description": "Add one thing, or several with commas between them",
+      "mode": "no-view",
+      "keywords": [
+        "buy",
+        "groceries"
+      ],
+      "arguments": [
+        {
+          "name": "things",
+          "placeholder": "Milk, 6 eggs, bread",
+          "type": "text",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "shopping-list",
+      "title": "Shopping List",
+      "subtitle": "Harbour",
+      "description": "What there is to buy, by aisle",
+      "mode": "view",
+      "keywords": [
+        "buy",
+        "groceries"
+      ]
+    },
+    {
+      "name": "new-note",
+      "title": "New Note",
+      "subtitle": "Harbour",
+      "description": "Write a note in Markdown",
+      "mode": "view",
+      "keywords": [
+        "create",
+        "write"
+      ]
+    },
+    {
+      "name": "save-selection",
+      "title": "Save Selected Text",
+      "subtitle": "Harbour",
+      "description": "Keep the text selected in any app as a note",
+      "mode": "no-view",
+      "keywords": [
+        "note",
+        "clip"
+      ]
+    },
+    {
+      "name": "save-page",
+      "title": "Save Web Page",
+      "subtitle": "Harbour",
+      "description": "Keep the page in your browser, or the address on the clipboard, as a note",
+      "mode": "no-view",
+      "keywords": [
+        "clip",
+        "bookmark",
+        "url"
+      ]
+    },
+    {
+      "name": "save-files",
+      "title": "Save Selected Files",
+      "subtitle": "Harbour",
+      "description": "Add the files selected in Finder",
+      "mode": "no-view",
+      "keywords": [
+        "upload",
+        "finder",
+        "document"
+      ]
+    },
+    {
+      "name": "journal",
+      "title": "Write in Journal",
+      "subtitle": "Harbour",
+      "description": "Add an entry to your journal",
+      "mode": "view",
+      "keywords": [
+        "diary"
+      ]
+    },
+    {
+      "name": "calendar",
+      "title": "Calendar",
+      "subtitle": "Harbour",
+      "description": "The next four weeks, and joining calls",
+      "mode": "view",
+      "keywords": [
+        "events",
+        "meetings",
+        "agenda"
+      ]
+    },
+    {
+      "name": "habits",
+      "title": "Habits",
+      "subtitle": "Harbour",
+      "description": "Tick off today's habits",
+      "mode": "view"
+    },
+    {
+      "name": "contacts",
+      "title": "Contacts",
+      "subtitle": "Harbour",
+      "description": "Ring or write to someone, and see what goes with them",
+      "mode": "view",
+      "keywords": [
+        "people",
+        "phone",
+        "call"
+      ]
+    },
+    {
+      "name": "email",
+      "title": "Email",
+      "subtitle": "Harbour",
+      "description": "Your sorted inbox: open and archive",
+      "mode": "view",
+      "keywords": [
+        "mail",
+        "inbox"
+      ]
+    },
+    {
+      "name": "open-page",
+      "title": "Open Harbour",
+      "subtitle": "Harbour",
+      "description": "Go straight to a page",
+      "mode": "view",
+      "keywords": [
+        "go",
+        "settings"
+      ]
+    },
+    {
+      "name": "menu-bar",
+      "title": "Next Up in Menu Bar",
+      "subtitle": "Harbour",
+      "description": "Keep the next event and today's tasks in the menu bar",
+      "mode": "menu-bar",
+      "interval": "5m"
+    }
+  ],
+  "preferences": [
+    {
+      "name": "address",
+      "title": "Harbour Address",
+      "description": "Where you open Harbour, from Settings → Connections → Raycast",
+      "type": "textfield",
+      "required": true,
+      "placeholder": "https://harbour.example.com"
+    },
+    {
+      "name": "key",
+      "title": "Key",
+      "description": "Made in Harbour, in Settings → Connections → Raycast. Not needed if your Harbour has no sign-in.",
+      "type": "password",
+      "required": false,
+      "placeholder": "harbour_…"
+    },
+    {
+      "name": "openIn",
+      "title": "Open Harbour In",
+      "description": "The browser to open Harbour's pages in. Your usual one if left empty.",
+      "type": "appPicker",
+      "required": false
+    }
+  ],
+  "dependencies": {
+    "@raycast/api": "^2.18.1",
+    "@raycast/utils": "^2.3.3"
+  },
+  "devDependencies": {
+    "@raycast/eslint-config": "^2.2.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2"
+  },
+  "scripts": {
+    "dev": "ray develop",
+    "build": "ray build",
+    "lint": "ray build && tsc && eslint --max-warnings 0 src && prettier --check src",
+    "test": "vitest run"
+  }
+}
