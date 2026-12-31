@@ -12,7 +12,7 @@ import logging
 import re
 from datetime import date, datetime
 
-from . import ai, contacts, heard, items, listing, modules, private, shopping_words, tasks, voice
+from . import ai, contacts, heard, items, listing, modules, plain, private, tasks, voice
 from .db import connect
 from .spoken import Spoken, Typed, as_day, as_time, day_and_time
 
@@ -295,9 +295,6 @@ def plan(text: str, spoken: bool = False) -> dict:
     text = text.strip()
     if not text:
         return {"actions": [], "question": False}
-    if shopping_words.JOTTED.match(text):
-        # "shopping-onions" says it all, so nothing has to be asked.
-        return {"actions": voice.plan(text), "question": False}
     if spoken and voice.just_talking(text):
         # Someone thinking aloud: a note in their own words, which no AI has to see.
         return {"actions": voice.plan(text), "question": False}
@@ -308,6 +305,8 @@ def plan(text: str, spoken: bool = False) -> dict:
     kept, rest = _kept_here(text)
     if not rest:
         return {"actions": kept, "question": False}
+    if not kept and (sure := plain.read(rest)):
+        return {"actions": sure, "question": False}
     if not ai.available():
         why = "No AI is set up, so this was read more simply. You can choose one in Settings."
     elif ai.elsewhere() and private.sensitive("", rest):
