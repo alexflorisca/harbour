@@ -6,5 +6,7 @@
     "directory": "./site",
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
-  }
+  },
+  // Lets Cloudflare build a preview of a branch. It has to be here, though nothing in it differs from the live site.
+  "previews": {}
 }
