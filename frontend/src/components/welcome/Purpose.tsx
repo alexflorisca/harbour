@@ -10,7 +10,10 @@ const JOINED: { from: LucideIcon; to: LucideIcon; text: string }[] = [
 export function Purpose() {
   return (
     <>
-      <p className="mt-2 animate-enter text-[0.9375rem] text-pretty text-muted [animation-delay:60ms]">
+      <p className="mt-2 animate-enter text-[1.625rem] leading-tight font-semibold tracking-[-0.02em] text-balance text-accent [animation-delay:60ms]">
+        Make your information work for you
+      </p>
+      <p className="mt-3 animate-enter text-[0.9375rem] text-pretty text-muted [animation-delay:120ms]">
         Your notes, tasks, email and calendar in one calm place. Put something in once, and it turns up wherever it’s useful.
       </p>
       <ul className="mt-7 space-y-4">

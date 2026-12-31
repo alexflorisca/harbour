@@ -118,7 +118,10 @@ function Steps({
             ref={title}
             id="welcome-title"
             tabIndex={-1}
-            className="animate-enter text-[1.75rem] leading-tight font-bold tracking-[-0.025em] outline-none"
+            className={clsx(
+              'animate-enter leading-tight font-bold tracking-[-0.025em] outline-none',
+              step === 0 ? 'text-[2.5rem] md:text-4xl' : 'text-[1.75rem]',
+            )}
           >
             {step === 0 ? (first ? `Welcome, ${first}` : 'Welcome to Harbour') : step === 1 ? 'What would you like in it?' : 'Bring in what you have'}
           </h1>
