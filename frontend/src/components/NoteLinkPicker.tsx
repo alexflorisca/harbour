@@ -6,6 +6,7 @@ import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type ListItem } from '../api'
 import { itemIcon } from '../lib/format'
+import { useKeepFocus } from '../lib/keepFocus'
 import { useEscape } from '../lib/useKeydown'
 
 /** A small search box for choosing an item to link to from a note. */
@@ -34,10 +35,13 @@ export default function NoteLinkPicker({
   // False while the list still shows the previous search's results.
   const current = !results.isPlaceholderData && q === input.trim()
 
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
   useEscape(onClose)
+  useKeepFocus(panel)
   return createPortal(
     <div className="animate-fade fixed inset-0 z-[61] flex items-start justify-center pt-[18vh] scrim" onMouseDown={onClose}>
       <div
+        ref={setPanel}
         role="dialog"
         aria-modal
         aria-label="Link to"
@@ -65,17 +69,27 @@ export default function NoteLinkPicker({
                 onPick(items[active])
               }
             }}
+            role="combobox"
+            aria-expanded={items.length > 0}
+            aria-controls="link-picker"
+            aria-activedescendant={items[active] && `link-picker-${active}`}
+            aria-autocomplete="list"
+            aria-label="Find a note, file or email to link to"
             enterKeyHint="search"
             placeholder="Find a note, file or email to link to"
             className="h-11 flex-1 bg-transparent text-sm outline-none placeholder:text-faint"
           />
         </div>
-        <ul className="max-h-80 overflow-y-auto p-1">
+        <ul id="link-picker" role="listbox" aria-label="Found" className="max-h-80 overflow-y-auto p-1">
           {items.map((item, i) => {
             const Icon = itemIcon(item)
             return (
-              <li key={item.id}>
+              <li key={item.id} role="presentation">
                 <button
+                  id={`link-picker-${i}`}
+                  role="option"
+                  aria-selected={i === active}
+                  tabIndex={-1}
                   onMouseEnter={() => setActive(i)}
                   onClick={() => onPick(item)}
                   className={clsx('flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm', i === active && 'bg-raised')}
@@ -86,7 +100,11 @@ export default function NoteLinkPicker({
               </li>
             )
           })}
-          {results.data && !items.length && <li className="px-3 py-4 text-center text-sm text-muted">Nothing matches “{q.trim()}”</li>}
+          {results.data && !items.length && (
+            <li role="option" aria-disabled aria-selected={false} className="px-3 py-4 text-center text-sm text-muted">
+              Nothing matches “{q.trim()}”
+            </li>
+          )}
         </ul>
       </div>
     </div>,

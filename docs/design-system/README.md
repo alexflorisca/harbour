@@ -34,6 +34,8 @@ Harbour is a personal second brain: notes, documents, voice memos, email, recipe
 | `line` | control borders, dividers |
 | `ink` / `muted` / `faint` | primary / secondary / tertiary text |
 | `accent` / `accent-soft` | brand hue / tinted fill |
+| `accent-text` | the hue as words: what `text-accent` gives, a shade further from the ground so it can be read |
+| `accent-fill` | the hue with white on it: what `bg-accent` gives. `accent` itself, or deeper where a device asks for more contrast |
 | `hit` | search highlight |
 | `danger` / `danger-soft` | not saved, destructive actions, recording |
 
@@ -41,11 +43,11 @@ Harbour is a personal second brain: notes, documents, voice memos, email, recipe
 
 **Trash is not destruction.** Moving something to the trash can be undone, so it is an ordinary menu item and a neutral swipe action. Only the permanent steps (Delete forever, Empty the trash, removing a file from a note) are `danger`, and each asks first.
 
-**Task priority** is one hue too: priority 1 is a full `accent` ring, 2 is `accent` at 60%, 3 at 35%, none is `faint`.
+**Task priority** is one hue too: priority 1 is a full `accent` ring, 2 is `accent` at 75%, 3 the same but 1px, none is `faint`.
 
-`faint` is about 4.5:1 on `bg`, `panel` and `raised` in both themes, so small print can be read. It is for timestamps, helper lines, placeholders and decorative icons; anything a person has to act on is `muted` or `ink`.
+`faint` is at least 4.5:1 on `bg`, `panel`, `raised` and `accent-soft` in every palette and theme (`src/contrast.test.ts` checks it, with the other text colours), so small print can be read. It is for timestamps, helper lines, placeholders and decorative icons; anything a person has to act on is `muted` or `ink`.
 
-**Palettes.** People can choose Violet (default), Ocean, Forest, Sunset or Rose. A palette swaps `accent` and `accent-soft` (the `palette-*` tokens) and slightly tints `bg`, `raised` and `line` towards the hue. Design in Violet; never hard-code the violet hex.
+**Palettes.** People can choose Violet (default), Ocean, Forest, Sunset or Rose. A palette swaps `accent`, `accent-text` and `accent-soft` (the `palette-*` tokens) and slightly tints `bg`, `raised` and `line` towards the hue. Design in Violet; never hard-code the violet hex.
 
 **Themes.** Light and Dark, or Match device. Dark is not inverted light: surfaces step up from near-black (`bg` #0e0e11 → `panel` → `raised`), and shadows become a 1px top highlight.
 
@@ -124,7 +126,7 @@ Small joys, all on `ease-spring`:
 - **Dragging a task to a list** (`ListPills`, `useDragTask`): with a mouse it lifts as it's dragged, with a finger after a 350ms hold. The row stays, faint, where it was, and a small `shadow-float` card follows the pointer. The lists come down to the top of the page if they were out of sight; those it can go to have an `accent` line and the rest fade. The one under the pointer fills with `accent` and grows on `ease-spring`, and the card names it, as a finger may cover it. Letting go shrinks the card into the list, whose count goes up, and one notification offers Undo. Letting go anywhere else, or Esc, glides it back.
 - **Slide down to close**: every bottom sheet on a phone follows the finger down and closes past a quarter of its height or with a flick. It's off, and the grab handle hidden, while closing would lose something typed, chosen or recorded. See `components/Sheet.md`.
 - **Pinch to zoom** (`usePinchZoom` in `lib/`): for content someone else laid out, where small print can't be made bigger (an open email). Pinch up to 5×, or double tap to 2.5× and back; one finger moves around. The header and buttons around it stay as they are, and letting go near full size settles back to it.
-- **Days gone by step back**: in a week laid out by day (the meal plan), past days sit at 60% opacity and come back on hover or focus; they stay usable. Today gets the `accent` ring.
+- **Days gone by step back**: in a week laid out by day (the meal plan), past days are written in `faint` (the `past` utility), never faded with opacity, which makes words too faint to read; they stay usable. Today gets the `accent` ring.
 - **Shortcut hints**: write them the Mac way and pass them through `keys()` (lib/keys.ts), which shows Ctrl and Alt on other keyboards. Give the hint `touch:hidden`, so a phone or tablet with no mouse or trackpad doesn't show keys it can't press.
 - **Keys**: every shortcut is listed in the shortcuts menu (`Shortcuts`, `⌘?`) and can be changed in Settings → Keyboard, so nothing compares a key with a letter: the app's own are in `lib/shortcuts.ts` (`ANYWHERE`, `LISTS`), a module asks `letterFor(e, 'mail', 'ce')` which of its usual letters was meant, and a key shown beside a button comes from `useHints()`. Keys that are the same in every app (arrows, Enter, Esc, `⌘B`) don't change. G and a letter goes to a page (`shell/places.ts`; a module's link has its `key`), N adds what the page is about (`useAddHere`), and J and K, or ↓ and ↑, move through a list whose rows' main buttons are marked with `row()` (`lib/rows.ts`), which also takes letters that act on the row. An arrow goes to the nearest thing that way, whatever it is: a row, a button, a box, a link (`arrowRow`). Nothing has to be done for a new button to be reached, and nothing may be skipped or be a dead end. In a sheet or a picker they keep to what's in it. With nothing picked, ↓ takes the first row in sight; ↓ from the box that searches a list (`data-list-search`) goes into the list. → goes along a row's own buttons, which show once it’s picked (give them `reveals`), and ↓ goes to the next row. ← and → also cross to the sidebar, the list and a page beside the page, arriving at what's open there, and in the sidebar ↑ and ↓ go through all of it: `aria-current` says what that is, and `data-part` marks a part that isn't `main` or `aside`. In a box the arrows move the cursor first and leave from its end. Past either end the page scrolls. What is there to be read (`data-reads` on what scrolls) is scrolled first, and its buttons come after its last words. Tabs and pills in a line go by ← and → (`alongLine`), a menu by ↓ and ↑, and the date picker by day, with Page Up and Page Down for months and ⌫ to clear it. On Calendar ← and → go along the views once nothing is level with what's picked, and with ⇧ to earlier and later days. A list with headings that stay at the top gives its rows a `scroll-mt` as tall as the heading, so it never covers the row picked. In a small form, such as the sheet that checks what was said or typed, they go between all its parts (`alongParts`, lib/parts.ts), Enter does its main button from anywhere but another button, and that button has the focus from the start. A sheet gives the focus back to what opened it (`useGiveBack`). The row picked has to show it: it's lit in a see-through accent, a card gets a line over its picture (`row-card`), and a row whose button is only its name lights the whole of itself (`row-own` on the button). A single letter works only while nothing is being typed and no sheet or menu is open (`plainKey`, `openOver`). A new page or list joins these rather than having keys of its own.
 - **Tables in notes**: hairline `line` borders, no fills or stripes, bold header row; wide tables scroll sideways inside the note rather than widening the page. The toolbar shows row and column buttons only while the cursor is in a table.
@@ -192,7 +194,22 @@ Lucide icons, 1.5–2px stroke, at 14–18px in UI and 20–22px in empty-state 
 
 ## Focus
 
-Keyboard focus is a 2px outline in `accent` at 70%, offset 2px. Inputs that already show a focus state (the search fields) suppress it.
+Keyboard focus is a 2px outline in `accent`, offset 2px. Inputs that already show a focus state (the search fields) suppress it.
+
+## Accessibility
+
+Harbour keeps to the web's accessibility guidelines (WCAG 2.2, level AA). `frontend/e2e/accessibility.spec.ts` checks the main pages, light and dark; add a new page to its list.
+
+- **Words can be read.** At least 4.5:1 for text and 3:1 for the outline of something to press, such as a tick's ring (`faint`, never `line`). Never dim words with opacity: use `faint`, or `past` for what is over.
+- **Colour is never the only sign.** A link inside a sentence is underlined at rest, not only on hover. Something chosen also says so with `aria-pressed`, `aria-selected` or `aria-current`.
+- **24px is the least room to press**, with a mouse too. `tap` gives it to something drawn smaller, and 40px on a touch screen.
+- **Every control has a name** that begins with, or holds, the words it shows. An icon alone needs an `aria-label`, and so does a box with only a placeholder. A row's tick and bin say whose they are with `aria-describedby`.
+- **A pop-up takes the focus, keeps it and gives it back.** `Sheet` and `ask()` do this. Something drawn by hand uses `useKeepFocus` (`lib/keepFocus.ts`) with `useGiveBack`, and has `role="dialog"`, `aria-modal` and a name.
+- **Whatever is dragged can be done with a press as well**: a task has a List choice, a press on the handle of one of Home's tasks moves it up one, and the line between two pages moves with ← and →.
+- **What changes by itself is said**: `role="status"` on a short line, already on the page or arriving with its words. `PageName` says each page's name as it opens and puts it on the browser's tab, from its `h1` or its note's title (`data-note-title`).
+- **One `h1` on a page, and one visible `main`.** Headings go down a level at a time.
+- **Pages work at 320px wide, at the Largest text size and with wider letter spacing**: rows wrap, and nothing is cut off.
+- **A device's own settings count**: less motion, more contrast (`prefers-contrast`) and Windows' high contrast (`forced-colors`), where fills vanish and lines take over.
 
 ## Building a page
 

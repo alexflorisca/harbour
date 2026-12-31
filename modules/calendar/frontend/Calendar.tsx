@@ -329,7 +329,10 @@ export default function CalendarPage() {
           {connected === false && (
             <p className="mt-2 text-sm text-muted">
               Only tasks and reminders show here.{' '}
-              <Link to="/settings?tab=connections" className="text-accent hover:underline">
+              <Link
+                to="/settings?tab=connections"
+                className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+              >
                 Connect Google Calendar
               </Link>{' '}
               to see your events too.

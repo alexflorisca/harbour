@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { X } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { api } from '@/api'
 
 export interface Guest {
@@ -13,6 +13,7 @@ const ADDRESS = /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/
 
 /** Who is invited: people Harbour knows as they are typed, or any email address. */
 export default function Guests({ guests, onChange }: { guests: Guest[]; onChange: (g: Guest[]) => void }) {
+  const list = useId()
   const [typed, setTyped] = useState('')
   const [at, setAt] = useState(0)
   const [focused, setFocused] = useState(false)
@@ -85,6 +86,11 @@ export default function Guests({ guests, onChange }: { guests: Guest[]; onChange
               else if (offers.length) add(offers[chosen])
             } else if (e.key === 'Backspace' && !typed && guests.length) onChange(guests.slice(0, -1))
           }}
+          role="combobox"
+          aria-expanded={offers.length > 0}
+          aria-controls={offers.length ? list : undefined}
+          aria-activedescendant={offers.length ? `${list}-${chosen}` : undefined}
+          aria-autocomplete="list"
           aria-label="Guests"
           placeholder={guests.length ? '' : 'Guests'}
           inputMode="email"
@@ -96,10 +102,11 @@ export default function Guests({ guests, onChange }: { guests: Guest[]; onChange
       </div>
       {!focused && !!q && <p className="text-xs text-muted">That isn’t an email address yet.</p>}
       {offers.length > 0 && (
-        <ul role="listbox" aria-label="People" className="popover mt-1 origin-top animate-pop p-1">
+        <ul id={list} role="listbox" aria-label="People" className="popover mt-1 origin-top animate-pop p-1">
           {offers.map((g, i) => (
             <li
               key={g.email}
+              id={`${list}-${i}`}
               role="option"
               aria-selected={i === chosen}
               // Before the field loses focus, which would close the list.

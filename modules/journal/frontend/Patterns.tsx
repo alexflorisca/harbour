@@ -68,7 +68,12 @@ export function PatternsView({ today }: { today: string }) {
       {p.hard && (
         <p className="mb-3 animate-enter rounded-xl bg-accent-soft px-4 py-3 text-sm text-ink">
           Some of what you wrote sounds very hard. You don’t have to carry it alone: talk to someone you trust, or{' '}
-          <a href="https://findahelpline.com" target="_blank" rel="noreferrer" className="font-medium text-accent hover:underline">
+          <a
+            href="https://findahelpline.com"
+            target="_blank"
+            rel="noreferrer"
+            className="font-medium text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+          >
             find a free helpline
           </a>
           .

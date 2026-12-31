@@ -332,7 +332,7 @@ function EventRow({
     <Row
       time={<span className={clsx('block', next ? 'pt-3' : 'pt-1.5', next && 'font-medium text-accent')}>{format(start, 'HH:mm')}</span>}
       line={<span className={clsx('my-1 w-1 rounded-full', next ? 'bg-accent' : 'bg-accent/40')} />}
-      className={clsx(m.past && 'opacity-50')}
+      className={clsx(m.past && 'past')}
       // A longer event takes a little more room, so a day keeps its shape without an hour grid.
       style={{ minHeight: Math.min(104, 46 + minutes / 8) }}
     >
@@ -357,7 +357,7 @@ function Free({ onAdd, children }: { onAdd?: () => void; children: React.ReactNo
   return (
     <button {...row()} onClick={onAdd} className="group press flex h-full w-full items-center gap-2 py-1 text-left text-sm text-muted hover:text-ink">
       <span className="truncate">{children}</span>
-      <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-accent transition on-hover touch:opacity-70">
+      <span className="flex shrink-0 items-center gap-0.5 text-xs font-medium text-accent transition on-hover">
         <Plus size={12} /> Add
       </span>
     </button>

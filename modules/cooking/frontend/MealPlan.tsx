@@ -149,7 +149,7 @@ export default function MealPlanPage() {
                   isToday(d) && 'ring-1 ring-accent/40',
                   // Days gone by stay usable, to note what was eaten, but step back so the days ahead stand out.
                   // On a phone they wait behind a line, so today is at the top.
-                  gone(d) && 'opacity-60 transition-opacity hover:opacity-100 focus-within:opacity-100',
+                  gone(d) && 'past',
                   gone(d) && folded && 'max-sm:hidden',
                 )}
               >

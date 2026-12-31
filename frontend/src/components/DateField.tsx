@@ -28,7 +28,7 @@ export default function DateField({
       <button
         ref={button}
         type="button"
-        aria-label={`${label} ${value ? format(parseISO(value), 'd MMMM yyyy') : empty}`}
+        aria-label={`${label} ${value ? format(parseISO(value), 'EEE d MMM yyyy') : empty}`}
         onClick={() => setOpen(!open)}
         className={clsx('press text-left', !value && 'text-faint', className)}
       >

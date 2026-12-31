@@ -52,7 +52,7 @@ export default function TagInput({ value, onChange, onOpen, children }: Props) {
           )}
           <button
             onClick={() => change(latest.current.filter((x) => x !== t))}
-            className="tap rounded-lg p-1 opacity-50 hover:opacity-100 md:p-0"
+            className="tap rounded-lg p-1 opacity-80 hover:opacity-100 md:p-0"
             aria-label={`Remove ${t}`}
           >
             <X size={12} />
@@ -82,6 +82,7 @@ export default function TagInput({ value, onChange, onOpen, children }: Props) {
               setTimeout(() => setEditing(false), 150)
             }}
             enterKeyHint="done"
+            aria-label="Add tag"
             placeholder="Add tag"
             className="field w-32 px-2 py-1.5 text-base md:w-28 md:px-1.5 md:py-0.5 md:text-xs"
           />

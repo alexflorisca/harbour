@@ -111,11 +111,13 @@ export default function MostImportant({
     e.preventDefault()
     const grab = e.clientY - el.getBoundingClientRect().top
     let current = order
+    let dragged = false
     setMoving(current)
     setDrag({ key, grab, y: e.clientY })
 
     const onMove = (ev: PointerEvent) => {
       const y = ev.clientY
+      dragged ||= Math.abs(y - e.clientY) > 4
       const others = current.filter((k) => k !== key && (rowOf(k)?.offsetHeight ?? 0) > 0)
       const before = others.find((k) => {
         const r = rowOf(k)!.getBoundingClientRect()
@@ -131,7 +133,7 @@ export default function MostImportant({
       }
       setDrag({ key, grab, y })
     }
-    const onEnd = () => {
+    const onEnd = (ev: PointerEvent) => {
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onEnd)
       window.removeEventListener('pointercancel', onEnd)
@@ -142,7 +144,9 @@ export default function MostImportant({
         row.animate([{ transform: from || 'none' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.32,.72,0,1)' })
       }
       setDrag(null)
-      commit(current)
+      // A press moves it up one, for anyone who can't drag.
+      if (!dragged && ev.type === 'pointerup' && order.indexOf(key) > 0) moveBy(key, -1)
+      else commit(current)
     }
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onEnd)
@@ -250,7 +254,7 @@ function Row({
             className={clsx(
               'press tap relative grid shrink-0 place-items-center rounded-full border-2 transition',
               big ? 'size-6' : 'size-5',
-              big ? 'border-accent/50 hover:border-accent' : 'border-line hover:border-accent',
+              big ? 'border-accent/80 hover:border-accent' : 'border-faint hover:border-accent',
             )}
           />
           <div className="under-links flex min-w-0 flex-1 items-center gap-2 hover:text-accent">
@@ -277,7 +281,7 @@ function Row({
           <button
             {...handle}
             aria-label={`Move “${text}”. Use the arrow keys to move it up or down.`}
-            title="Drag to reorder"
+            title="Drag to reorder, or press to move up"
             className="tap shrink-0 cursor-grab touch-none rounded-lg p-1.5 text-faint transition hover:bg-raised hover:text-ink active:cursor-grabbing on-hover"
           >
             <GripVertical size={16} />

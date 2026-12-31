@@ -27,7 +27,7 @@ export default function EntityChip({ entity }: { entity: Pick<Entity, 'id' | 'na
       <Icon size={11} className="shrink-0" />
       <span className="truncate">
         {entity.name}
-        {entity.label && <span className="opacity-70"> · {entity.label}</span>}
+        {entity.label && <span> · {entity.label}</span>}
       </span>
     </button>
   )

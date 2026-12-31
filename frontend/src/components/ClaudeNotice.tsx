@@ -17,7 +17,10 @@ export default function ClaudeNotice({ className }: { className?: string }) {
         <span className="text-muted">
           Summaries, titles and tags use Harbour’s own simpler versions until you run <code className="rounded bg-panel px-1">claude</code> in Terminal there and sign in.
         </span>{' '}
-        <Link to="/settings?tab=connections" className="text-accent hover:underline">
+        <Link
+          to="/settings?tab=connections"
+          className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+        >
           Settings
         </Link>
       </p>

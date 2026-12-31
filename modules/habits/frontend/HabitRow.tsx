@@ -51,7 +51,7 @@ export function HabitRow({
           aria-label={`${h.name}${several ? `, ${time}` : ''}: done today`}
           className={clsx(
             'press grid size-9 shrink-0 place-items-center rounded-full border-2 transition',
-            doneToday ? 'border-accent bg-accent text-white' : 'border-line hover:border-accent',
+            doneToday ? 'border-accent bg-accent text-white' : 'border-faint hover:border-accent',
           )}
         >
           {doneToday && <Check size={17} strokeWidth={3} className="animate-tick" />}
@@ -109,7 +109,7 @@ export function HabitRow({
                   <span
                     className={clsx(
                       'grid size-6 place-items-center rounded-full transition',
-                      ticked ? 'bg-accent text-white' : 'border border-line group-enabled:group-hover:border-accent',
+                      ticked ? 'bg-accent text-white' : 'border border-faint group-enabled:group-hover:border-accent',
                       day === today && !ticked && 'border-accent/60',
                     )}
                   >

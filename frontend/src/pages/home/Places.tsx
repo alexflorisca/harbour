@@ -88,7 +88,7 @@ function Editing({
   const done = useRef<HTMLButtonElement>(null)
   useEffect(() => done.current?.focus({ preventScroll: true }), [])
 
-  const badge = 'absolute top-0 left-1/2 grid size-5.5 place-items-center rounded-full bg-panel shadow-card'
+  const badge = 'absolute top-0 left-1/2 grid size-6 place-items-center rounded-full bg-panel shadow-card'
   return (
     <div className="space-y-6">
       <div>

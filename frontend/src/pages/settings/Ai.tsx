@@ -132,7 +132,12 @@ export function AiCard({ cc }: { cc: Capabilities['claude_code'] }) {
                 />
                 <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-faint">
                   {p.keys_url && (
-                    <a className="tap text-accent hover:underline" href={p.keys_url} target="_blank" rel="noreferrer">
+                    <a
+                      className="tap text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+                      href={p.keys_url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
                       {p.id === 'ollama' ? 'Get Ollama' : 'Get a key'}
                     </a>
                   )}
@@ -216,7 +221,12 @@ function ClaudeCodeStatus({ cc }: { cc: Capabilities['claude_code'] }) {
           {cc.installed === false ? (
             <>
               Install Claude Code from{' '}
-              <a className="text-accent hover:underline" href="https://claude.com/claude-code" target="_blank" rel="noreferrer">
+              <a
+                className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+                href="https://claude.com/claude-code"
+                target="_blank"
+                rel="noreferrer"
+              >
                 claude.com/claude-code
               </a>
               , then run{' '}

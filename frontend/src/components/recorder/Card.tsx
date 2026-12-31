@@ -1,7 +1,9 @@
 import { createPortal } from 'react-dom'
 import { sheetHost } from '../../lib/leaving'
 import { AlertTriangle, Mic, MicOff, Square, X } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { useGiveBack } from '../../lib/giveBack'
+import { useKeepFocus } from '../../lib/keepFocus'
 import type { Recording } from './useRecorder'
 
 /** The recording in a card over the page, or why it couldn't start. `children` show under the level meter. */
@@ -17,9 +19,18 @@ export default function Card({
   children?: ReactNode
 }) {
   const { state, error, slowPermission, silent, device, levels, time, stop } = recording
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
+  useGiveBack(panel)
+  useKeepFocus(panel)
   return createPortal(
     <div className="animate-fade fixed inset-0 z-[61] flex items-end justify-center scrim sm:items-center">
-      <div className="max-sm:animate-sheet sm:animate-pop w-full rounded-t-3xl border border-line bg-panel p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center shadow-float sm:w-[400px] sm:rounded-3xl sm:pb-6">
+      <div
+        ref={setPanel}
+        role="dialog"
+        aria-modal
+        aria-label="Recording"
+        className="max-sm:animate-sheet sm:animate-pop w-full rounded-t-3xl border border-line bg-panel p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] text-center shadow-float sm:w-[400px] sm:rounded-3xl sm:pb-6"
+      >
         <div className="flex justify-end">
           <button
             onClick={() => stop(false)}

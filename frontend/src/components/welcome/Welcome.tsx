@@ -1,3 +1,4 @@
+import { useKeepFocus } from '../../lib/keepFocus'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { ChevronLeft } from 'lucide-react'
@@ -108,8 +109,11 @@ function Steps({
     return () => void stop.then((remove) => remove())
   }, [goBack])
 
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
+  useKeepFocus(panel, !leaving)
   return createPortal(
     <div
+      ref={setPanel}
       role="dialog"
       aria-modal
       aria-labelledby="welcome-title"

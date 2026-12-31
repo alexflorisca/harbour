@@ -21,6 +21,7 @@ These are the maintainer's choices. If the maintainer asks for something that go
 
 - **Calm, friendly, simple.** This comes before showing more or doing more. When unsure, take something away.
 - **Only what matters now, then a way to the rest.** A screen isn't a report on everything the app knows. Home especially: no cards, counts or badges, and no Money or Email.
+- **For every way of using it.** Harbour keeps to the web's accessibility guidelines (WCAG 2.2, level AA): it works from the keyboard and with a screen reader, and its words are easy to read.
 - **Beautiful, but never at the cost of ease.** Be creative with the design. Decoration has to be subtle and earn its place, and it never gets in the way of using the app.
 - **Pictures are about what's on the page.** Money shows money, a recipe shows its own photo, a plant a drawing of its kind, a notebook a drawing of what its title is about. A pretty picture of something else doesn't belong.
 - **One app.** Every module shares the same patterns, colours, icons and animations. Something that looks or moves differently from the rest is a bug.

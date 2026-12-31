@@ -4,6 +4,8 @@ import { Check } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Task } from '../api'
 import { whenLabel } from '../lib/tasks'
+import { useGiveBack } from '../lib/giveBack'
+import { useKeepFocus } from '../lib/keepFocus'
 import { useEscape } from '../lib/useKeydown'
 import QuickAdd from './QuickAdd'
 
@@ -17,11 +19,16 @@ export default function QuickAddDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     return () => clearTimeout(timer.current)
   }, [])
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
   useEscape(onClose)
+  useGiveBack(panel)
+  useKeepFocus(panel)
   return createPortal(
     <div className="animate-fade fixed inset-0 z-[61] flex items-start justify-center p-4 pt-[18vh] scrim" onMouseDown={onClose}>
       <div
+        ref={setPanel}
         role="dialog"
+        aria-modal
         aria-label="New task"
         className="animate-pop w-full max-w-lg rounded-2xl bg-panel p-3 shadow-float"
         onMouseDown={(e) => e.stopPropagation()}
@@ -38,7 +45,7 @@ export default function QuickAddDialog({ onClose }: { onClose: () => void }) {
           }}
         />
         {added ? (
-          <p key={added.id} className="mt-2 flex animate-enter items-center gap-2 px-1 text-sm">
+          <p key={added.id} role="status" className="mt-2 flex animate-enter items-center gap-2 px-1 text-sm">
             <span className="grid size-4.5 shrink-0 place-items-center rounded-full bg-accent text-white">
               <Check size={11} strokeWidth={3} className="animate-tick" />
             </span>

@@ -67,7 +67,10 @@ export default function Invitation({
           ) : (
             <p className="text-sm text-muted">
               To answer this here,{' '}
-              <Link to="/settings?tab=connections" className="text-accent hover:underline">
+              <Link
+                to="/settings?tab=connections"
+                className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+              >
                 connect this account’s calendar
               </Link>
               .

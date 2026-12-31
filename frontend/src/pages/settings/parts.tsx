@@ -49,7 +49,7 @@ export function Switch({
       onClick={() => onChange(!on)}
       className={clsx(
         'tap relative h-6 w-10 shrink-0 rounded-full transition-colors duration-300 disabled:opacity-50',
-        on ? 'bg-accent' : 'bg-line',
+        on ? 'bg-accent' : 'bg-faint',
       )}
     >
       <span
@@ -88,7 +88,7 @@ export function CodeCopy({ text, block }: { text: string; block?: boolean }) {
   }
   return (
     <div className="flex items-start rounded-lg bg-raised">
-      <pre className="fade-ends min-w-0 flex-1 overflow-x-auto px-3 py-2 font-mono text-xs leading-relaxed">{text}</pre>
+      <pre tabIndex={0} className="fade-ends min-w-0 flex-1 overflow-x-auto px-3 py-2 font-mono text-xs leading-relaxed">{text}</pre>
       <button
         onClick={copy}
         className="tap relative m-1 shrink-0 rounded-lg p-1.5 text-faint hover:bg-line hover:text-ink"

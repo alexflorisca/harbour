@@ -164,7 +164,7 @@ function Block({
       className={clsx(
         'absolute overflow-hidden rounded-lg border-l-2 border-accent bg-accent-soft px-2 py-1 text-xs select-none [-webkit-touch-callout:none]',
         held ? 'z-10 cursor-grabbing shadow-lift ring-1 ring-accent/40' : 'hover:brightness-105',
-        gone && !held && 'opacity-50',
+        gone && !held && 'past',
       )}
       style={{ ...style, top: top(from) + 1, height }}
     >
@@ -234,7 +234,7 @@ export function WeekRibbons({
                 className={clsx(
                   'press flex w-full items-start gap-2 rounded-xl py-2 text-left transition hover:bg-raised/60',
                   onAdd ? 'pr-10' : 'pr-1',
-                  dayPast && 'opacity-55',
+                  dayPast && 'past',
                 )}
               >
                 <span className="w-12 shrink-0 text-center leading-tight">
@@ -276,7 +276,7 @@ export function WeekRibbons({
                 <button
                   onClick={() => onAdd(d.day)}
                   aria-label={`New event on ${format(parseISO(d.day), 'EEEE d MMMM')}`}
-                  className="tap press absolute top-2 right-1 grid size-7 place-items-center rounded-full text-accent transition hover:bg-accent-soft on-hover touch:opacity-60"
+                  className="tap press absolute top-2 right-1 grid size-7 place-items-center rounded-full text-accent transition hover:bg-accent-soft on-hover"
                 >
                   <Plus size={15} />
                 </button>

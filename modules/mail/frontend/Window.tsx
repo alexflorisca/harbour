@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { Maximize2, Minimize2, Minus, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useKeepFocus } from '@/lib/keepFocus'
 import { useIsMobile } from '@/lib/useIsMobile'
 import { useEscape } from '@/lib/useKeydown'
 
@@ -31,10 +32,13 @@ export function Window({
   const hasFiles = (e: React.DragEvent) => !!onFiles && e.dataTransfer.types.includes('Files')
   // Beside the page, where the focus may be.
   useEscape(onClose, !folded)
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
+  useKeepFocus(panel, phone || big)
   return createPortal(
     <>
       {big && <div className="scrim animate-fade fixed inset-0 z-[61]" onMouseDown={() => setSize('window')} />}
       <div
+        ref={setPanel}
         role="dialog"
         aria-label={title}
         aria-modal={phone || big || undefined}

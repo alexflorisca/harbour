@@ -4,6 +4,7 @@ import { useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { keys } from '../../lib/keys'
 import type { Add, Adds } from '../../lib/adds'
+import { tabStops, useKeepFocus } from '../../lib/keepFocus'
 import { useHasCamera } from '../../lib/useHasCamera'
 import { useEscape } from '../../lib/useKeydown'
 
@@ -22,6 +23,7 @@ export function AddButton({ onNewNote, label, adds }: { onNewNote: () => void; l
         onClick={() => setOpen((o) => !o)}
         className="rounded-r-lg border-l border-white/20 btn-accent bg-accent px-2 text-white transition"
         aria-label="More ways to add"
+        aria-haspopup="menu"
         aria-expanded={open}
       >
         <ChevronDown size={16} />
@@ -46,6 +48,7 @@ export function RailAddButton({ adds }: { adds: Adds }) {
         onClick={() => (at ? setAt(null) : show())}
         title="New"
         aria-label="New"
+        aria-haspopup="menu"
         aria-expanded={!!at}
         className="press grid size-9 place-items-center rounded-lg btn-accent bg-accent text-white"
       >
@@ -81,7 +84,18 @@ function Menu({
 }) {
   const files = useRef<HTMLInputElement>(null)
   const hasCamera = useHasCamera()
+  const [box, setBox] = useState<HTMLElement | null>(null)
   useEscape(onClose, open)
+  useKeepFocus(box, open, true)
+  const onKey = (e: React.KeyboardEvent) => {
+    const by = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+    if (!by || !box) return
+    e.preventDefault()
+    e.stopPropagation()
+    const rows = tabStops(box)
+    const at = rows.indexOf(document.activeElement as HTMLElement)
+    rows.at(at < 0 && by < 0 ? -1 : (at + by) % rows.length)?.focus()
+  }
   const row = (a: Add) => (
     <button
       key={a.label}
@@ -102,7 +116,14 @@ function Menu({
       {open && (
         <>
           <div className={clsx('fixed inset-0', style ? 'z-40' : 'z-10')} onClick={onClose} />
-          <div role="menu" aria-label="New" className={clsx('animate-pop popover p-1', className)} style={style}>
+          <div
+            ref={setBox}
+            role="menu"
+            aria-label="New"
+            onKeyDown={onKey}
+            className={clsx('animate-pop popover p-1 outline-none', className)}
+            style={style}
+          >
             {adds.main.map(row)}
             <hr className="mx-2.5 my-1 border-line" />
             {/* In a tablet's browser the file picker offers the camera as well as saved photos and files. In the apps the

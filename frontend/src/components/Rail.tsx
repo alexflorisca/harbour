@@ -89,7 +89,11 @@ export default function Rail({ onExpand, adds, onSearch }: { onExpand: () => voi
     },
   ]
   return (
-    <aside {...beside.handlers} className="flex w-14 shrink-0 animate-fade flex-col items-center gap-1 overflow-y-auto border-r border-line bg-bg py-3 [scrollbar-width:none] *:shrink-0">
+    <aside
+      {...beside.handlers}
+      aria-label="Places"
+      className="flex w-14 shrink-0 animate-fade flex-col items-center gap-1 overflow-y-auto border-r border-line bg-bg py-3 [scrollbar-width:none] *:shrink-0"
+    >
       <button
         onClick={onExpand}
         title="Show the sidebar"

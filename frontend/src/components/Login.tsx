@@ -165,6 +165,7 @@ function GoogleSignIn({ onDone }: { onDone: () => void }) {
         <p className="text-sm text-muted">Type the code your browser is showing.</p>
         <input
           autoFocus
+          aria-label="Code"
           value={code}
           onChange={(e) => {
             setCode(e.target.value.toUpperCase())
@@ -228,6 +229,7 @@ function TokenSignIn({ onDone }: { onDone: () => void }) {
       <input
         type="password"
         autoFocus
+        aria-label="Access token"
         value={token}
         onChange={(e) => {
           setToken(e.target.value)

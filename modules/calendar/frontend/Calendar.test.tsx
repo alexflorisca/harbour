@@ -128,7 +128,7 @@ it('has the days it opens on when offline, today and later in the week', async (
 it('names today by its weekday and date, and still says it is today to a screen reader', async () => {
   render(<CalendarPage />, { wrapper: page().wrapper })
   await pass()
-  expect(screen.getByRole('button', { name: 'Today, open' }).textContent).toBe('Mon21')
+  expect(screen.getByRole('button', { name: /, Today, open$/ }).textContent).toBe('Mon 21')
 })
 
 function BackButton() {

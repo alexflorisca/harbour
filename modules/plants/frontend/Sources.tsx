@@ -81,7 +81,12 @@ function KeyField({
         <span className="font-medium text-ink">
           {label} <span className="font-normal text-muted">· {hint}</span>
         </span>
-        <a href={href} target="_blank" rel="noreferrer" className="tap text-accent hover:underline">
+        <a
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          className="tap text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+        >
           Get a key
         </a>
       </span>
@@ -90,6 +95,7 @@ function KeyField({
         onChange={(e) => onChange(e.target.value)}
         type="password"
         autoComplete="off"
+        aria-label="Key"
         placeholder={set ? 'Saved. Paste a new one to change it' : 'Paste the key'}
         className="field mt-1"
       />

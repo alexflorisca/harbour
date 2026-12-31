@@ -45,7 +45,7 @@ test('someone new is shown round once, and what they choose is kept', async ({ p
 
 test('it can be skipped at once, and seen again from Settings', async ({ page }) => {
   await openNew(page)
-  await page.getByRole('button', { name: 'Skip' }).click()
+  await page.getByRole('button', { name: 'Skip', exact: true }).click()
   await expect(welcome(page)).toBeHidden()
   await page.goto('/settings?tab=data')
   await expect(welcome(page)).toBeHidden()

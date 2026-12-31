@@ -150,6 +150,7 @@ export default function AskPage() {
                     send(input)
                   }
                 }}
+                aria-label="Your question"
                 placeholder={turns.length ? 'Ask a follow-up…' : 'Ask a question…'}
                 className="field-sizing-content max-h-40 min-w-0 flex-1 resize-none bg-transparent py-1 text-[0.9375rem] outline-none placeholder:text-faint"
               />

@@ -167,6 +167,7 @@ export default function QuickAdd({
               }
             }}
             enterKeyHint="done"
+            aria-label="New task"
             placeholder={placeholder}
             className="relative w-full bg-transparent py-2.5 pr-2 pl-3.5 text-[0.9375rem] outline-none placeholder:text-faint md:text-sm"
           />

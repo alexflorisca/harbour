@@ -21,7 +21,10 @@ export default function BackupNotice() {
       <CloudAlert size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden />
       <span>
         {backupLine(problem)}{' '}
-        <Link to={WHY[problem.where]} className="font-medium text-accent hover:underline">
+        <Link
+          to={WHY[problem.where]}
+          className="font-medium text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+        >
           See why
         </Link>
       </span>

@@ -44,7 +44,7 @@ export function Ridge({
             <button
               key={d.day}
               onClick={() => onOpen(d.day)}
-              aria-label={`${dayName(d.day)}, ${things(d) ? plural(things(d), 'thing') : 'open'}`}
+              aria-label={`${format(parseISO(d.day), 'EEE d')}, ${dayName(d.day)}, ${things(d) ? plural(things(d), 'thing') : 'open'}`}
               aria-current={d.day === selected || undefined}
               className="press group flex min-w-0 flex-col items-center pt-1.5"
             >
@@ -54,7 +54,7 @@ export function Ridge({
                   i === 0 ? 'font-medium text-accent' : d.day === selected ? 'font-semibold text-ink' : 'text-muted group-hover:text-ink',
                 )}
               >
-                {format(parseISO(d.day), 'EEE')}
+                {format(parseISO(d.day), 'EEE')}{' '}
               </span>
               <span
                 className={clsx(
@@ -126,7 +126,7 @@ export function RidgeBehind({ main, days }: { main: HTMLElement | null; days: Da
           >
             {s.days.map((d) => (
               <span key={d.day} className="flex-1">
-                {format(parseISO(d.day), 'EEE')}
+                {format(parseISO(d.day), 'EEE')}{' '}
               </span>
             ))}
           </div>

@@ -59,7 +59,7 @@ export function AutoTagsCard() {
                 <span className="text-faint">{t.count}</span>
                 <button
                   onClick={() => change.mutate(() => api.removeAutoTag(t.id))}
-                  className="tap rounded-lg p-1 opacity-50 hover:opacity-100 md:p-0.5"
+                  className="tap rounded-lg p-1 opacity-80 hover:opacity-100 md:p-0.5"
                   aria-label={`Remove ${t.name} from the list`}
                 >
                   <X size={12} />

@@ -92,38 +92,40 @@ function Offers({ typing }: { typing: Typing }) {
 
   if (!offers.length) return null
   return createPortal(
-    <div
-      ref={box}
-      role="listbox"
-      aria-label={things ? 'Notes, files and emails' : 'People, notes and files'}
-      style={place ? { left: place.left, top: place.top, width: place.width, maxHeight: place.height } : { left: 0, top: -9999 }}
-      // The scroll margin only says how tall the status bar is.
-      className="fixed z-[80] scroll-mt-[env(safe-area-inset-top)] animate-pop overflow-y-auto overscroll-contain popover p-1"
-    >
-      {offers.map((o, i) => (
-        <button
-          key={o.to}
-          type="button"
-          role="option"
-          aria-selected={i === at}
-          tabIndex={-1}
-          // Keeps the cursor, and a phone's keyboard, where they are.
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => pick(o)}
-          onMouseMove={() => i !== at && choose(i)}
-          className={clsx('flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm', i === at && 'bg-raised')}
-        >
-          <span className="grid size-6 shrink-0 place-items-center text-faint">
-            {'person' in o ? <Avatar photo={o.person.photo} className="size-6" /> : <ItemGlyph item={o.thing} size={15} />}
-          </span>
-          <span className="min-w-0 flex-1 truncate">{o.name}</span>
-          <span className="max-w-[45%] shrink-0 truncate text-xs text-faint">{beside(o)}</span>
-        </button>
-      ))}
+    <>
+      <div
+        ref={box}
+        role="listbox"
+        aria-label={things ? 'Notes, files and emails' : 'People, notes and files'}
+        style={place ? { left: place.left, top: place.top, width: place.width, maxHeight: place.height } : { left: 0, top: -9999 }}
+        // The scroll margin only says how tall the status bar is.
+        className="fixed z-[80] scroll-mt-[env(safe-area-inset-top)] animate-pop overflow-y-auto overscroll-contain popover p-1"
+      >
+        {offers.map((o, i) => (
+          <button
+            key={o.to}
+            type="button"
+            role="option"
+            aria-selected={i === at}
+            tabIndex={-1}
+            // Keeps the cursor, and a phone's keyboard, where they are.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => pick(o)}
+            onMouseMove={() => i !== at && choose(i)}
+            className={clsx('flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm', i === at && 'bg-raised')}
+          >
+            <span className="grid size-6 shrink-0 place-items-center text-faint">
+              {'person' in o ? <Avatar photo={o.person.photo} className="size-6" /> : <ItemGlyph item={o.thing} size={15} />}
+            </span>
+            <span className="min-w-0 flex-1 truncate">{o.name}</span>
+            <span className="max-w-[45%] shrink-0 truncate text-xs text-faint">{beside(o)}</span>
+          </button>
+        ))}
+      </div>
       <span role="status" className="sr-only">
         {offers[at].name}
       </span>
-    </div>,
+    </>,
     document.body,
   )
 }

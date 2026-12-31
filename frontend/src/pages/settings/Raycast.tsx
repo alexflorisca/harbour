@@ -26,7 +26,7 @@ export function Raycast() {
       description="Add things, search, ask and see your day from Raycast, whatever app you’re in."
     >
       <p className="text-sm text-muted">
-        <a href={GUIDE} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+        <a href={GUIDE} target="_blank" rel="noreferrer" className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent">
           Install the extension
         </a>
         , then give it this address and a key. A key can read, add and tick off. It can’t delete anything, send email or change settings.

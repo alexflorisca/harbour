@@ -22,7 +22,7 @@ export function Notifications() {
           <input type="checkbox" className="size-4" checked={s.on} onChange={(e) => change({ ...s, on: e.target.checked })} />
           Notify me
         </label>
-        <label className={clsx('flex items-center gap-2', !s.on && 'opacity-50')}>
+        <label className={clsx('flex items-center gap-2', !s.on && 'text-faint')}>
           Summary at
           <input
             type="time"
@@ -32,7 +32,7 @@ export function Notifications() {
             className="rounded-lg border border-line bg-bg px-2 py-1"
           />
         </label>
-        <label className={clsx('flex items-center gap-2', !s.on && 'opacity-50')}>
+        <label className={clsx('flex items-center gap-2', !s.on && 'text-faint')}>
           <input
             type="checkbox"
             className="size-4"
