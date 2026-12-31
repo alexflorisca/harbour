@@ -55,6 +55,11 @@ class PartlyMoved(Exception):
         self.was, self.why = was, why
 
 
+def readable(text: str | None) -> str:
+    """Text that can be stored and sent on, without halves of characters or the like, which a sender can put in an email."""
+    return (text or "").encode("utf-8", "replace").decode().replace("\0", "")
+
+
 def is_selling(subject: str, bulk: bool) -> bool:
     """Whether an email is a promotion, for a mailbox that doesn't say: a mailing whose subject sells something."""
     return bulk and bool(SELLING.search(subject))
@@ -186,9 +191,10 @@ class Mailbox(ABC):
         by message id. Raises PartlyMoved when it stops part way."""
 
     @abstractmethod
-    def put_back(self, moved: list[str], away: str | None, inbox: list[str], was: dict[str, str]) -> None:
+    def put_back(self, moved: list[str], away: str | None, inbox: list[str], was: dict[str, str]) -> set[str] | None:
         """Undo a move: `moved` went to `away` ("trash", "spam" or, from `label`, a folder), `inbox` are those that had been
-        in the inbox, and `was` is what `move` or `label` returned. One that `was` "" goes to the inbox."""
+        in the inbox, and `was` is what `move` or `label` returned. One that `was` "" goes to the inbox.
+        Returns those that are back, where some may have been left alone because they had been moved again since."""
 
     @abstractmethod
     def to_inbox(self, messages: list[dict]) -> list[str]:

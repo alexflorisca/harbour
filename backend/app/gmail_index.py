@@ -13,15 +13,16 @@ import sqlite3
 from collections.abc import Iterator
 from contextvars import ContextVar
 from datetime import UTC, date, datetime, timedelta
-from email.utils import parseaddr, parsedate_to_datetime
+from email.utils import parsedate_to_datetime
 
 from bs4 import BeautifulSoup
 
-from . import email_dates, items, mailboxes
+from . import addresses, email_dates, items, mailboxes
+from .addresses import parseaddr
 from .db import connect, day_of, kv_get, kv_set, now, transaction
 from .importers import gdrive
 from .mailboxes import PROMOTIONS
-from .receipt_text import EMAIL_SUBJECT, MONEY, RECEIPT_PHRASE, SELLING, find_total, looks_like_receipt
+from .receipt_text import EMAIL_SUBJECT, MONEY, RECEIPT_PHRASE, SELLING, find_total, looks_like_receipt, tidy
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +30,8 @@ log = logging.getLogger(__name__)
 NOT_BOUGHT = re.compile(r"\b(?:saved your|your (?:basket|bag|cart)|left (?:something|it|them|these)? ?behind|still (?:interested|thinking))\b", re.IGNORECASE)
 MAX_TEXT = 20_000
 MAX_HEADER = 1000
+# As much of an email's HTML as is read. Real ones are far shorter, and a longer one could take a minute.
+MAX_HTML = 1_000_000
 SAVE_EVERY = 100
 # How the labels of mail that isn't indexed at all are marked, in any mailbox.
 SKIP_LABELS = {"SPAM", "TRASH", "DRAFT", "CATEGORY_SOCIAL"}
@@ -98,7 +101,7 @@ def _parts(part: dict):
 
 
 def _html_text(html: str) -> str:
-    soup = BeautifulSoup(html, "html.parser")
+    soup = BeautifulSoup(html[:MAX_HTML], "html.parser")
     for tag in soup(["style", "script", "head", "blockquote"]):
         tag.decompose()
     return soup.get_text("\n")
@@ -142,6 +145,21 @@ def sender_name(value: str) -> str:
     return name or address or value
 
 
+def checked(msg: dict) -> str:
+    """Whether an email is from whom it says: "theirs", "forged" or "unknown". The first of these headers is the mailbox's
+    own, and any further down may be the sender's."""
+    said = next((h["value"] for h in (msg.get("payload") or {}).get("headers") or []
+                 if h["name"].lower() == "authentication-results"), None)
+    return addresses.checked(said, parseaddr(_headers(msg.get("payload") or {}).get("from", ""))[1])
+
+
+def is_mine(msg: dict, me: set[str]) -> bool:
+    """Whether the person sent this. Anyone can write the person's address as who an email is from."""
+    if "SENT" in (msg.get("labelIds") or []):
+        return True
+    return parseaddr(_headers(msg.get("payload") or {}).get("from", ""))[1].lower() in me and checked(msg) != "forged"
+
+
 # ---------- applying messages ----------
 
 
@@ -156,11 +174,12 @@ def sent_at(msg: dict) -> datetime:
     for h in (msg.get("payload") or {}).get("headers") or []:
         if h["name"].lower() == "received":
             try:
-                at = parsedate_to_datetime(h["value"].rsplit(";", 1)[-1].strip())
-            except ValueError:
+                at = parsedate_to_datetime(h["value"].rsplit(";", 1)[-1].strip()[:100])
+                at = at.astimezone(UTC) if at.tzinfo else at.replace(tzinfo=UTC)
+            except (ValueError, OverflowError):
                 continue
-            if (at if at.tzinfo else at.replace(tzinfo=UTC)) <= latest:
-                return at.astimezone(UTC) if at.tzinfo else at.replace(tzinfo=UTC)
+            if at <= latest:
+                return at
     return latest
 
 
@@ -203,7 +222,7 @@ def _only_selling(msg: dict) -> bool:
     if SELLING.search(subject) or NOT_BOUGHT.search(subject):
         return True
     text = _text_of(msg)
-    return not (looks_like_receipt(text, subject or "-") or RECEIPT_PHRASE.search(text)) or not find_total(text)
+    return not (looks_like_receipt(text, subject or "-") or RECEIPT_PHRASE.search(text)) or not find_total(tidy(text))
 
 
 def upsert(c: sqlite3.Connection, msg: dict) -> None:
@@ -244,6 +263,10 @@ def upsert(c: sqlite3.Connection, msg: dict) -> None:
     )
     from . import contacts, task_watch
 
+    me = contacts.my_addresses()
+    if parseaddr(h.get("from", ""))[1].lower() in me and not is_mine(msg, me):
+        # Written to look like the person's own, it says nothing about who they write to.
+        h = {k: v for k, v in h.items() if k not in ("from", "to", "cc")}
     contacts.record_message(c, msg["id"], h)
     task_watch.remember(c, msg["id"], sent, h)
 

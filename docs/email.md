@@ -28,8 +28,9 @@ A work or school account may say that an administrator has to approve Harbour fi
 ## What's different from Gmail
 
 - **Folders, not labels.** An email is in one folder, so its menu has **Move to folder**.
-- **Archive** moves an email to Outlook's Archive folder, and **Move to trash** to Deleted Items. Undo puts each email back in the folder it came from. Harbour never deletes an email for good.
+- **Archive** moves an email to Outlook's Archive folder, and **Move to trash** to Deleted Items. Undo puts each email back in the folder it came from, or the inbox if that folder has been thrown away since. Harbour never deletes an email for good.
 - **Search** in Harbour understands names, words, `from:`, `to:`, `subject:`, `has:attachment`, `is:unread`, `before:` and `after:`. One Outlook can't do is said on the page.
+- **An email that can't be read** is shown as such, with a word to open it in Outlook, and tried again. So are files that couldn't be listed, and links to files in OneDrive, which hold no file to show or send on.
 - **Invitations** are answered by email. The event isn't put in Outlook's calendar, which Harbour doesn't read.
 - Promotions are told apart by the emails' own words.
 

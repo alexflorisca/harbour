@@ -17,12 +17,12 @@ import json
 import logging
 import re
 from datetime import UTC, datetime, timedelta
-from email.utils import getaddresses, parseaddr
 from uuid import uuid4
 
 import requests
 
 from app import contacts, gmail_index, mailboxes
+from app.addresses import getaddresses, parseaddr
 from app.db import connect, kv_get, kv_set, now, placeholders, transaction
 from app.importers import gdrive
 
@@ -56,9 +56,9 @@ HISTORY_KEY = "mail_history_seen"
 # Read mail older than this, with nothing left to do, counts as dealt with even if it wasn't answered.
 STALE_DAYS = 3
 HEADERS = ["From", "To", "Cc", "Subject", "Reply-To", "List-Unsubscribe", "List-Unsubscribe-Post", "List-Id", "Precedence",
-           "Auto-Submitted"]
-UNSUBSCRIBE_URL = re.compile(r"<(https?://[^>\s]+)>")
-UNSUBSCRIBE_MAIL = re.compile(r"<(mailto:[^>\s]+)>", re.IGNORECASE)
+           "Auto-Submitted", "Authentication-Results"]
+UNSUBSCRIBE_URL = re.compile(r"<(https?://[^<>\s]+)>")
+UNSUBSCRIBE_MAIL = re.compile(r"<(mailto:[^<>\s]+)>", re.IGNORECASE)
 
 
 def accounts() -> list[str]:
@@ -119,7 +119,7 @@ def _row(msg: dict, me: set[str], account: str) -> tuple:
                 or h.get("auto-submitted", "no").lower() not in ("", "no"))
     unsub = h.get("list-unsubscribe", "")
     link = UNSUBSCRIBE_URL.search(unsub) or UNSUBSCRIBE_MAIL.search(unsub)
-    mine = "SENT" in labels or address in me
+    mine = gmail_index.is_mine(msg, me)
     to = ", ".join(n or a for n, a in getaddresses([h.get("to", ""), h.get("cc", "")]) if a)
     reply_to = parseaddr(h.get("reply-to", ""))[1].lower()
     return (msg["id"], msg["threadId"], name.strip().strip('"') or address, address, reply_to, to[:300],
@@ -127,14 +127,40 @@ def _row(msg: dict, me: set[str], account: str) -> tuple:
             json.dumps(labels), int(bulk), link[1] if link else "", int(mine), account)
 
 
-def _store(messages: list[dict]) -> None:
-    me = contacts.my_addresses()
+# How a message that can't be read is marked. It's shown, so that nobody misses it, and tried again at each refresh.
+UNREADABLE = '["UNREADABLE"]'
+
+
+def _store_unreadable(refs: list[dict]) -> None:
     with transaction() as c:
+        if mailboxes.enabled():
+            c.executemany(
+                """INSERT OR IGNORE INTO mail_messages (id, thread_id, sender, address, reply_to, to_line, subject,
+                       snippet, sent_at, labels, bulk, unsubscribe, mine, account)
+                   VALUES (?, ?, 'Unknown sender', '', '', '', 'This email couldn’t be read', ?, ?, ?, 0, '', 0, ?)""",
+                [(r["id"], r["threadId"], f"Open it in {mailboxes.current().name} to see it.", now(), UNREADABLE, gdrive.current())
+                 for r in refs])
+
+
+def _store(messages: list[dict]) -> set[str]:
+    """Keep what the page shows of these. Returns the ids of those that could be read."""
+    me = contacts.my_addresses()
+    rows = []
+    for m in messages:
+        try:
+            rows.append(_row(m, me, gdrive.current()))
+        except Exception:
+            # One email nobody could have expected doesn't keep the rest from showing.
+            log.exception("couldn't read message %s for the inbox; skipping it", m.get("id"))
+    with transaction() as c:
+        if not mailboxes.enabled():
+            return set()
         c.executemany(
             """INSERT OR REPLACE INTO mail_messages (id, thread_id, sender, address, reply_to, to_line, subject,
                    snippet, sent_at, labels, bulk, unsubscribe, mine, account)
                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            [_row(m, me, gdrive.current()) for m in messages])
+            rows)
+    return {r[0] for r in rows}
 
 
 def refresh() -> dict:
@@ -155,11 +181,12 @@ def refresh() -> dict:
     # Replies you sent live outside the inbox; they say a conversation has been answered.
     sent = [m for m in found.sent if m["threadId"] in threads]
     with connect() as c:
-        known = {r["id"] for r in c.execute("SELECT id FROM mail_messages")}
+        known = {r["id"] for r in c.execute("SELECT id FROM mail_messages WHERE labels != ?", (UNREADABLE,))}
     wanted = [m["id"] for m in found.inbox + sent if m["id"] not in known]
     to_read = wanted[:READS_PER_REFRESH]
     if to_read:
-        _store(list(box.messages(to_read, HEADERS)))
+        read = _store(list(box.messages(to_read, HEADERS)))
+        _store_unreadable([m for m in found.inbox if m["id"] in set(to_read) - read])
     older = box.older_read_count(WINDOW_DAYS)
     _replace_lists(account, found, started)
     kv_set(_k("mail_older_read"), str(older))
@@ -176,6 +203,8 @@ def _kept_later() -> set[str]:
 def _replace_lists(account: str, found: mailboxes.Listing, started: datetime) -> None:
     """Make the page's copy of an account's inbox what was just listed, less what was archived meanwhile."""
     with transaction() as c:
+        if not mailboxes.enabled():
+            return  # disconnected meanwhile, and its mail forgotten
         # Mail archived while this refresh was listing would otherwise come back until the next one, and mail put
         # back meanwhile would go.
         gone = _recently_archived(c)
@@ -204,11 +233,10 @@ def _replace_lists(account: str, found: mailboxes.Listing, started: datetime) ->
 
 def drop_unused() -> None:
     """Forget the inbox of any account that is no longer connected or whose Gmail is unticked."""
-    keep = accounts()
-    marks = placeholders(keep) or "NULL"
+    keep = json.dumps(accounts())  # which may be none at all
     with transaction() as c:
         for table in ("mail_inbox", "mail_attached", "mail_older", "mail_messages"):
-            c.execute(f"DELETE FROM {table} WHERE account NOT IN ({marks})", keep)
+            c.execute(f"DELETE FROM {table} WHERE account NOT IN (SELECT value FROM json_each(?))", (keep,))
         c.execute("DELETE FROM mail_threads WHERE thread_id NOT IN (SELECT thread_id FROM mail_inbox) AND later = 0")
 
 
@@ -229,7 +257,11 @@ def refresh_job(_item_id: str | None = None, _payload: dict | None = None) -> No
     from . import left, nudges, offers, summary, waiting
 
     nudges.look()
-    left.keep_out()
+    try:
+        left.keep_out()
+    except (gdrive.DriveError, mailboxes.PartlyMoved, requests.RequestException):
+        # Tried again at the next refresh, and no reason to go without the rest.
+        log.warning("mail: couldn't keep out the lists you've left", exc_info=True)
     summary.prepare()
     waiting.prepare()
     offers.prepare()
@@ -512,7 +544,8 @@ def forget_archived(back: set[str]) -> None:
 
 def _to_move(thread_ids: set[str], label: str) -> tuple[dict[str, list[str]], dict[str, list[str]]]:
     """Every message of these conversations that goes with them to the trash or spam, by account, and which of those
-    Gmail has in the inbox. Your own replies go to the trash with the rest, but aren't spam. Messages there already
+    Gmail has in the inbox. Your own replies, and any you are still
+    writing, go to the trash with the rest, but aren't spam. Messages there already
     stay out of it, so that Undo doesn't bring them back too."""
     found: dict[str, list[str]] = {}
     in_inbox: dict[str, list[str]] = {}
@@ -522,7 +555,7 @@ def _to_move(thread_ids: set[str], label: str) -> tuple[dict[str, list[str]], di
             messages = mailboxes.current().conversation(thread_id, marks=True)
         for m in messages:
             labels = m.get("labelIds") or []
-            if label not in labels and (label == "TRASH" or "SENT" not in labels):
+            if label not in labels and (label == "TRASH" or not {"SENT", "DRAFT"} & set(labels)):
                 found.setdefault(account, []).append(m["id"])
                 if "INBOX" in labels:
                     in_inbox.setdefault(account, []).append(m["id"])
@@ -540,6 +573,8 @@ def archive(thread_ids: list[str], older: bool = False, only: str | None = None,
     _pick_up_cut_short(wanted)
     by_account = _inbox_ids(wanted) if wanted else {}
     moving: dict[str, list[str]] = {}
+    failed: Exception | None = None
+    not_listed: Exception | None = None
     if label:
         moving, by_account = _to_move(wanted, label)
     if older:
@@ -547,10 +582,14 @@ def archive(thread_ids: list[str], older: bool = False, only: str | None = None,
         for account in accounts():
             if only is not None and (account or "main") != only:
                 continue
-            with gdrive.using(account):
-                if can_act():
-                    by_account.setdefault(account, []).extend(
-                        m["id"] for m in mailboxes.current().older_read(WINDOW_DAYS) if m["threadId"] not in kept)
+            try:
+                with gdrive.using(account):
+                    if can_act():
+                        by_account.setdefault(account, []).extend(
+                            m["id"] for m in mailboxes.current().older_read(WINDOW_DAYS) if m["threadId"] not in kept)
+            except (gdrive.DriveError, requests.RequestException) as e:
+                # The other accounts' mail goes all the same.
+                not_listed = e
     by_account = {a: list(dict.fromkeys(ids)) for a, ids in by_account.items() if ids}
     for account in moving:
         by_account.setdefault(account, [])
@@ -558,6 +597,8 @@ def archive(thread_ids: list[str], older: bool = False, only: str | None = None,
         with gdrive.using(account):
             _check()
     if not by_account:
+        if not_listed:
+            raise not_listed
         return 0
     every = [i for ids in by_account.values() for i in ids]
     # Taken off the page before Gmail is asked, so neither the page nor a refresh running meanwhile shows them again.
@@ -572,7 +613,6 @@ def archive(thread_ids: list[str], older: bool = False, only: str | None = None,
     done: dict[str, list[str]] = {}
     went: dict[str, list[str]] = {}
     was: dict[str, dict[str, str]] = {}
-    failed: Exception | None = None
     for account, ids in by_account.items():
         going = moving.get(account, []) if label else ids
         try:
@@ -604,6 +644,8 @@ def archive(thread_ids: list[str], older: bool = False, only: str | None = None,
         # Part of it may have reached Gmail before it failed.
         queue_refresh()
         raise failed
+    if not_listed:
+        raise not_listed
     if older:
         for account in done:
             kv_set(gdrive.key("mail_older_read", account), "0")
@@ -693,17 +735,36 @@ def undo(batch: str | None = None) -> int:
     last = next((b for b in reversed(kept) if batch in (None, b["batch"])), None)
     if not last:
         return 0
+    # What each account put back, in the inbox and in all.
+    back: set[str] = set()
+    count = 0
+    failed: dict[str, Exception] = {}
     for account, ids in last["by_account"].items():
-        with gdrive.using(account):
-            _check()
-            mailboxes.current().put_back((last.get("moved") or {}).get(account, []), PLACES.get(last.get("label"), last.get("label")), ids,
-                                         (last.get("was") or {}).get(account, {}))
-    back = {i for ids in last["by_account"].values() for i in ids}
+        moved = (last.get("moved") or {}).get(account, [])
+        try:
+            with gdrive.using(account):
+                _check()
+                restored = mailboxes.current().put_back(moved, PLACES.get(last.get("label"), last.get("label")), ids,
+                                                        (last.get("was") or {}).get(account, {}))
+        except Exception as e:
+            # The other accounts' mail comes back all the same, and this one's can be asked for again.
+            failed[account] = e
+            continue
+        # Mail that has been moved again since stays where it was put.
+        here = ids if restored is None else [i for i in ids if i in restored]
+        back.update(here)
+        count += len(here) or len(moved if restored is None else [i for i in moved if i in restored])
+    if len(failed) == len(last["by_account"]) and failed:
+        raise next(iter(failed.values()))
     # Only what was really archived: with several accounts, one may have failed.
     rows = {**last["rows"], **{k: [r for r in last["rows"][k] if r[0] in back] for k in ("inbox", "older", "attached")}}
+    if failed or len(back) < sum(map(len, last["by_account"].values())):
+        threads_back = {r[1] for k in ("inbox", "older") for r in rows[k]}
+        rows["later"] = [r for r in rows["later"] if r[0] in threads_back]
     cutoff = (datetime.now(UTC) - ARCHIVED_FOR).isoformat()
     with transaction() as c:
-        _kv_save(c, UNDO_KEY, [b for b in _kv_list(c, UNDO_KEY) if b["batch"] != last["batch"]])
+        _kv_save(c, UNDO_KEY, [b for b in _kv_list(c, UNDO_KEY) if b["batch"] != last["batch"]]
+                 + ([{**last, "by_account": {a: last["by_account"][a] for a in failed}}] if failed else []))
         _forget_archived(c, back)
         _kv_save(c, PUT_BACK_KEY, [b for b in _kv_list(c, PUT_BACK_KEY) if b["at"] > cutoff]
                  + [{"at": datetime.now(UTC).isoformat(), "rows": rows}])
@@ -713,7 +774,9 @@ def undo(batch: str | None = None) -> int:
                          ON CONFLICT(thread_id) DO UPDATE SET later = 1, later_at = excluded.later_at, until = excluded.until""",
                       [(*r, None)[:3] for r in rows["later"]])
     queue_refresh()
-    return len(back) or sum(len(ids) for ids in (last.get("moved") or {}).values())
+    if failed:
+        raise next(iter(failed.values()))
+    return count
 
 
 def mark_read(thread_id: str, read: bool = True) -> None:

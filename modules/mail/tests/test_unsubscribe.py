@@ -111,7 +111,7 @@ def lists(monkeypatch):
 def newsletter(gmail, mid, sender="Shop <offers@shop.com>", link="https://shop.com/u", one_click=False, mailto="",  # noqa: F811
                labels=("INBOX", "UNREAD", "CATEGORY_PROMOTIONS"), subject="Big news", **kw):
     ways = [f"<{link}>"] * bool(link) + [f"<{mailto}>"] * bool(mailto)
-    headers = {"List-Unsubscribe": ", ".join(ways)}
+    headers = {"List-Unsubscribe": ", ".join(ways), "Authentication-Results": "mx.google.com; dkim=pass; spf=pass; dmarc=pass (p=REJECT)"}
     if one_click:
         headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
     gmail.add(mid, subject, sender=sender, headers=headers, labels=labels, **kw)

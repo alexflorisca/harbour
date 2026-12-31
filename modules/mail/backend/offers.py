@@ -94,7 +94,7 @@ def _text(payload: dict) -> str:
                  if p.get("mimeType") == "text/html" and (p.get("body") or {}).get("data")), "")
     if not html:
         return gmail_index.body_text(payload)
-    soup = BeautifulSoup(html, "lxml")
+    soup = BeautifulSoup(html[:gmail_index.MAX_HTML], "lxml")
     for tag in soup(["style", "script", "head"]):
         tag.decompose()
     for img in soup.find_all("img"):
@@ -113,7 +113,7 @@ def _read(t: dict) -> str | None:
     if not msg:
         raise mailboxes.Gone("That email has gone")
     # Invisible characters pad the preview that shows in a list of emails.
-    text = re.sub(r"[\u00ad\u034f\u200b-\u200f\u2060\ufeff]", "", _text(msg.get("payload") or {}))
+    text = re.sub(r"[\u00ad\u034f\u200b-\u200f\u2060\ufeff]", "", _text(msg.get("payload") or {})[:gmail_index.MAX_TEXT * 10])
     text = re.sub(r"\s+", " ", text).strip()
     if ai.elsewhere() and private.sensitive(t["subject"], text):
         return None

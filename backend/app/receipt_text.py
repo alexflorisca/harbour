@@ -265,7 +265,7 @@ MAX_TEXT = 100_000
 MAX_LINE = 1000
 
 
-def _plain(text: str) -> str:
+def tidy(text: str) -> str:
     """The text without long gaps or endless lines, which mean nothing in a receipt."""
     lines = (re.sub(r"\s+", " ", line).strip()[:MAX_LINE] for line in text[:MAX_TEXT].splitlines())
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
@@ -273,7 +273,7 @@ def _plain(text: str) -> str:
 
 def read(text: str, *, shop: str = "", day: str = "", bought: str | None = None, today: date | None = None) -> Receipt:
     """`day` stands in when the text has no date; `bought` is used whatever dates it has."""
-    text = _plain(text)
+    text = tidy(text)
     r = Receipt(shop=shop or shop_from_text(text))
     r.day = bought or parse_date(text, today) or day
     r.total = with_currency(find_total(text) or paid_amount(text), text)
@@ -304,7 +304,7 @@ def add_years(d: date, years: int) -> date:
 def looks_like_receipt(text: str, subject: str = "") -> bool:
     """A total with an amount, plus the words receipts use. An email's subject must say it is an order or
     receipt, since newsletters have prices too."""
-    text = _plain(text)
+    text = tidy(text)
     if subject:
         if not EMAIL_SUBJECT.search(subject) or NOT_RECEIPT_SUBJECT.search(subject):
             return False
@@ -314,7 +314,7 @@ def looks_like_receipt(text: str, subject: str = "") -> bool:
 
 def clean_email(text: str) -> str:
     """Links and invisible characters out, so the lines that are left are the ones a person reads."""
-    return _plain(CAPITAL.sub("", INVISIBLE.sub("", URL.sub(" ", _plain(text)))))
+    return tidy(CAPITAL.sub("", INVISIBLE.sub("", URL.sub(" ", tidy(text)))))
 
 
 def amounts_in(text: str) -> set[tuple[int, str]]:

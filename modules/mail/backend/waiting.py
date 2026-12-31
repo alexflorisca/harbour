@@ -12,9 +12,9 @@ import json
 import logging
 import re
 from datetime import UTC, datetime, timedelta
-from email.utils import getaddresses
 
 from app import ai, gmail_index, mailboxes, private
+from app.addresses import getaddresses
 from app.dates import written_date
 from app.db import connect, kv_get, kv_set, now, transaction
 from app.importers import gdrive

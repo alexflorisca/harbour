@@ -69,6 +69,14 @@ def _plain(value: str) -> str:
 
 def read(text: str) -> Invitation:
     """The first event in a calendar file. Its series, when it has one, comes before any changes to it."""
+    try:
+        return _read(text)
+    except (OverflowError, ValueError) as e:
+        # A day before the first there is or after the last, or a number longer than any.
+        raise e if isinstance(e, Unreadable) else Unreadable(str(e)[:200]) from e
+
+
+def _read(text: str) -> Invitation:
     method, event, inside = "", {}, []
     for raw in re.sub(r"\r?\n[ \t]", "", text[:MAX_TEXT]).splitlines():
         m = PROPERTY.fullmatch(raw)

@@ -8,9 +8,11 @@ Nothing here deletes an email. The only thing ever taken off one is a file on a 
 """
 
 import base64
+import binascii
 import hashlib
 import json
 import logging
+import quopri
 import re
 import threading
 import time
@@ -18,16 +20,17 @@ from collections.abc import Callable, Iterable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from email import message_from_bytes, policy
 from email.message import EmailMessage
 from email.utils import format_datetime
+from html import escape
+from itertools import islice
 from typing import Literal
 from urllib.parse import quote
 
 import requests
 
 from .. import tenant
-from ..db import connect
+from ..db import connect, kv_get, kv_set
 from ..importers import gdrive
 from . import connected, microsoft, query
 from .base import (
@@ -47,6 +50,7 @@ from .base import (
     TooOld,
     is_gone,
     is_selling,
+    readable,
 )
 from .pace import someone_waits
 
@@ -56,6 +60,8 @@ log = logging.getLogger(__name__)
 # is marked with the folder itself.
 KNOWN = {"inbox": "INBOX", "sentitems": "SENT", "deleteditems": "TRASH", "junkemail": "SPAM", "drafts": "DRAFT",
          "outbox": "DRAFT", "archive": "ARCHIVE", "conversationhistory": "OTHER", "syncissues": "OTHER"}
+# Those a mailbox can do without. What Outlook answers about one it doesn't have isn't always "not found".
+OPTIONAL = {"outbox", "archive", "conversationhistory", "syncissues"}
 PLACES = {"archive": "archive", "trash": "deleteditems", "spam": "junkemail"}
 # Mail in these isn't worth finding in a search.
 NOT_READ = {"TRASH", "SPAM", "DRAFT", "OTHER"}
@@ -73,8 +79,21 @@ MOST = 1000
 MOST_OLDER = 1000
 SEARCH_PAGES = 5
 MOST_SEEN = 300
+# Mail said to have gone that Harbour never had, looked up in case it came back. Most of it was thrown away unread.
+MOST_STRANGERS = 1000
 # A file from this size on goes up in pieces.
 LARGE_FILE = 3_000_000
+# Limits on what a sender can make as long as they like.
+MAX_SUBJECT = 1000
+MAX_HEADER = 10_000
+MOST_HEADERS = 300
+MOST_PEOPLE = 1000
+MAX_NAME = 300
+# How long an invitation may be, and how many parts that say they are one are looked at.
+MOST_CALENDARS = 20
+MAX_INVITATION = 400_000
+# A conversation's latest emails, which is as many as open at once.
+MOST_OPENED = 150
 PIECE = 12 * 327_680
 SLOW_DOWN = re.compile(r"API 429\b|throttl|too many requests", re.IGNORECASE)
 START_AGAIN = re.compile(r"API 410\b|sync ?state|resync", re.IGNORECASE)
@@ -118,12 +137,17 @@ def forget() -> None:
     tenant.state("outlook_folders", dict).pop(gdrive.current(), None)
 
 
+def _refused(e: Exception) -> bool:
+    """Whether Outlook won't do this one thing, rather than being busy, down or signed out."""
+    return not isinstance(e, SignedOut) and bool(re.search(r"API 4(?!01|29)\d\d\b", str(e)))
+
+
 def _known_folder(name: str) -> str | None:
     try:
         return microsoft.get(f"/me/mailFolders/{name}", **{"$select": "id"})["id"]
     except gdrive.DriveError as e:
         # Not every mailbox has every one.
-        if is_gone(e):
+        if is_gone(e) or (name in OPTIONAL and _refused(e)):
             return None
         raise
 
@@ -131,6 +155,9 @@ def _known_folder(name: str) -> str | None:
 def _under(path: str) -> Iterator[dict]:
     for page in _pages(path, **{"$top": 100, "$select": "id,displayName,parentFolderId,childFolderCount,totalItemCount"}):
         for f in page:
+            # A saved search, which holds no mail of its own.
+            if "mailSearchFolder" in (f.get("@odata.type") or ""):
+                continue
             yield f
             if f.get("childFolderCount"):
                 yield from _under(f"/me/mailFolders/{quote(f['id'], safe='')}/childFolders")
@@ -193,9 +220,9 @@ def _known(name: str) -> str:
     return found
 
 
-def _labelled() -> dict[str, str]:
-    """The person's own folders, by what Harbour calls each."""
-    return {f.label: f.id for f in _folders().values() if not f.kind}
+def _labelled(fresh: bool = False) -> dict[str, str]:
+    """The person's own folders, by what Harbour calls each. One that has been thrown away isn't among them."""
+    return {f.label: f.id for f in _folders(fresh).values() if not f.kind}
 
 
 # ---------- small helpers ----------
@@ -270,22 +297,28 @@ def _me() -> str:
 
 def _person(who: dict | None) -> str:
     told = (who or {}).get("emailAddress") or {}
-    address = re.sub(r"[\s<>]+", "", told.get("address") or "")
-    name = re.sub(r"[\x00-\x1f]+", " ", told.get("name") or "").strip()
+    address = re.sub(r"[\s<>]+", "", readable(told.get("address"))[:MAX_NAME])
+    name = re.sub(r"[\x00-\x1f]+", " ", readable(told.get("name"))[:MAX_NAME]).strip()
     if not name or name == address:
         return address
     name = name.replace("\\", "\\\\").replace('"', '\\"')
     return f'"{name}" <{address}>'
 
 
+def _one_line(value: str | None) -> str:
+    return " ".join(readable(value)[:MAX_HEADER].split())
+
+
 def _headers(raw: dict) -> list[dict]:
     people = {"To": "toRecipients", "Cc": "ccRecipients", "Bcc": "bccRecipients", "Reply-To": "replyTo"}
-    found = {"From": _person(raw.get("from")), "Subject": raw.get("subject") or "", "Message-ID": raw.get("internetMessageId") or "",
-             **{name: ", ".join(filter(None, map(_person, raw.get(key) or []))) for name, key in people.items()}}
+    found = {"From": _person(raw.get("from")), "Subject": readable(raw.get("subject"))[:MAX_SUBJECT],
+             "Message-ID": _one_line(raw.get("internetMessageId")),
+             **{name: ", ".join(filter(None, map(_person, (raw.get(key) or [])[:MOST_PEOPLE]))) for name, key in people.items()}}
     if raw.get("sentDateTime"):
         found["Date"] = format_datetime(_when(raw["sentDateTime"]))
     return [{"name": k, "value": v} for k, v in found.items() if v or k == "Subject"] + [
-        {"name": h["name"], "value": h.get("value") or ""} for h in raw.get("internetMessageHeaders") or []
+        {"name": h["name"][:MAX_NAME], "value": _one_line(h.get("value"))}
+        for h in (raw.get("internetMessageHeaders") or [])[:MOST_HEADERS]
         if h.get("name") and h["name"].lower() not in OWN_HEADERS]
 
 
@@ -298,17 +331,18 @@ def _labels(raw: dict, headers: list[dict]) -> list[str]:
     folder = _folder_of(raw)
     found = [folder.kind or folder.label]
     # Your own emails are known by where they are, and anywhere but the inbox by who they're from: one in the trash is
-    # still yours. One to yourself is in both places, as two emails.
+    # still yours. One to yourself is in both places, as two emails. Anyone can write your address as who an email is
+    # from, but one that was delivered here says how it came.
     mine = (((raw.get("from") or {}).get("emailAddress") or {}).get("address") or "").lower() == _me() != ""
     if raw.get("isDraft") and "DRAFT" not in found:
         found.append("DRAFT")
-    elif mine and folder.kind not in ("INBOX", "SENT", "DRAFT"):
+    elif mine and folder.kind not in ("INBOX", "SENT", "DRAFT", "SPAM") and not any(h["name"].lower() == "received" for h in headers):
         found.append("SENT")
     if raw.get("isRead") is False:
         found.append("UNREAD")
     if _starred(raw):
         found.append("STARRED")
-    if is_selling(raw.get("subject") or "", _is_bulk(headers)):
+    if is_selling(readable(raw.get("subject"))[:MAX_SUBJECT], _is_bulk(headers)):
         found.append(PROMOTIONS)
     return found
 
@@ -317,52 +351,111 @@ def _data(content: bytes) -> dict:
     return {"size": len(content), "data": base64.urlsafe_b64encode(content).decode()}
 
 
-def _file_parts(raw: dict) -> list[dict]:
-    """The message's files, as parts to be fetched when wanted, numbered the same way each time."""
-    # Outlook doesn't count pictures shown in the text as attachments.
-    if not raw.get("hasAttachments") and "cid:" not in ((raw.get("body") or {}).get("content") or "").lower():
-        return []
-    found = [f for page in _pages(f"{_message_path(raw['id'])}/attachments", **{"$select": FILES}) for f in page
-             # A link to a file in OneDrive holds no file.
-             if "referenceAttachment" not in (f.get("@odata.type") or "")]
+def _file_parts(raw: dict, look: bool) -> tuple[list[dict], list[str]]:
+    """The message's files, as parts to be fetched when wanted, numbered the same way each time, and the names of files
+    it only links to. With `look`, also asked for when Outlook doesn't say there are any."""
+    # Outlook doesn't count files marked as shown in the text, which some programs mark every file as.
+    if not look and not raw.get("hasAttachments") and "cid:" not in ((raw.get("body") or {}).get("content") or "").lower():
+        return [], []
+    listed = [f for page in _pages(f"{_message_path(raw['id'])}/attachments", **{"$select": FILES}) for f in page]
+    # A link to a file in OneDrive holds no file.
+    links = [f for f in listed if "referenceAttachment" in (f.get("@odata.type") or "")]
+    found = [f for f in listed if f not in links] if links else listed
     parts = []
     for n, f in enumerate(sorted(found, key=lambda f: f["id"]), 1):
-        name = f.get("name") or "file"
-        mime = f.get("contentType") or "application/octet-stream"
+        name = _one_line(f.get("name"))[:MAX_NAME] or "file"
+        mime = _one_line(f.get("contentType"))[:MAX_NAME] or "application/octet-stream"
         if "itemAttachment" in (f.get("@odata.type") or ""):
             name, mime = name if name.lower().endswith(".eml") else f"{name}.eml", "message/rfc822"
-        cid = f.get("contentId")
+        cid = _one_line(f.get("contentId"))
         shown = bool(cid and f.get("isInline"))
         parts.append({"partId": str(n), "mimeType": mime, "filename": name,
                       "headers": [{"name": "Content-Disposition", "value": "inline" if shown else "attachment"},
                                   *([{"name": "Content-ID", "value": f"<{cid.strip('<>')}>"}] if shown else [])],
                       "body": {"size": int(f.get("size") or 0), "attachmentId": f["id"]}})
-    return parts
+    return parts, [_one_line(f.get("name"))[:MAX_NAME] or "a file" for f in links]
+
+
+CALENDAR = re.compile(rb"^content-type:[ \t\r\n]{0,10}(?:text/calendar|application/ics)\b", re.IGNORECASE | re.MULTILINE)
+ENCODED = re.compile(rb"^content-transfer-encoding:[ \t\r\n]{0,10}([\w-]{1,30})", re.IGNORECASE | re.MULTILINE)
+PART_ENDS = re.compile(rb"\r?\n\r?\n")
+
+
+def _calendar_in(whole: bytes) -> bytes | None:
+    """The calendar file in an email. Found by looking for it, since reading a whole email made to be slow to read could
+    take minutes."""
+    for said in islice(CALENDAR.finditer(whole), MOST_CALENDARS):
+        data = _part_at(whole, said.start())
+        # And not just words that look like the start of one.
+        if data and data.lstrip(b"\xef\xbb\xbf \t\r\n")[:15].upper() == b"BEGIN:VCALENDAR":
+            return data
+    return None
+
+
+def _part_at(whole: bytes, said: int) -> bytes | None:
+    """What a part of an email holds, by where one of its headers is."""
+    line = whole.rfind(b"\n--", max(0, said - MAX_HEADER), said) + 1
+    starts = PART_ENDS.search(whole, said, said + MAX_HEADER)
+    if not starts:
+        return None
+    # The line that begins this part also ends it, unless the email is nothing else.
+    boundary = whole[line:whole.find(b"\n", line)].strip() if line else b""
+    ends = whole.find(b"\n" + boundary, starts.end()) if boundary else -1
+    data = whole[starts.end():ends if ends >= 0 else None][:MAX_INVITATION]
+    how = ENCODED.search(whole, line or max(0, said - MAX_HEADER), starts.start())
+    match how[1].lower() if how else b"":
+        case b"base64":
+            data = b"".join(data.split())
+            try:
+                return base64.b64decode(data[:len(data) // 4 * 4])
+            except binascii.Error:
+                return None
+        case b"quoted-printable":
+            return quopri.decodestring(data)
+    return data
 
 
 def _invitation(raw: dict) -> list[dict]:
     """The calendar file an invitation came with, which Outlook only gives inside the whole email."""
     if "eventMessage" not in (raw.get("@odata.type") or ""):
         return []
-    whole = message_from_bytes(microsoft.call("GET", f"{_message_path(raw['id'])}/$value", timeout=120).content,
-                               policy=policy.compat32)
-    for part in whole.walk():
-        if part.get_content_type() in ("text/calendar", "application/ics"):
-            data = part.get_payload(decode=True) or b""
-            return [{"partId": "", "mimeType": "text/calendar", "filename": "", "headers": [], "body": _data(data)}]
-    return []
+    try:
+        data = _calendar_in(microsoft.call("GET", f"{_message_path(raw['id'])}/$value", timeout=120).content)
+    except SignedOut:
+        raise
+    except (gdrive.DriveError, requests.RequestException):
+        # The email can still be read without its Yes and No.
+        log.warning("outlook: couldn't get an invitation's calendar file", exc_info=True)
+        return []
+    return [{"partId": "", "mimeType": "text/calendar", "filename": "", "headers": [], "body": _data(data)}] if data else []
 
 
-def _message(raw: dict, full: bool) -> dict:
+def _message(raw: dict, full: bool, look: bool = False, lenient: bool = False, note: str = "") -> dict:
+    """A message in Gmail's shape. `look` for files Outlook doesn't mention. When its files can't be listed, a `lenient`
+    reading says so in the email instead of failing. `note` is added to its end."""
     ref = _refs([raw])[0]
     headers = _headers(raw)
     payload: dict = {"mimeType": "multipart/mixed", "headers": headers}
     if full:
         body = raw.get("body") or {}
-        words = {"partId": "0", "mimeType": "text/html" if (body.get("contentType") or "").lower() == "html" else "text/plain",
-                 "filename": "", "headers": [], "body": _data((body.get("content") or "").encode())}
-        payload["parts"] = [words, *_invitation(raw), *_file_parts(raw)]
-    return {**ref, "labelIds": _labels(raw, headers), "snippet": " ".join((raw.get("bodyPreview") or "").split())[:300],
+        html = (body.get("contentType") or "").lower() == "html"
+        content = readable(body.get("content"))
+        try:
+            files, links = _file_parts(raw, look)
+            notes = [f"This email links to a file in OneDrive, “{name}”. Open the email in Outlook to get it." for name in links[:20]]
+        except SignedOut:
+            raise
+        except (gdrive.DriveError, requests.RequestException) as e:
+            if not lenient or SLOW_DOWN.search(str(e)):
+                raise
+            log.warning("outlook: couldn't list a message's files", exc_info=True)
+            files, notes = [], ["Harbour couldn’t get the list of files that came with this email. Look for them in Outlook."]
+        for note in [*notes, *([note] if note else [])]:
+            content += f"<p><i>[{escape(note)}]</i></p>" if html else f"\n\n[{note}]"
+        words = {"partId": "0", "mimeType": "text/html" if html else "text/plain", "filename": "", "headers": [],
+                 "body": _data(content.encode())}
+        payload["parts"] = [words, *_invitation(raw), *files]
+    return {**ref, "labelIds": _labels(raw, headers), "snippet": " ".join(readable(raw.get("bodyPreview")).split())[:300],
             "internalDate": str(int(_when(raw.get("receivedDateTime")).timestamp() * 1000)), "payload": payload}
 
 
@@ -460,6 +553,31 @@ def _tidy(draft: str) -> None:
         log.warning("outlook: couldn't put away an unsent draft")
 
 
+def _about_this_one(e: Exception) -> bool:
+    """Whether a failure may be the message's own, rather than the mailbox being busy, signed out or out of reach."""
+    return not (isinstance(e, SignedOut | microsoft.SignInDown | requests.RequestException) or SLOW_DOWN.search(str(e)))
+
+
+# Messages Outlook wouldn't give, and since when, for the search to ask for again.
+WAITING = "mail_waiting_for"
+WAIT_FOR = 2 * 24 * 3600
+MOST_WAITING = 500
+
+
+def _waiting() -> dict[str, float]:
+    return json.loads(kv_get(gdrive.key(WAITING)) or "{}")
+
+
+def _wait_for(ours: str) -> bool:
+    """Ask for a message again at the next sync. False once that has gone on for long enough."""
+    waiting = _waiting()
+    since = waiting.setdefault(ours, time.time())
+    if time.time() - since > WAIT_FOR or len(waiting) > MOST_WAITING:
+        return False
+    kv_set(gdrive.key(WAITING), json.dumps(waiting))
+    return True
+
+
 class Outlook(Mailbox):
     name = "Outlook"
     folders = True
@@ -483,9 +601,10 @@ class Outlook(Mailbox):
         theirs = connected.theirs([message_id]).get(message_id)
         return self._read(theirs, headers is None) if theirs else None
 
-    def _read(self, theirs: str, full: bool) -> dict | None:
+    def _read(self, theirs: str, full: bool, many: bool = False) -> dict | None:
         try:
-            return _message(microsoft.get(_message_path(theirs), **{"$select": FULL if full else HEADERS}), full)
+            return _message(microsoft.get(_message_path(theirs), **{"$select": FULL if full else HEADERS}), full,
+                            look=not many, lenient=many)
         except gdrive.DriveError as e:
             # Deleted between being listed and being read.
             if is_gone(e):
@@ -494,8 +613,42 @@ class Outlook(Mailbox):
 
     def messages(self, ids: list[str], headers: list[str] | None = None) -> Iterable[dict]:
         theirs = connected.theirs(ids)
-        found = _each(lambda i: self._read(theirs[i], headers is None), [i for i in ids if i in theirs])
-        return [m for m in found if m]
+        full = headers is None
+
+        def one(ours: str) -> dict | Exception | None:
+            try:
+                return self._read(theirs[ours], full, many=True)
+            except Exception as e:
+                if not _about_this_one(e):
+                    raise
+                return e
+
+        wanted = [i for i in ids if i in theirs]
+        found = dict(zip(wanted, _each(one, wanted)))
+        for ours, e in found.items():
+            if isinstance(e, Exception):
+                found[ours] = self._as_it_can(ours, theirs[ours], full, e)
+        return [m for m in found.values() if m]
+
+    def _as_it_can(self, ours: str, theirs: str, full: bool, why: Exception) -> dict | None:
+        """What can be read of a message Outlook won't give. One such message would otherwise stop all the mail after it.
+        Raises when it's the mailbox that isn't answering, so that nothing is passed over for that."""
+        microsoft.get("/me/mailFolders/inbox/messages", **{"$select": FULL if full else HEADERS, "$top": 1})
+        try:
+            return self._read(theirs, full, many=True)
+        except Exception as e:
+            if not _about_this_one(e):
+                raise
+        log.warning("outlook: couldn't read a message: %s: %s", type(why).__name__, str(why)[:200])
+        if not full or _wait_for(ours):
+            return None
+        # It has had its time. Found by its subject and who it's from is better than not at all.
+        try:
+            return self._read(theirs, False, many=True)
+        except Exception as e:
+            if not _about_this_one(e):
+                raise
+            return None
 
     def _conversation(self, thread_id: str, wanted: str) -> list[dict]:
         theirs = connected.theirs([thread_id]).get(thread_id)
@@ -510,8 +663,15 @@ class Outlook(Mailbox):
 
     def conversation(self, thread_id: str, headers: list[str] | None = None, marks: bool = False) -> list[dict]:
         full = headers is None and not marks
-        found = self._conversation(thread_id, MARKS if marks else FULL if full else HEADERS)
-        return _each(lambda m: _message(m, full), found) if full else [_message(m, False) for m in found]
+        # The headers say which emails are really the person's own.
+        found = self._conversation(thread_id, f"{MARKS},internetMessageHeaders" if marks else FULL if full else HEADERS)
+        if not full:
+            return [_message(m, False) for m in found]
+        shown = found[-MOST_OPENED:]
+        # Never fewer without a word.
+        note = f"{len(found) - len(shown)} earlier emails in this conversation aren’t shown. Open it in Outlook to see them."
+        return _each(lambda m: _message(m, True, look=True, lenient=True, note=note if len(shown) < len(found) and m is shown[0] else ""),
+                     shown)
 
     def attachment(self, message_id: str, body: dict) -> bytes:
         if data := body.get("data"):
@@ -679,18 +839,33 @@ class Outlook(Mailbox):
 
         return self._surely(attempt)
 
-    def put_back(self, moved: list[str], away: str | None, inbox: list[str], was: dict[str, str]) -> None:
-        if not was:
-            return
+    def put_back(self, moved: list[str], away: str | None, inbox: list[str], was: dict[str, str]) -> set[str]:
+        there: set[str] = set()
+
         # Only what the move took, and only while it is still where the move put it.
         def attempt() -> dict[str, str]:
-            put = _known(PLACES[away or "archive"]) if away in (None, *PLACES) else _labelled().get(away)
-            going = {i: p for i, p in self._places(i for i in {*moved, *inbox} if i in was).items() if p[1] == put}
-            return self._move(going, {i: was[i] if was[i] in _folders() or was[i] in _folders(fresh=True) else _known("inbox")
-                                      for i in going})
+            folders = _folders(fresh=True)
+            # Its own folder may have been thrown away since, with the email in it.
+            put = _known(PLACES[away or "archive"]) if away in (None, *PLACES) else next(
+                (f.id for f in folders.values() if f.label == away), None)
+            trash = _known("deleteditems")
 
+            def back(ours: str) -> str:
+                # A folder thrown away since is still there, in the trash, and what is in it goes when that is emptied.
+                folder = folders.get(was[ours])
+                return folder.id if folder and (folder.kind != "TRASH" or folder.id == trash) else _known("inbox")
+
+            places = self._places(i for i in {*moved, *inbox} if i in was)
+            to = {i: back(i) for i in places}
+            # Put back already, by an earlier try or by hand.
+            there.update(i for i, p in places.items() if p[1] == to[i])
+            going = {i: p for i, p in places.items() if p[1] == put != to[i]}
+            return self._move(going, to)
+
+        if not was:
+            return there
         try:
-            self._surely(attempt)
+            return there | set(self._surely(attempt))
         except PartlyMoved as e:
             raise e.why from e
 
@@ -708,7 +883,8 @@ class Outlook(Mailbox):
         return back
 
     def label(self, ids: list[str], add: list[str], remove: list[str]) -> dict[str, str]:
-        by_label = _labelled()
+        # Looked up afresh, since a folder thrown away a moment ago would take the email with it.
+        by_label = _labelled(fresh=True)
         if add:
             goal = by_label.get(add[-1])
             if not goal:
@@ -822,7 +998,8 @@ class Outlook(Mailbox):
             try:
                 return self._since(links[folder.id])
             except gdrive.DriveError as e:
-                if START_AGAIN.search(str(e)) or is_gone(e):
+                # However it's worded, a marker it won't take is of no more use.
+                if START_AGAIN.search(str(e)) or is_gone(e) or re.search(r"API 400\b", str(e)):
                     raise TooOld from e
                 raise
 
@@ -832,12 +1009,42 @@ class Outlook(Mailbox):
                 there += found[0]
                 gone |= found[1]
                 following[folder.id] = found[2]
+        # Mail that left and came back may only be told of as gone. What is stored is looked at below, by its place.
+        strangers = {connected.short("message", g): g for g in gone}
+        for i in _stored(set(strangers)) | {connected.short("message", m["id"]) for m in there}:
+            strangers.pop(i, None)
+        if len(strangers) > MOST_STRANGERS:
+            # Listing everything again is quicker, and only what isn't here yet is read.
+            raise TooOld
+
+        def seek(theirs: str, otherwise: dict | None = None) -> dict | None:
+            """Where a message is. None for one that has gone, and `otherwise` for one Outlook won't tell of."""
+            try:
+                return microsoft.get(_message_path(theirs), **{"$select": "id,conversationId,parentFolderId,receivedDateTime"})
+            except Exception as e:
+                if not _about_this_one(e) or re.search(r"API 50[234]\b", str(e)):
+                    raise
+                return None if is_gone(e) else otherwise
+
+        for raw in _each(seek, strangers.values()):
+            if raw and raw.get("parentFolderId") in folders:
+                there.append(raw)
         # Read or starred mail is told of too, and what is stored of it hasn't changed.
         ids = {connected.short("message", m["id"]): m for m in there}
         stored = _stored({*ids, *(connected.short("message", g) for g in gone)})
         fresh = {i: m for i, m in ids.items() if i not in stored}
         _refs(list(fresh.values()))
         found = Changes(dict.fromkeys(fresh, True), json.dumps(following))
+        if waiting := _waiting():
+            # Those that have come since, or gone, need no more asking, and nor do those given up on.
+            theirs, have = connected.theirs(waiting), _stored(set(waiting))
+            old = time.time() - 2 * abs(WAIT_FOR)
+            asked = [i for i, at in waiting.items() if i in theirs and i not in have and at > old]
+            still = {i for i, raw in zip(asked, _each(lambda i: seek(theirs[i], otherwise={}), asked))
+                     if raw is not None and raw.get("parentFolderId", next(iter(folders), "")) in folders}
+            waiting = {i: at for i, at in waiting.items() if i in still}
+            kv_set(gdrive.key(WAITING), json.dumps(waiting) if waiting else None)
+            found.wanted.update(dict.fromkeys(waiting, True))
         # Moved mail leaves one folder and arrives in another, perhaps after that one was looked at: ask before dropping it.
         left = [i for i in {connected.short("message", g) for g in gone} - set(ids) if i in stored]
         places = self._places(left)
@@ -907,10 +1114,11 @@ def _asked(q: query.Query) -> dict[str, str]:
                  *(f"subject:{_term(v)}" for v in q.subject)]
         if q.files:
             terms.append("hasAttachments:true")
+        # A day more at each end, as its days may begin at another hour than the person's. `_fits` is exact.
         if q.after:
-            terms.append(f"received>={q.after:%Y-%m-%d}")
+            terms.append(f"received>={q.after - timedelta(days=1):%Y-%m-%d}")
         if q.before:
-            terms.append(f"received<={q.before:%Y-%m-%d}")
+            terms.append(f"received<={q.before + timedelta(days=1):%Y-%m-%d}")
         return {"$search": f'"{" AND ".join(terms)}"'}
     # What it's sorted by has to come first among what it's filtered by.
     tests = [f"receivedDateTime ge {_stamp(q.after) if q.after else '1900-01-01T00:00:00Z'}"]

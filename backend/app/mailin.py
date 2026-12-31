@@ -16,7 +16,7 @@ import ssl
 from datetime import UTC
 from email.message import EmailMessage
 
-from . import ai, items
+from . import addresses, ai, items
 from .clipper import clean_html
 from .config import get_settings
 from .db import connect, kv_get, kv_set, transaction
@@ -110,10 +110,10 @@ def _forged(msg) -> bool:
     results = msg.get_all("Authentication-Results") or []
     if not results:
         return False
-    top = str(results[0]).lower()
-    if re.search(r"\bdmarc=fail\b", top):
+    found = {(check, result) for check, result, _ in addresses.verdicts(str(results[0]))}
+    if ("dmarc", "fail") in found:
         return True
-    return bool(re.search(r"\bspf=(soft)?fail\b", top)) and not re.search(r"\bdkim=pass\b", top)
+    return bool({("spf", "fail"), ("spf", "softfail")} & found) and ("dkim", "pass") not in found
 
 
 def import_message(raw: bytes) -> int:
