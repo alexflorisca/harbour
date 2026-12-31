@@ -142,6 +142,31 @@ def test_the_phone_app_signs_in_with_the_code_the_phones_browser_shows(server):
     assert app.get("/api/auth/google/poll", params={"secret": started["poll"]}).status_code == 404
 
 
+@pytest.mark.parametrize(("kind", "link"), [("phone", "harbour://signed-in?code="), ("computer", "recall://search?q=sign-in:")])
+def test_the_browser_takes_the_person_back_into_the_app_that_started_it(server, kind, link):
+    import re
+
+    app, browser, other = server(), server(), server()
+    started = app.get("/api/auth/google", params={"poll": True, "app": kind}).json()
+    others = other.get("/api/auth/google", params={"poll": True, "app": kind}).json()
+    state = parse_qs(urlparse(started["url"]).query)["state"][0]
+    asked = browser.get("/api/integrations/gdrive/callback", params={"state": state, "code": f"g-owner:{OWNER}"})
+    # Nothing opens until the person says they started it.
+    assert link not in asked.text and "someone sent you this link" in asked.text
+    shown = browser.post("/api/auth/google/reveal", data={"state": state}).text
+    code = re.search(re.escape(f'href="{link}') + r"([A-Z2-9]{4}-[A-Z2-9]{4})\"", shown).group(1)
+    assert f'content="0;url={link}{code}"' in shown and "type this code" in shown
+    # The link has nothing in it that would let whoever catches it in, nor sign in an app waiting for another sign-in.
+    assert started["poll"] not in shown
+    assert other.post("/api/auth/google/code", json={"secret": others["poll"], "code": code}).status_code == 400
+    assert app.post("/api/auth/google/code", json={"secret": started["poll"], "code": code}).status_code == 200
+    assert app.get("/api/items").status_code == 200
+
+
+def test_an_app_can_only_name_the_links_harbour_knows(server):
+    assert server().get("/api/auth/google", params={"poll": True, "app": "https://example.com"}).status_code == 422
+
+
 def test_a_few_wrong_codes_end_the_phone_sign_in(server):
     app, browser = server(), server()
     started = app.get("/api/auth/google", params={"poll": True}).json()

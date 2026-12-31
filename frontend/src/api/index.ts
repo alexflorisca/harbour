@@ -169,8 +169,10 @@ export const api = {
   login: (token: string) => request<{ ok: boolean }>('/api/auth/check', json('POST', { token })),
   /** How this server is signed in to: with Google, an access token, or not at all. */
   health: () => request<{ ok: boolean; sign_in: 'google' | 'token' | null }>('/api/health'),
-  /** For the phone app: Google's address to open in the phone's browser, and a secret to wait for the result with. */
-  startPhoneSignIn: () => request<{ url: string; poll: string }>('/api/auth/google?poll=true'),
+  /** For the phone app: Google's address to open in the phone's browser, and a secret to wait for the result with. `app` is
+   * the kind of app this is, if the browser can bring it back with the code. */
+  startPhoneSignIn: (app?: 'phone' | 'computer') =>
+    request<{ url: string; poll: string }>(`/api/auth/google${query({ poll: 'true', app })}`),
   /** `ready` once the phone's browser shows the code to type into the app. */
   phoneSignInStatus: (secret: string) => request<{ ready: boolean; error: string | null }>(`/api/auth/google/poll${query({ secret })}`),
   enterSignInCode: (secret: string, code: string) => request<{ ok: boolean }>('/api/auth/google/code', json('POST', { secret, code })),

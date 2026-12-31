@@ -126,6 +126,9 @@ def _db() -> Iterator[sqlite3.Connection]:
                 # Adding another Google account to someone's Harbour, rather than signing in.
                 if "adding" not in columns:
                     conn.execute("ALTER TABLE google_sign_ins_v2 ADD COLUMN adding INTEGER NOT NULL DEFAULT 0")
+                # The kind of app waiting, if a link from the browser can take the person back into it.
+                if "app" not in columns:
+                    conn.execute("ALTER TABLE google_sign_ins_v2 ADD COLUMN app TEXT")
                 _ready.add(path)
         yield conn
     finally:
@@ -328,7 +331,7 @@ def _code_key(code: str) -> str:
 
 
 def start_sign_in(state: str, code_verifier: str | None, back: str, poll: bool,
-                  started_by: str | None = None, add: bool = False) -> Started:
+                  started_by: str | None = None, add: bool = False, app: str | None = None) -> Started:
     """Remember a sign-in until Google sends the browser back. The nonce goes in a cookie in the browser that
     started it; for the phone app, also a secret to wait with. `started_by` is the person who reconnected Google
     from inside Harbour: their sign-in may finish in another browser, as the Mac app's does, but only as them."""
@@ -336,9 +339,9 @@ def start_sign_in(state: str, code_verifier: str | None, back: str, poll: bool,
     with _db() as c:
         c.execute("DELETE FROM google_sign_ins_v2 WHERE created_at < ?", (_stale(),))
         c.execute("INSERT INTO google_sign_ins_v2 (state, code_verifier, back, nonce_hash, poll_hash, started_by, "
-                  "adding, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                  "adding, app, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                   (state, code_verifier, back, _hash(started.nonce), _hash(started.poll) if poll else None,
-                   started_by, int(add), _now()))
+                   started_by, int(add), app, _now()))
     return started
 
 
