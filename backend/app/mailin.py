@@ -110,6 +110,8 @@ def _forged(msg) -> bool:
     results = msg.get_all("Authentication-Results") or []
     if not results:
         return False
+    if len(str(results[0])) > addresses.MOST_CHECKS:
+        return True
     found = {(check, result) for check, result, _ in addresses.verdicts(str(results[0]))}
     if ("dmarc", "fail") in found:
         return True

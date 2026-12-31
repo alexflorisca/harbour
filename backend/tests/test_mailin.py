@@ -99,6 +99,8 @@ def test_forged_sender_is_skipped(client):
     assert import_message(with_auth("spf=fail smtp.mailfrom=plumbing.example; dkim=none; dmarc=none", "<f1@x>")) == 0
     assert import_message(with_auth("dmarc=fail header.from=plumbing.example", "<f2@x>")) == 0
     assert import_message(with_auth("spf=pass; dkim=pass header.d=plumbing.example; dmarc=pass", "<f3@x>")) == 1
+    # Filled up so that the end of it might not be read.
+    assert import_message(with_auth("dkim=none; " + "x" * 20_000 + "; dmarc=fail", "<f5@x>")) == 0
     assert import_message(message("No verdict", "<f4@x>")) == 1
 
 
