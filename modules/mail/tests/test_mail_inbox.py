@@ -709,13 +709,33 @@ def test_an_open_page_is_told_only_when_something_has_changed(gmail, client, mon
     gmail.add("b1", "First")
     v = page(client)["version"]
     asked = []
-    monkeypatch.setattr(inbox, "watch", lambda: asked.append(1) and False)
+    monkeypatch.setattr(inbox._news(), "next_look", 0)
+    monkeypatch.setattr(inbox, "watch", lambda *_: asked.append(1) and False)
     assert client.get("/api/mail/changed", params={"since": v}).json()["version"] == v
     # Asked once however many times the held question came round, or however many pages hold one.
     client.get("/api/mail/changed", params={"since": v})
     assert len(asked) == 1
     # A page that kept an inbox from before a restart is answered at once.
     assert client.get("/api/mail/changed", params={"since": "old-3"}).json()["version"] == v
+
+
+def test_a_mailbox_that_lets_harbour_know_is_asked_less_often_and_heard_at_once(gmail, client, monkeypatch):
+    from app import modules
+    from app.mailboxes import gmail_push
+    from app.modules.mail.backend import inbox
+
+    gmail.add("b1", "First")
+    page(client)
+    monkeypatch.setattr(gmail_push, "working", lambda: True)
+    inbox.watch()
+    gmail.add("b2", "Just arrived")
+    assert not inbox.watch(inbox.TOLD_LOOK_SECONDS) and set(on_page(client)) == {"ab1"}
+    assert modules.new_mail() and set(on_page(client)) == {"ab1", "ab2"}
+    drain()
+    # Once its notices stop it is asked as before.
+    gmail.add("b3", "And another")
+    monkeypatch.setattr(gmail_push, "working", lambda: False)
+    assert inbox.watch() and "ab3" in on_page(client)
 
 
 def _kind(subject, sender="", address="news@example.com", labels=(), bulk=0, snippet=""):

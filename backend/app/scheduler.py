@@ -23,6 +23,7 @@ from .config import get_settings
 from .db import connect, kv_get, kv_set, optimize, transaction
 from .importers import gdrive
 from .jobs.queue import release_orphans
+from .mailboxes import gmail_push
 
 log = logging.getLogger(__name__)
 
@@ -144,6 +145,8 @@ def _tick_google() -> bool:
                 kv_set(gdrive.key("gdrive_asked_again"), datetime.now(UTC).isoformat())
                 if not mailboxes.works_again():
                     continue
+            if gmail_index.enabled() and account in gdrive.account_ids():
+                gmail_push.keep_asking()
             if gmail_index.enabled() and _due(gdrive.key("gmail_sync_started"), SYNC_EVERY):
                 queued |= queue_once("gmail_sync", priority=gmail_index.SYNC_PRIORITY)
             if gdrive.connected() and _due(gdrive.key("drive_sync_started"), SYNC_EVERY):
@@ -157,6 +160,19 @@ def _tick_google() -> bool:
         queued |= queue_once("contacts_sync", priority=-1)
     if drive_backup.enabled() and gdrive.can_backup() and _due("drive_backup_at", BACKUP_EVERY) and not _failed_recently("drive_backup"):
         queued |= queue_once("drive_backup")
+    return queued
+
+
+def notice(address: str) -> bool:
+    """Gmail says something has happened in the mailbox with this address, which may be in several libraries. True when
+    anything was queued."""
+    queued = False
+    for user in tenant.everyone():
+        with tenant.use(user):
+            for account in gdrive.with_service("gmail"):
+                with gdrive.using(account):
+                    if (kv_get(gdrive.key("gmail_address")) or gdrive.email_of()).lower() == address:
+                        queued = modules.new_mail() or queued
     return queued
 
 
@@ -179,9 +195,16 @@ class Scheduler:
         self._stop.clear()
         self._thread = threading.Thread(target=self._loop, name="recall-scheduler", daemon=True)
         self._thread.start()
+        gmail_push.listener.on_notice = self._notice
+        gmail_push.listener.start()
+
+    def _notice(self, address: str) -> None:
+        if notice(address):
+            self._on_queued()
 
     def stop(self) -> None:
         self._stop.set()
+        gmail_push.listener.stop()
         if self._thread:
             self._thread.join(timeout=5)
 

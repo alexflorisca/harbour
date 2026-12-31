@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field
 from .. import accounts, drive_index, gcal, gmail_index, tenant
 from ..db import kv_set, transaction
 from ..importers import gdrive
+from ..mailboxes import gmail_push
 from ..modules import Module, Routes
 from ..scheduler import queue_once
 from ..worker import worker
@@ -135,6 +136,7 @@ def google_account_service(account: str, service: str, body: ServiceIn):
             if body.on and gdrive.gmail_granted():
                 queue_once("gmail_sync", priority=gmail_index.SYNC_PRIORITY)
             elif not body.on:
+                gmail_push.stop_asking()
                 gmail_index.forget()
             # The Email page follows on its next look; asking it now saves waiting for that.
             queue_once("mail_refresh")
@@ -157,6 +159,49 @@ def google_account_service(account: str, service: str, body: ServiceIn):
     return info
 
 
+@routes.get("/api/google/push")
+def gmail_push_status():
+    """Whether Gmail tells Harbour when an email arrives, and what setting that up takes."""
+    return gmail_push.status()
+
+
+class PushKey(BaseModel):
+    key: str = Field(max_length=20_000)
+
+
+def _may_set_push_up() -> None:
+    if not tenant.is_owner():
+        raise HTTPException(403, "only the person who runs this Harbour can set this up")
+
+
+@routes.put("/api/google/push")
+def set_gmail_push(body: PushKey):
+    """Start hearing from Gmail, with the key that scripts/instant-email.sh printed."""
+    _may_set_push_up()
+    try:
+        found = gmail_push.read_key(body.key)
+    except gmail_push.BadKey as e:
+        raise HTTPException(400, str(e)) from None
+    gmail_push.save(found)
+    for account in gdrive.with_service("gmail"):
+        with gdrive.using(account):
+            gmail_push.keep_asking(again=True)
+    return gmail_push.status()
+
+
+@routes.delete("/api/google/push")
+def stop_gmail_push():
+    """Go back to asking Gmail. What was made in Google Cloud stays there, unused."""
+    _may_set_push_up()
+    for user in tenant.everyone():
+        with tenant.use(user):
+            for account in gdrive.with_service("gmail"):
+                with gdrive.using(account):
+                    gmail_push.stop_asking()
+    gmail_push.forget()
+    return gmail_push.status()
+
+
 class LabelIn(BaseModel):
     label: str = Field(max_length=200)
 
@@ -177,9 +222,11 @@ def google_remove_account(account: str):
     if not account:
         raise HTTPException(400, "the main Google account is disconnected with /api/integrations/gdrive")
     with gdrive.using(account):
+        gmail_push.stop_asking()
         gmail_index.forget()
         drive_index.forget()
-        for name in ("gmail_address", "gmail_skip_labels", "mail_history_seen", "mail_arrived_to", "mail_arrived", "mail_refresh_started",
+        for name in ("gmail_address", "gmail_skip_labels", "mail_history_seen", "mail_arrived_to", "mail_arrived", *gmail_push.SETTINGS,
+                     "mail_refresh_started",
                      "mail_refreshed_at", "mail_older_read", "mail_error", "gmail_sync_started", "drive_sync_started"):
             kv_set(gdrive.key(name), None)
         gdrive.remove_account(account)
