@@ -472,6 +472,283 @@ body {
   box-shadow: var(--float-shadow);
 }
 
+/* The welcome's harbour (components/welcome/Daybreak.tsx): night to begin with, whatever the theme, and lighter at
+   each step. --dawn and --day say how far on it is, and every colour is mixed from them and the palette's accent.
+   Morning is Home's own light, so in the dark theme the sky only lightens part of the way before it settles there. */
+@property --dawn {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --day {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+:root {
+  --night: color-mix(in oklab, var(--accent) 24%, #07060f);
+  --moonlit: color-mix(in oklab, var(--accent) 84%, #fff);
+  --tower-by-day: color-mix(in oklab, var(--accent) 5%, var(--panel));
+  --band-by-day: color-mix(in oklab, var(--accent) 62%, var(--panel));
+  --roof-by-day: color-mix(in oklab, var(--accent) 48%, var(--panel));
+}
+.dark {
+  --moonlit: var(--accent);
+  --tower-by-day: color-mix(in oklab, var(--accent) 55%, var(--bg));
+  --band-by-day: color-mix(in oklab, var(--accent) 25%, var(--bg));
+  --roof-by-day: color-mix(in oklab, var(--accent) 38%, var(--bg));
+}
+.daybreak {
+  --wide: min(100vw, 90rem);
+  --sea: 45dvh;
+  --sun: 5.75rem;
+  --tower: 22dvh;
+  --aside: 1.4rem;
+  @media (max-height: 740px) {
+    --sea: 36dvh;
+    --sun: 4rem;
+  }
+  @media (max-height: 500px) {
+    --sea: 78dvh;
+    --tower: 55dvh;
+  }
+  @media (width >= 64rem) {
+    --sea: 80dvh;
+    --sun: 10rem;
+    --tower: min(46dvh, var(--wide) * 0.36);
+    --aside: calc((100vw - var(--wide)) / 2 + var(--wide) * 0.055);
+  }
+  --to-dawn: calc(var(--dawn) * 100%);
+  --to-day: calc(var(--day) * 100%);
+  --sky-top: color-mix(in oklab, color-mix(in oklab, var(--accent) 13%, var(--bg)) var(--to-day), color-mix(in oklab, color-mix(in oklab, var(--moonlit) 42%, var(--night)) var(--to-dawn), var(--night)));
+  --sky-mid: color-mix(in oklab, color-mix(in oklab, var(--accent) 7%, var(--bg)) var(--to-day), color-mix(in oklab, color-mix(in oklab, var(--moonlit) 62%, var(--night)) var(--to-dawn), color-mix(in oklab, var(--moonlit) 22%, var(--night))));
+  --sky-end: color-mix(in oklab, color-mix(in oklab, var(--accent) 26%, var(--bg)) var(--to-day), color-mix(in oklab, color-mix(in oklab, var(--moonlit) 34%, #fff) var(--to-dawn), color-mix(in oklab, var(--moonlit) 62%, var(--night))));
+  --sea-top: color-mix(in oklab, color-mix(in oklab, var(--accent) 34%, var(--bg)) var(--to-day), color-mix(in oklab, color-mix(in oklab, var(--moonlit) 82%, #fff) var(--to-dawn), color-mix(in oklab, var(--moonlit) 52%, var(--night))));
+  --sea-low: color-mix(in oklab, color-mix(in oklab, var(--accent) 8%, var(--bg)) var(--to-day), color-mix(in oklab, color-mix(in oklab, var(--moonlit) 60%, var(--night)) var(--to-dawn), var(--night)));
+  --far: color-mix(in oklab, color-mix(in oklab, var(--accent) 20%, var(--bg)) var(--to-day), color-mix(in oklab, color-mix(in oklab, var(--moonlit) 76%, #fff) var(--to-dawn), color-mix(in oklab, var(--moonlit) 44%, var(--night))));
+  --near: color-mix(in oklab, color-mix(in oklab, var(--accent) 40%, var(--bg)) var(--to-day), color-mix(in oklab, color-mix(in oklab, var(--moonlit) 74%, var(--night)) var(--to-dawn), color-mix(in oklab, var(--moonlit) 18%, var(--night))));
+  --tower-side: color-mix(in oklab, var(--tower-by-day) var(--to-day), color-mix(in oklab, color-mix(in oklab, var(--moonlit) 62%, #fff) var(--to-dawn), color-mix(in oklab, var(--moonlit) 86%, var(--night))));
+  --band: color-mix(in oklab, var(--band-by-day) var(--to-day), color-mix(in oklab, color-mix(in oklab, var(--moonlit) 70%, var(--night)) var(--to-dawn), color-mix(in oklab, var(--moonlit) 34%, var(--night))));
+  --roof: color-mix(in oklab, var(--roof-by-day) var(--to-day), color-mix(in oklab, color-mix(in oklab, var(--moonlit) 36%, var(--night)) var(--to-dawn), color-mix(in oklab, var(--moonlit) 8%, var(--night))));
+  transition:
+    --dawn 2.4s var(--ease-sheet),
+    --day 2.4s var(--ease-sheet);
+  &[data-hour='1'] {
+    --dawn: 0.5;
+  }
+  &[data-hour='2'] {
+    --dawn: 1;
+  }
+  &[data-hour='day'] {
+    --dawn: 1;
+    --day: 1;
+  }
+}
+.dark .daybreak {
+  &[data-hour='1'] {
+    --dawn: 0.25;
+  }
+  &[data-hour='2'] {
+    --dawn: 0.5;
+  }
+}
+.daybreak-sky {
+  background: linear-gradient(to bottom, var(--sky-top), var(--sky-mid) 50%, var(--sky-end));
+}
+.daybreak-sea {
+  background: linear-gradient(to bottom, var(--sea-top), var(--sea-low) 85%);
+}
+.daybreak-far {
+  fill: var(--far);
+}
+.daybreak-near {
+  fill: var(--near);
+}
+.daybreak-tower {
+  fill: var(--tower-side);
+}
+.daybreak-band {
+  fill: var(--band);
+}
+.daybreak-roof {
+  fill: var(--roof);
+}
+.daybreak-boat {
+  color: color-mix(in oklab, var(--accent) var(--to-day), #fff);
+  animation: adrift 40s ease-in-out infinite alternate;
+}
+/* What only the night has: stars, and the lighthouse's light. */
+.daybreak-dark {
+  opacity: calc((1 - var(--dawn)) * (1 - var(--day)));
+}
+.daybreak-light {
+  right: var(--aside);
+  top: calc(var(--sea) - var(--tower) + 0.1rem);
+  height: var(--tower);
+  width: calc(var(--tower) * 40 / 140);
+}
+.daybreak-glow {
+  left: 50%;
+  top: 24.6%;
+  width: calc(var(--tower) * 0.42);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(closest-side, rgb(255 255 255 / 0.9), transparent);
+}
+/* It turns about the lamp. The panels brighten in time with it (.daybreak-lit). */
+.daybreak-beam {
+  right: 50%;
+  top: 24.6%;
+  width: 130vw;
+  height: 56vw;
+  translate: 0 -50%;
+  transform-origin: right center;
+  rotate: -14deg;
+  clip-path: polygon(100% 49.6%, 0 0, 0 100%, 100% 50.4%);
+  background: linear-gradient(to left, rgb(255 255 255 / 0.62), color-mix(in oklab, var(--moonlit) 40%, rgb(255 255 255 / 0.3)) 25%, transparent 80%);
+  animation: sweep 9s ease-in-out infinite alternate;
+  --from: -34deg;
+  --to: 4deg;
+  /* The words come down nearer the lamp. */
+  @media (max-height: 740px) {
+    rotate: -30deg;
+    --from: -44deg;
+    --to: -18deg;
+  }
+  @media (width >= 64rem) {
+    rotate: 0deg;
+    height: 42vw;
+    --from: -20deg;
+    --to: 20deg;
+  }
+}
+@keyframes sweep {
+  from {
+    rotate: var(--from);
+  }
+  to {
+    rotate: var(--to);
+  }
+}
+@keyframes adrift {
+  to {
+    transform: translateX(2.5rem);
+  }
+}
+.daybreak-sun {
+  width: var(--sun);
+  height: var(--sun);
+  left: 22%;
+  top: var(--sea);
+  opacity: min(1, var(--dawn) * 3);
+  translate: 0 calc(var(--sun) * (0.2 - 0.72 * var(--dawn) - 0.72 * var(--day)));
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, color-mix(in oklab, var(--accent) 35%, var(--glow, #fff)) var(--to-day), #fff),
+    color-mix(in oklab, color-mix(in oklab, var(--accent) 60%, var(--glow, #fff)) var(--to-day), #f1edff)
+  );
+  box-shadow: 0 0 calc(var(--sun) * 0.9) calc(var(--sun) * 0.15) color-mix(in oklab, rgb(255 255 255 / 0.5), transparent);
+  @media (width >= 64rem) {
+    left: calc(50% - var(--sun) / 2);
+  }
+}
+.daybreak-glints {
+  left: calc(22% + var(--sun) / 2);
+  width: calc(var(--sun) * 0.8);
+  opacity: var(--dawn);
+  @media (width >= 64rem) {
+    left: 50%;
+  }
+}
+.daybreak-second {
+  color: color-mix(in oklab, #fff min(100%, 60% + var(--dawn) * 80%), var(--moonlit));
+}
+.daybreak-button {
+  color: color-mix(in oklab, var(--moonlit) 45%, var(--night));
+}
+.daybreak-panel {
+  border-color: color-mix(in oklab, var(--moonlit) 46%, var(--night));
+  background: color-mix(in oklab, var(--moonlit) 25%, var(--night));
+  box-shadow: 0 1.25rem 3rem -1.25rem rgb(0 0 0 / 0.6);
+}
+.daybreak-well {
+  background: color-mix(in oklab, var(--moonlit) 10%, var(--night));
+}
+.daybreak-quiet {
+  color: color-mix(in oklab, var(--moonlit) 35%, #fff);
+}
+.daybreak-tint {
+  color: color-mix(in oklab, var(--moonlit) 45%, #fff);
+}
+.daybreak-voice {
+  background: color-mix(in oklab, var(--moonlit) 55%, #fff);
+}
+.daybreak-tick {
+  color: var(--night);
+}
+/* As the beam goes over: up and back down in 18 seconds, so what's in the middle is passed twice. */
+.daybreak-lit {
+  opacity: 0;
+  background: linear-gradient(to left, color-mix(in oklab, var(--moonlit) 45%, transparent), color-mix(in oklab, var(--moonlit) 22%, transparent));
+  animation: lit-middle 18s ease-in-out infinite;
+  &[data-lit='top'] {
+    animation-name: lit-top;
+  }
+  &[data-lit='bottom'] {
+    animation-name: lit-bottom;
+  }
+}
+@keyframes lit-top {
+  0%,
+  28%,
+  72%,
+  to {
+    opacity: 0;
+  }
+  45%,
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes lit-middle {
+  0%,
+  12%,
+  44%,
+  56%,
+  88%,
+  to {
+    opacity: 0;
+  }
+  26%,
+  74% {
+    opacity: 1;
+  }
+}
+@keyframes lit-bottom {
+  0%,
+  6%,
+  94%,
+  to {
+    opacity: 1;
+  }
+  24%,
+  76% {
+    opacity: 0;
+  }
+}
+
+/* Beneath the button that stays at the bottom, so what scrolls under it fades into the water. */
+.daybreak-foot {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+  background: linear-gradient(to top, var(--sea-low) 70%, transparent);
+  @media (width >= 64rem) {
+    margin-inline: 0;
+    padding-inline: 0;
+    background: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
