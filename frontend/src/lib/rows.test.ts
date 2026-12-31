@@ -48,3 +48,27 @@ test('columns side by side are lists of their own', () => {
   expect(go('x', 'ArrowDown')).toBe('y')
   expect(go('y', 'ArrowLeft')).toBe('b')
 })
+
+test('→ goes in to the buttons on a row that is one big button, and ← back out to it', () => {
+  const go = laidOut({
+    above: [0, 0, 300, 40],
+    row: [0, 40, 300, 40],
+    star: [240, 50, 20, 20],
+    more: [270, 50, 20, 20],
+    below: [0, 80, 300, 40],
+  })
+  expect(go('row', 'ArrowRight')).toBe('star')
+  expect(go('star', 'ArrowRight')).toBe('more')
+  expect(go('more', 'ArrowLeft')).toBe('star')
+  expect(go('star', 'ArrowLeft')).toBe('row')
+  // Up and down go from row to row.
+  expect(go('row', 'ArrowDown')).toBe('below')
+  expect(go('row', 'ArrowUp')).toBe('above')
+})
+
+test('nothing level is only gone to sideways when asked', () => {
+  const from = { getBoundingClientRect: () => ({ left: 0, right: 50, top: 0, bottom: 20 }) }
+  const lower = { getBoundingClientRect: () => ({ left: 100, right: 150, top: 60, bottom: 80 }) }
+  expect(toward('ArrowRight', from, [from, lower])).toBeNull()
+  expect(toward('ArrowRight', from, [from, lower], true)).toBe(lower)
+})

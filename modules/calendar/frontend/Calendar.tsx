@@ -198,6 +198,8 @@ export default function CalendarPage() {
   const turn = (by: -1 | 1) => {
     const next = VIEWS[VIEWS.indexOf(view) + by]
     if (next) show(next)
+    // Past the ends, to the sidebar or a page beside this one.
+    else arrowRow(by < 0 ? 'ArrowLeft' : 'ArrowRight')
   }
 
   // As in Google Calendar, where it has a key for it.
@@ -219,7 +221,7 @@ export default function CalendarPage() {
     if (!run) return
     e.preventDefault()
     // With an event picked, the arrows go to one beside it first. A day picked in Month keeps them, to the end of its week.
-    const picked = isArrow(e.key) && !shifted && (arrowRow(e.key) || (view === 'month' && onRow()))
+    const picked = isArrow(e.key) && !shifted && (arrowRow(e.key, true) || (view === 'month' && onRow()))
     if (!picked) run()
   })
 

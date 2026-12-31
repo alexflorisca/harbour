@@ -68,7 +68,7 @@ export function Row({
           {/* Beside Unsubscribe, never over it: a click meant for it would land on one of these. */}
           <div
             className={clsx(
-              'absolute top-1/2 hidden -translate-y-1/2 gap-0.5 rounded-full bg-panel p-0.5 opacity-0 shadow-card transition group-hover:opacity-100 focus-within:opacity-100 md:flex',
+              'reveals absolute top-1/2 hidden -translate-y-1/2 gap-0.5 rounded-full bg-panel p-0.5 opacity-0 shadow-card transition group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 md:flex',
               canLeave ? 'right-32' : 'right-1',
             )}
           >

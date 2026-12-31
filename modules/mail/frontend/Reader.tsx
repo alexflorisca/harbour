@@ -231,11 +231,9 @@ export default function Reader({
     k: onStep && (() => onStep(-1)),
   }
   const sheet = scroller?.closest<HTMLElement>('[role="dialog"]')
-  // The arrows scroll what is being read, rather than go to what was made from it.
-  useEffect(() => sheet?.setAttribute('data-reads', ''), [sheet])
   useKeydown((e) => {
     // Not while an answer is being written, or with a menu or another sheet over the email.
-    if (answering || text.trim() || !sheet || !isOnTop(sheet) || document.querySelector('[role="menu"]')) return
+    if (answering || !sheet || !isOnTop(sheet) || document.querySelector('[role="menu"]')) return
     const trash = trashPressed(e)
     const letter = e.repeat ? null : (letterFor(e, 'mail', 'rfelsu') ?? letterFor(e, 'lists', 'jk'))
     const run = trash ? canAct && !!c && !c.trashed && (() => away('trash')) : !!letter && byKey[letter]
@@ -253,7 +251,7 @@ export default function Reader({
         else if (!labelling && !makingEvent) onClose()
       }}
       size="lg"
-      swipeToClose={!answering && !text.trim()}
+      swipeToClose={!answering}
       // As in the list: right archives, left keeps it for later.
       sideways={{
         right: canAct && inInbox ? { icon: <Archive size={20} />, label: 'Archive', run: putAway } : undefined,
@@ -282,7 +280,8 @@ export default function Reader({
         }
         onClose={onClose}
       />
-      <div ref={setScroller} className="-mx-5 mt-2 min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-contain px-5">
+      {/* The arrows scroll what is being read (`data-reads`), rather than go to what was made from it. */}
+      <div ref={setScroller} data-reads className="-mx-5 mt-2 min-h-0 flex-1 touch-pan-x touch-pan-y overflow-auto overscroll-contain px-5">
         <div>
           <div ref={setContent}>
             <Loading query={convo} what="this conversation" rows={2} lines={3} />
