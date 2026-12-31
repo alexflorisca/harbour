@@ -29,6 +29,8 @@ test('someone new is shown round once, and what they choose is kept', async ({ p
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByRole('button', { name: 'Set up: Google' })).toBeVisible()
   await page.getByRole('button', { name: 'Open Harbour' }).click()
+  await expect(welcome(page).getByRole('heading', { name: 'All done. Enjoy.' })).toBeVisible()
+  // It goes by itself.
   await expect(welcome(page)).toBeHidden()
   await expect(page.getByRole('heading', { name: /^Good/ })).toBeVisible()
   const places = page.getByRole('navigation', { name: 'Places' })
@@ -67,5 +69,6 @@ test('connecting Google comes back to where it was left', async ({ page }) => {
   await page.waitForURL(/google=connected/)
   await expect(welcome(page).getByRole('heading', { name: 'Bring in what you have' })).toBeVisible()
   await page.getByRole('button', { name: 'Open Harbour' }).click()
+  await welcome(page).getByRole('heading', { name: 'All done. Enjoy.' }).click()
   await expect(page).toHaveURL(/\/home$/)
 })
