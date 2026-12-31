@@ -143,10 +143,10 @@ export const Row = memo(function Row({
           </p>
           <div className="mt-2 flex items-center gap-2 text-xs text-faint md:text-2xs">
             <span>{smartDate(item.updated_at)}</span>
-            {item.notebook_name && !shared?.notebook && <span className="truncate">· {item.notebook_name}</span>}
-            {item.drive && <span className="shrink-0">· Drive</span>}
+            {item.notebook_name && !shared?.notebook && <span className="-ml-1 truncate">· {item.notebook_name}</span>}
+            {item.drive && <span className="-ml-1 shrink-0">· Drive</span>}
             {item.email && (
-              <span className="truncate">· {item.email.from || 'Email'}</span>
+              <span className="-ml-1 truncate">· {item.email.from || 'Email'}</span>
             )}
             {tags.slice(0, 2).map((t) => (
               <span key={t} className="flex items-center rounded bg-raised px-1 text-muted">
