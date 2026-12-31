@@ -89,6 +89,10 @@ Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING
 
 Harbour is young and made mostly for one household so far, so expect rough edges and a British accent. It used to be called Recall, a name you'll still find inside it.
 
+## Support Harbour
+
+Harbour is free. If you find it useful, you can [buy me a coffee](https://buymeacoffee.com/alexflorisca).
+
 ## Licence
 
 [GNU Affero General Public License v3.0](LICENSE). You can use, change and share Harbour. If you let other people use a changed version, you must offer them its source.

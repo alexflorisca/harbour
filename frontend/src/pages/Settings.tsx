@@ -130,6 +130,10 @@ export default function SettingsPage() {
                   <a href="https://github.com/alexflorisca/harbour" target="_blank" rel="noreferrer" className="underline hover:text-ink">
                     Get the source
                   </a>
+                  {' · '}
+                  <a href="https://buymeacoffee.com/alexflorisca" target="_blank" rel="noreferrer" className="underline hover:text-ink">
+                    Buy me a coffee
+                  </a>
                 </p>
               </>
             )}
