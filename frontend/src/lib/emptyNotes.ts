@@ -3,6 +3,7 @@ import { api, type Item } from '../api'
 import { getDraft } from './drafts'
 import { forgetItem } from './recent'
 import type { Template } from './template'
+import { dropFromTidy } from './tidy'
 
 /**
  * A note left with nothing in it is deleted, so pressing New note and then going elsewhere doesn't leave an
@@ -53,6 +54,7 @@ async function leave(qc: QueryClient, id: string, templates: Template[]) {
     return // offline or the server is down: an empty note left behind is harmless
   }
   forgetItem(id)
+  dropFromTidy(qc, [id])
   qc.removeQueries({ queryKey: ['item', id] })
   qc.invalidateQueries({ queryKey: ['items'] })
   qc.invalidateQueries({ queryKey: ['stats'] })

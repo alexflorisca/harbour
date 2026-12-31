@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { api, type Item } from '../../api'
 import { IN_DRIVE_TOO } from '../../lib/driveLinks'
 import { showError } from '../../lib/showError'
+import { dropFromTidy, refreshTidy } from '../../lib/tidy'
 import { sayDone } from '../../lib/undo'
 
 /** What can be done to an open item beyond editing it, each saying how it went and showing the result. */
@@ -33,8 +34,13 @@ export function useItemActions(id: string, refresh: () => void) {
       showError(e)
       return false
     }
+    dropFromTidy(qc, [id])
     shown()
-    sayDone('Moved to trash', () => api.restore(id), shown, item.drive?.can_edit ? IN_DRIVE_TOO : undefined)
+    const back = () => {
+      shown()
+      refreshTidy(qc)
+    }
+    sayDone('Moved to trash', () => api.restore(id), back, item.drive?.can_edit ? IN_DRIVE_TOO : undefined)
     return true
   }
 
