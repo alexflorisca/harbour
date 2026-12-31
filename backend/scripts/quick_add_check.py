@@ -13,7 +13,6 @@ import statistics
 import sys
 import tempfile
 import time
-from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -160,31 +159,32 @@ def wrong(answer: dict, wanted) -> str:
     return f"extra {got}" if got else ""
 
 
-def ask(text: str, model: str) -> tuple[dict, float]:
+def ask(text: str) -> tuple[dict, float]:
     """The answer, and the seconds from having something to ask, with Claude Code already started as it is while Quick add is open."""
     now = datetime.now()  # noqa: DTZ005
-    asking = {**ai._in_words(**typed._asking(kinds())), "model": model}
+    asking = typed._asking(kinds())
     content = f"It is {now:%A} {now.date().isoformat()}, {now:%H:%M}.\n\n<theirs>\n{THEIRS}\n</theirs>\n\n<request>\n{text}\n</request>"
-    waiting = claude_code._Process(claude_code._command(claude_code.binary(), **asking))
+    ai.expect_quick(**asking)
     time.sleep(4)
     start = time.monotonic()
-    result, wrong_with_it = waiting.ask(json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": content}]}}))
-    took = time.monotonic() - start
-    said = str((result or {}).get("result") or wrong_with_it)
-    try:
-        return json.loads(said[said.index("{"):said.rindex("}") + 1]), took
-    except ValueError:
-        return {"problem": said[:200]}, took
+    answer = ai.ask_quick(**asking, content=content, max_tokens=8000)
+    return answer or {}, time.monotonic() - start
 
 
 def main(models: list[str]) -> None:
     init_db()
+    claude_code.set_enabled(True)
+    again = []
+    slowly = ai.ask_json
+    ai.ask_json = lambda **asked: again.append(asked["content"]) or slowly(**asked)
     for model in models:
-        with ThreadPoolExecutor(3) as pool:
-            answers = list(pool.map(lambda x, model=model: ask(x[0], model), ASKED))
+        ai.set_model("claude_code", model)
+        again.clear()
+        answers = [ask(text) for text, _ in ASKED]
         problems = [(said, why, answer) for (said, wanted), (answer, _) in zip(ASKED, answers) if (why := wrong(answer, wanted))]
         took = sorted(t for _, t in answers)
-        print(f"{model}: {len(ASKED) - len(problems)} of {len(ASKED)} right, median {statistics.median(took):.2f} s, slowest {took[-1]:.2f} s")
+        print(f"{model}: {len(ASKED) - len(problems)} of {len(ASKED)} right, median {statistics.median(took):.2f} s, "
+              f"slowest {took[-1]:.2f} s, {len(again)} asked again")
         for said, why, answer in problems:
             print("   ", said, "->", why, "| got", json.dumps(answer)[:500])
 

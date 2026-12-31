@@ -159,7 +159,7 @@ def test_one_started_ahead_answers_the_question_it_was_started_for(claude):
     from app import ai, claude_code
 
     claude_code.set_enabled(True)
-    asked = {"system": "Be brief", "schema": {"type": "object", "required": ["headline"]}}
+    asked = {"system": "Be brief", "schema": {"type": "object", "properties": {"headline": {"type": "string"}}, "required": ["headline"]}}
     ai.expect_quick(**asked)
     ai.expect_quick(**asked)
     waiting = claude_code._ready
@@ -180,7 +180,7 @@ def test_one_that_stopped_while_waiting_is_replaced(claude):
     from app import ai, claude_code
 
     claude_code.set_enabled(True)
-    asked = {"system": "Be brief", "schema": {"type": "object", "required": ["headline"]}}
+    asked = {"system": "Be brief", "schema": {"type": "object", "properties": {"headline": {"type": "string"}}, "required": ["headline"]}}
     ai.expect_quick(**asked)
     claude_code._ready._process.kill()
     claude_code._ready._process.wait()
@@ -194,8 +194,8 @@ def test_a_quick_answer_that_makes_no_sense_is_asked_for_again_with_a_schema(cla
     from app import ai, claude_code
 
     claude_code.set_enabled(True)
-    asked = {"system": "Be brief", "schema": {"type": "object", "required": ["headline"]}, "content": "Hello", "max_tokens": 100}
-    for odd in ("I can't say", '{"points": 1}', "{not json}"):
+    asked = {"system": "Be brief", "schema": {"type": "object", "properties": {"headline": {"type": "string"}}, "required": ["headline"]}, "content": "Hello", "max_tokens": 100}
+    for odd in ("I can't say", '{"points": 1}', '{"headline": ""}', "{not json}"):
         claude.says(odd)
         assert ai.ask_quick(**asked)["headline"] == "All quiet"
         assert "--json-schema" in claude.calls()[-1]["args"]
@@ -204,6 +204,19 @@ def test_a_quick_answer_that_makes_no_sense_is_asked_for_again_with_a_schema(cla
     claude.says('{"headline": "Hi"}')
     ai.ask_quick(**asked)
     assert "claude-opus-5-6" in claude.calls()[-1]["args"]
+
+
+def test_quick_add_takes_an_answer_with_only_the_fields_that_apply(claude):
+    from app import claude_code, typed
+
+    claude_code.set_enabled(True)
+    for said, kinds, question in (('{"actions": [{"kind": "note", "text": "Look after the ferns"}]}', ["note"], False),
+                                  ('{"question": true}', [], True)):
+        typed.expect()
+        claude.says(said)
+        found = typed.plan("the ferns want looking after")
+        assert ([a["type"] for a in found["actions"]], found["question"]) == (kinds, question)
+        assert "--json-schema" not in claude.calls()[-1]["args"]
 
 
 def test_an_answer_that_never_comes_is_given_up_on(claude, monkeypatch, tmp_path):
