@@ -12,6 +12,7 @@ import { useAddHere } from '@/lib/addHere'
 import * as haptics from '@/lib/haptics'
 import { useScrolledHairline } from '@/lib/scrolled'
 import { useRefreshOnNewDay } from '@/lib/today'
+import { letterFor } from '@/lib/shortcuts'
 import { dialogOpen, plainKey, useKeydown } from '@/lib/useKeydown'
 import { api, type Day, type Days, type Part, type Scope } from './api'
 import { useChanges } from './changes'
@@ -31,6 +32,7 @@ import Upcoming from './Upcoming'
 import type { Span } from './useDragEvent'
 import { whenOf } from './words'
 import { showError } from '@/lib/showError'
+import { arrowRow, isArrow } from '@/lib/rows'
 
 type View = 'upcoming' | 'day' | 'week' | 'month'
 
@@ -191,7 +193,8 @@ export default function CalendarPage() {
 
   // As in Google Calendar, where it has a key for it.
   useKeydown((e) => {
-    if (!plainKey(e) || dialogOpen()) return
+    if (e.repeat || dialogOpen()) return
+    const letter = letterFor(e, 'calendar', 'tudwm')
     const run = {
       t: () => (view === 'upcoming' ? toTop() : show(view, today)),
       u: () => show('upcoming'),
@@ -200,10 +203,11 @@ export default function CalendarPage() {
       m: () => show('month'),
       ArrowLeft: () => view !== 'upcoming' && step(-1),
       ArrowRight: () => view !== 'upcoming' && step(1),
-    }[e.key]
+    }[letter ?? (plainKey(e) ? e.key : '')]
     if (!run) return
     e.preventDefault()
-    run()
+    // With a day or an event picked, the arrows go to the one beside it first.
+    if (!isArrow(e.key) || !arrowRow(e.key)) run()
   })
 
   const keepClear = async (on: string, part: Part, clear: boolean) => {

@@ -275,11 +275,18 @@ def mail_thread(thread_id: str = THREAD, ahead: bool = False):
         return {**conversation.read(thread_id), "waiting": waiting.of(thread_id)}
 
 
-@routes.get("/api/mail/threads/{thread_id}/to-do")
-def mail_to_do(thread_id: str = THREAD):
-    """The tasks and the event an email could become, read when the person asks to add one. Nothing is added here."""
+@routes.get("/api/mail/threads/{thread_id}/event")
+def mail_event(thread_id: str = THREAD):
+    """The event an email could become, read when the person asks to add it. Nothing is added here."""
     with _gmail(), gdrive.using(inbox.account_of_thread(thread_id)):
-        return found.look(thread_id)
+        return found.event(thread_id)
+
+
+@routes.post("/api/mail/threads/{thread_id}/task", status_code=201)
+def mail_task(thread_id: str = THREAD):
+    """Makes a task of what an email asks for, linked to it, with one under it for each thing when there are several."""
+    with _gmail(), gdrive.using(inbox.account_of_thread(thread_id)):
+        return found.make_task(thread_id)
 
 
 @routes.put("/api/mail/threads/{thread_id}/read", status_code=204)

@@ -5,6 +5,8 @@ COPY frontend/package.json frontend/pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY frontend/ ./
 COPY modules/ /app/modules/
+# The build checks the types of the frontend's tests too, and some share their cases with the server's.
+COPY backend/tests/*.json /app/backend/tests/
 # Module frontends find the app's packages through this link.
 RUN ln -s frontend/node_modules /app/node_modules && pnpm build
 

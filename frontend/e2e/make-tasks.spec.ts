@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 import { createNote } from './helpers'
 
 // Emails and meetings made into tasks and events. Google and the AI are pretended; tasks are real.
@@ -17,7 +17,7 @@ const task = (text: string, more: object = {}) => ({
   ...more,
 })
 
-async function pretendEmail(page: Page) {
+async function pretendEmail(page: Page, request: APIRequestContext) {
   await page.route('**/api/mail', (route) => route.fulfill({ json: { granted: true, can_act: true } }))
   await page.route('**/api/mail/threads/18c1f0a2b3c4d5e6', (route) =>
     route.fulfill({
@@ -50,15 +50,22 @@ async function pretendEmail(page: Page) {
       },
     }),
   )
-  await page.route('**/api/mail/threads/18c1f0a2b3c4d5e6/to-do', async (route) => {
-    await new Promise((done) => setTimeout(done, 600))
-    await route.fulfill({
+  await page.route('**/api/mail/threads/18c1f0a2b3c4d5e6/event', (route) =>
+    route.fulfill({
       json: {
-        tasks: [task('Send Sam the signed form', { due: '2027-02-04' }), task('Bring ID to the flat viewing', { due: '2027-02-06' })],
         event: { title: 'Flat viewing', day: '2027-02-06', at: '11:00', minutes: 30, last: null, location: '4 Quay Street' },
         private: false,
       },
-    })
+    }),
+  )
+  // What the server does with what the AI reads, as this one has no Gmail to read.
+  await page.route('**/api/mail/threads/18c1f0a2b3c4d5e6/task', async (route) => {
+    await new Promise((done) => setTimeout(done, 600))
+    const add = async (data: object) => (await request.post('/api/tasks', { data })).json()
+    const main = await add({ text: 'Get ready for the flat viewing', due: '2027-02-04', link: LINK, link_title: 'Viewing the flat' })
+    await add({ text: 'Send Sam the signed form', due: '2027-02-04', parent_id: main.id })
+    await add({ text: 'Bring ID to the flat viewing', due: '2027-02-06', parent_id: main.id })
+    await route.fulfill({ status: 201, json: { task: main, under: 2, private: false } })
   })
 }
 
@@ -78,8 +85,8 @@ const shot = async (page: Page, name: string) => {
   await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` })
 }
 
-test('an email becomes tasks and an event, each linked back to it', async ({ page, request }) => {
-  await pretendEmail(page)
+test('an email becomes a task with subtasks, and an event, each linked back to it', async ({ page, request }) => {
+  await pretendEmail(page, request)
   const added = await pretendCalendar(page)
   await page.goto('/tasks?mail=18c1f0a2b3c4d5e6')
   const email = page.getByRole('dialog', { name: 'Viewing the flat' })
@@ -89,17 +96,19 @@ test('an email becomes tasks and an event, each linked back to it', async ({ pag
   }
   await expect(email.getByRole('button', { name: 'Reply later' })).toBeVisible()
   await shot(page, 'email')
-  await more('Add task')
-  const sheet = page.getByRole('dialog', { name: 'From this email' })
-  await expect(sheet.getByLabel('Edit')).toHaveValue('Viewing the flat')
-  await expect(sheet.getByLabel('Edit').first()).toHaveValue('Send Sam the signed form')
-  await shot(page, 'email-tasks')
-  await sheet.getByRole('checkbox').last().uncheck()
-  await sheet.getByRole('button', { name: 'Add 1 task' }).tap()
-  await expect(sheet).toHaveCount(0)
+  await more('Create task')
+  await expect(page.getByText('Reading the email…')).toBeVisible()
+  await expect(page.getByText('Task created: Get ready for the flat viewing')).toBeVisible()
+  await expect(page.getByText('With 2 subtasks')).toBeVisible()
   // The email says so, so it isn't made twice.
-  await expect(email.getByRole('link', { name: 'Send Sam the signed form' })).toBeVisible()
+  const made = email.getByRole('link', { name: 'Get ready for the flat viewing' })
+  await expect(made).toBeVisible()
   await shot(page, 'email-made')
+  await page.getByRole('button', { name: 'Undo' }).tap()
+  await expect(made).toHaveCount(0)
+  expect(await (await request.get('/api/tasks')).json()).not.toContainEqual(expect.objectContaining({ text: 'Send Sam the signed form' }))
+  await more('Create task')
+  await expect(made).toBeVisible()
 
   await more('Add event')
   const form = page.getByRole('dialog', { name: 'New event' })
@@ -120,8 +129,7 @@ test('an email becomes tasks and an event, each linked back to it', async ({ pag
 
   await page.keyboard.press('Escape')
   await expect(email).toHaveCount(0)
-  const made = (await (await request.get('/api/tasks')).json()).filter((t: { link: string }) => t.link === LINK)
-  expect(made.map((t: { text: string }) => t.text)).toEqual(['Send Sam the signed form'])
+  await expect(page.getByRole('main').getByText('Get ready for the flat viewing')).toBeVisible()
   await expect(page.getByRole('main').getByText('Send Sam the signed form')).toBeVisible()
   await shot(page, 'task')
   await page.getByRole('button', { name: 'Viewing the flat' }).tap()

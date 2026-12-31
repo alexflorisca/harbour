@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { parseISO } from 'date-fns'
 import type { Habit } from './api'
-import { iso, monday } from './HabitRow'
+import { iso, monday } from './progress'
 import { Plant } from './Plant'
 import { timesOf } from './times'
 

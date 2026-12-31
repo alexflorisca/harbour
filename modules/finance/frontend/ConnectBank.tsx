@@ -7,6 +7,7 @@ import { PlaceholderRows } from '@/components/Placeholder'
 import { api, type Bank } from './api'
 import { Sheet } from './shared'
 import { showError } from '@/lib/showError'
+import { row } from '@/lib/rows'
 
 const COUNTRIES: [string, string][] = [
   ['GB', 'United Kingdom'],
@@ -51,6 +52,7 @@ export default function ConnectBank({ onClose }: { onClose: () => void }) {
           <Search size={15} className="text-faint" />
           <input
             autoFocus
+            data-list-search
             value={q}
             onChange={(e) => setQ(e.target.value)}
             enterKeyHint="search"
@@ -73,6 +75,7 @@ export default function ConnectBank({ onClose }: { onClose: () => void }) {
           {shown.map((b) => (
             <li key={b.name}>
               <button
+                {...row()}
                 onClick={() => go(b)}
                 disabled={going !== null}
                 className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left text-sm hover:bg-raised disabled:opacity-60"

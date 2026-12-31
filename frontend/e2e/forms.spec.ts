@@ -55,3 +55,24 @@ test('tapping outside a form keeps what was typed, and two quick taps on its but
   const habits = await (await request.get('/api/habits?since=2026-01-01')).json()
   expect(habits.filter((h: { name: string }) => h.name === 'Oil the oars')).toHaveLength(1)
 })
+
+test('a habit opens to its week and all the time since it was started', async ({ page, request }) => {
+  const { id } = await (await request.post('/api/habits', { data: { name: 'Splice a rope' } })).json()
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)
+  for (const days of [21, 20, 7]) await request.put(`/api/habits/${id}/days/${ago(days)}`)
+  await page.goto('/habits')
+  const habit = page.locator(`[data-habit="${id}"]`)
+  const row = habit.locator('button[aria-expanded]')
+  await expect(row).toHaveAttribute('aria-expanded', 'false')
+  await row.tap()
+  await expect(row).toHaveAttribute('aria-expanded', 'true')
+  const weeks = habit.getByRole('slider', { name: 'Weeks since it was started' })
+  await expect(weeks).toHaveAttribute('aria-valuemax', '4')
+  // A finger is wider than a square: just under the third one still picks it.
+  const box = (await weeks.boundingBox())!
+  await weeks.tap({ position: { x: (box.width * 2.5) / 26, y: box.height - 2 } })
+  await expect(habit.getByText(/^1 of 7, week of /)).toBeVisible()
+  await habit.getByText(/^Done 3 times/).tap()
+  await expect(habit.getByText(/^1 of 7, week of /)).toHaveCount(0)
+  await expect(habit.getByText(/^Done 3 times since /)).toBeVisible()
+})

@@ -12,7 +12,7 @@ if (url && !url.startsWith('https://')) {
 }
 
 const config: CapacitorConfig = {
-  appId: 'app.recall.android',
+  appId: 'app.harbour.android',
   appName: 'Harbour',
   // Only the welcome and "can't reach the server" pages ship in the app.
   webDir: 'native-shell',

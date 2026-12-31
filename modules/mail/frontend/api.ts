@@ -1,4 +1,4 @@
-import { form, json, query, request, type VoiceAction } from '@/api'
+import { form, json, query, request, type Task } from '@/api'
 import type { EventDraft, Waiting } from '@/module'
 
 export type Box = 'important' | 'new' | 'feed' | 'promo' | 'paper'
@@ -159,9 +159,8 @@ export function onlyAccount(v: Inbox, id: string | null): Inbox {
   }
   const dealt = (box: Box) => (out[box] ?? []).filter((t) => t.dealt_with).length
   out.dealt_with = v.dealt_with && {
-    threads: [...(out.later ?? []), ...(['important', 'new', ...FOLDED] as Box[]).flatMap((b) => out[b] ?? [])].filter(
-      (t) => t.dealt_with,
-    ).length,
+    threads: [...(out.later ?? []), ...(['important', 'new', ...FOLDED] as Box[]).flatMap((b) => out[b] ?? [])].filter((t) => t.dealt_with)
+      .length,
     important: dealt('important'),
     new: dealt('new'),
     feed: dealt('feed'),
@@ -225,12 +224,19 @@ export interface Drafts {
   senders: { id: string; address: string; label: string }[]
 }
 
-/** What an email could become, to check before it's added. */
-export interface ToDo {
-  /** At least one, from the subject when the email asks for nothing. */
-  tasks: VoiceAction[]
+/** The event an email could become, to check before it's added. */
+export interface FoundEvent {
   event: EventDraft | null
   /** It holds something the AI may not be shown, so only the subject and written-out dates were used. */
+  private: boolean
+}
+
+/** The task made from an email. */
+export interface MadeTask {
+  task: Task
+  /** How many were made under it, for an email that asks for several things. */
+  under: number
+  /** It holds something the AI may not be shown, so the task is only its subject. */
   private: boolean
 }
 
@@ -392,7 +398,8 @@ export const api = {
   showWaiting: (shown: boolean) => request<void>('/api/mail/waiting/shown', json('PUT', { shown })),
   /** Whether they are waiting for a reply. `checked` when going over what the AI thought. */
   sayWaiting: (id: string, waiting: boolean, checked = false) => request<void>(thread(id, 'waiting'), json('PUT', { waiting, checked })),
-  toDo: (id: string) => request<ToDo>(`/api/mail/threads/${encodeURIComponent(id)}/to-do`),
+  foundEvent: (id: string) => request<FoundEvent>(thread(id, 'event')),
+  makeTask: (id: string) => request<MadeTask>(thread(id, 'task'), { method: 'POST' }),
   thread: (id: string) => request<Conversation>(`/api/mail/threads/${encodeURIComponent(id)}`),
   /** The same, before anyone has opened it: it gives way to what someone is waiting for. */
   threadAhead: (id: string) => request<Conversation>(`/api/mail/threads/${encodeURIComponent(id)}?ahead=true`),

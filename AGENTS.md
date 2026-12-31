@@ -19,7 +19,9 @@ The Android app (`frontend/android/`, Capacitor) is a native shell that loads th
 - How the phone's recordings are found and sent (`Recordings.java`, `RecordingsJob.java`) changes.
 - The home screen widgets, or the boxes they open over the home screen (a task, a journal entry, Speak, AI add), change.
 
-Build with the command in `docs/apps.md`; installing the new APK over the old one keeps the login.
+Raise `harbourVersion` in `frontend/android/app/build.gradle` with any of these. Once merged, `.github/workflows/android.yml` signs and releases that version, and installing it over the old one keeps the login. `docs/apps.md` has the command for a test build, which has its own id and sits beside the released app.
+
+The signing key is only in the `android-release` environment, which only `main` can use. Don't use `pull_request_target`, and run nothing but signing in the job that has the key.
 
 ## iPhone app: when it has to be built again
 

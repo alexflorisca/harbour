@@ -5,6 +5,7 @@ import { memo, useRef, useState } from 'react'
 import { api, driveThumbUrl, fileThumbUrl, type ListItem } from '../../api'
 import { Highlight, ItemGlyph, smartDate, Snippet } from '../../lib/format'
 import { Swipe } from '../Swipe'
+import { row } from '../../lib/rows'
 
 const DRIVE_THUMB = /^(image\/|video\/|application\/pdf|application\/vnd\.google-apps\.(document|presentation|spreadsheet))/
 
@@ -173,14 +174,24 @@ export const Row = memo(function Row({
  * An item as an icon: a picture of it (its thumbnail, or the start of its text), then its title and date. As a `photo`,
  * for things known by how they look (recipes), the picture is the card and only the title sits under it.
  */
-export const Tile = memo(function Tile({ item, active, selected, onClick, query, shared, photo }: ItemProps & { photo?: boolean }) {
+export const Tile = memo(function Tile({
+  item,
+  active,
+  selected,
+  onClick,
+  query,
+  shared,
+  photo,
+  stepped,
+}: ItemProps & { photo?: boolean; /** Moved through with the arrows, before one is opened. */ stepped?: boolean }) {
   const { thumb, onThumbError, body, button } = useItemCard(item, onClick)
   return (
     <li data-item-row={item.id}>
       <button
         {...button}
+        {...(stepped && row({}, item.id))}
         className={clsx(
-          'group relative flex w-full flex-col overflow-hidden border text-left transition',
+          'row-card group flex w-full flex-col overflow-hidden border text-left transition',
           photo ? 'rounded-2xl bg-bg md:bg-panel' : 'rounded-xl bg-panel',
           active || selected
             ? 'border-accent/35 shadow-card'

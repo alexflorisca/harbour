@@ -237,6 +237,8 @@ export const api = {
   setModuleOn: (name: string, on: boolean) =>
     request<{ modules_off: string[] }>(`/api/settings/modules/${encodeURIComponent(name)}`, json('PUT', { on })),
   setUnits: (units: Units) => request<{ units: Units }>('/api/settings/units', json('PUT', { units })),
+  setShortcuts: (keys: Record<string, string[]>) =>
+    request<{ shortcuts: Record<string, string[]> | null }>('/api/settings/shortcuts', json('PUT', { keys })),
   setSidebarLayout: (layout: SidebarLayout) => request<{ sidebar: SidebarLayout | null }>('/api/settings/sidebar', json('PUT', layout)),
   setTodayOrder: (o: { day: string; keys: string[] }) =>
     sendOrKeep<TodayOrder>({ method: 'PUT', path: '/api/today-order', body: o, what: 'Reorder today' }, () => o),

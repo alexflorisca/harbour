@@ -1,7 +1,7 @@
 import { Sprout } from 'lucide-react'
 import { defineModule } from '@/module'
 import { api } from './api'
-import { firstDay } from './HabitRow'
+import { firstDay } from './progress'
 import HabitsPage from './Habits'
 import { search } from './search'
 

@@ -1,50 +1,56 @@
-import { Fragment } from 'react'
-import { keys as named } from '../lib/keys'
+import { Link } from 'react-router-dom'
+import { ANYWHERE, goAction, keysOf, LISTS, moduleActions, pressed, useChanges, working, type Action } from '../lib/shortcuts'
 import { useKeydown } from '../lib/useKeydown'
 import type { Shortcut } from '../module'
 import { useModules } from '../modules'
 import type { Place } from '../shell/places'
+import Keys from './Keys'
 import SheetHeader from './SheetHeader'
 import Sheet from './Sheet'
 
-const ANYWHERE: Shortcut[] = [
-  ['⌘K', 'Search everything'],
-  ['N', 'Add to this page'],
-  ['⌥N', 'New note'],
-  ['⌥T', 'New task'],
-  ['⌥A', 'Add with AI'],
-  ['⌥R', 'Speak'],
+// Keys that are the same in every app, so they can't be changed.
+const ALWAYS: Shortcut[] = [
   ['⌘← ⌘→', 'Back and forward'],
   ['@', 'Name a person, note or file'],
-  ['⌘? or ?', 'These shortcuts'],
 ]
-
-const LISTS: Shortcut[] = [
-  ['J K or ↓ ↑', 'Next and previous'],
+const IN_LISTS: Shortcut[] = [
+  ['← →', 'Along a grid or tabs'],
   ['↵', 'Open'],
-  ['X', 'Tick off a task or habit'],
   ['Esc', 'Close, or clear the selection'],
 ]
-
 const NOTES: Shortcut[] = [
-  ['/', 'Search this list'],
   ['⌘click', 'Select several'],
   ['⌘⌫', 'Move to trash'],
   ['⌘B ⌘I', 'Bold and italic'],
   ['⌘G ⇧⌘G', 'Next and previous match'],
 ]
 
+const SHORTCUTS = ANYWHERE.find((a) => a.id === 'app.shortcuts')!
+
 /** The keyboard shortcuts, opened with ⌘? or "?". Esc, "?", the X or a click outside closes it. */
 export default function Shortcuts({ places, onClose }: { places: Place[]; onClose: () => void }) {
   const { modules } = useModules()
-  // ⌘? is handled where it opens, so it toggles.
-  useKeydown((e) => e.key === '?' && !e.metaKey && !e.ctrlKey && onClose())
+  const changes = useChanges()
+  // Held with ⌘ it's handled where it opens, so it toggles.
+  useKeydown((e) => {
+    const chord = pressed(e)
+    if (chord && !chord.includes('⌘') && keysOf(SHORTCUTS).includes(chord)) onClose()
+  })
+  const now = (actions: readonly Action[]): Shortcut[] =>
+    actions.flatMap((a) => {
+      const keys = [...working(a, changes), ...(a.also ? [a.also] : [])]
+      return keys.length ? [[keys.join(' or '), a.what]] : []
+    })
   const groups: { title: string; keys: Shortcut[] }[] = [
-    { title: 'Go to', keys: places.map((p) => [`G then ${p.key.toUpperCase()}`, p.label]) },
-    { title: 'Lists', keys: LISTS },
-    { title: 'Anywhere', keys: ANYWHERE },
+    { title: 'Go to', keys: now(places.map(goAction)).map(([key, what]) => [`G then ${key}`, what]) },
+    { title: 'Lists', keys: [...now(LISTS), ...IN_LISTS] },
+    { title: 'Anywhere', keys: [...now(ANYWHERE), ...ALWAYS] },
     { title: 'Notes', keys: NOTES },
-    ...modules.flatMap((m) => m.shortcuts ?? []),
+    ...modules.flatMap((m) => {
+      if (!m.shortcuts) return []
+      const { actions, fixed } = moduleActions(m.name, m.shortcuts.keys)
+      return [{ title: m.shortcuts.title, keys: [...now(actions), ...fixed] }]
+    }),
   ]
   return (
     <Sheet label="Keyboard shortcuts" size="wide" onClose={onClose}>
@@ -56,7 +62,7 @@ export default function Shortcuts({ places, onClose }: { places: Place[]; onClos
               <h3 className="mb-1.5 group-label">{title}</h3>
               <dl>
                 {keys.map(([combo, what]) => (
-                  <div key={combo} className="flex items-baseline justify-between gap-4 py-1 text-sm">
+                  <div key={what} className="flex items-baseline justify-between gap-4 py-1 text-sm">
                     <dt className="text-muted">{what}</dt>
                     <dd className="shrink-0">
                       <Keys combo={combo} />
@@ -67,21 +73,10 @@ export default function Shortcuts({ places, onClose }: { places: Place[]; onClos
             </section>
           ))}
         </div>
+        <Link to="/settings?tab=keyboard" onClick={onClose} className="btn-text inline-block">
+          Change shortcuts
+        </Link>
       </div>
     </Sheet>
   )
-}
-
-/** "G then T" as two keys with a word between. */
-function Keys({ combo }: { combo: string }) {
-  return combo.split(' ').map((part, i) => (
-    <Fragment key={i}>
-      {i > 0 && ' '}
-      {part === 'then' || part === 'or' ? (
-        <span className="text-xs text-faint">{part}</span>
-      ) : (
-        <kbd className="inline-block min-w-5 rounded bg-raised px-1.5 py-0.5 text-center font-sans text-xs text-ink">{named(part)}</kbd>
-      )}
-    </Fragment>
-  ))
 }

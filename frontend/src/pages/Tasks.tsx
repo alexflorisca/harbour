@@ -4,10 +4,11 @@ import { Camera, ChevronRight, ListChecks, ShoppingCart, UserPlus, Users } from 
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { ask } from '../lib/ask'
-import { api, type Task, type TaskList } from '../api'
+import { api, type Task } from '../api'
 import QuickAdd from '../components/QuickAdd'
 import { useAddHere } from '../lib/addHere'
-import { daysUntil, subtasksOf } from '../lib/tasks'
+import { shoppingName } from '../lib/shop'
+import { daysUntil, sameName, subtasksOf } from '../lib/tasks'
 import Loading from '../components/Loading'
 import { PlaceholderRows } from '../components/Placeholder'
 import { useScrolledHairline } from '../lib/scrolled'
@@ -17,6 +18,7 @@ import { settle, useGone } from '../components/tasks/gone'
 import { ShareList } from '../components/tasks/ShareList'
 import { Gulls } from '../components/tasks/Gulls'
 import { TaskRow } from '../components/tasks/TaskRow'
+import { isShared, ListPills, sharedWords } from '../components/tasks/ListPills'
 import { useOpenTask } from '../components/tasks/useOpenTask'
 import { useTasks } from '../components/tasks/useTasks'
 import { useModules } from '../modules'
@@ -111,6 +113,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
   const within = shopping ? shoppingIn : undefined
   const scroller = useRef<HTMLDivElement>(null)
   const addBox = useRef<HTMLDivElement>(null)
+  const [area, setArea] = useState<HTMLElement | null>(null)
   const [sharing, setSharing] = useState(false)
   const caps = useQuery({ queryKey: ['capabilities'], queryFn: api.capabilities })
   const lists = useQuery({
@@ -118,7 +121,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
     queryFn: api.taskLists,
     refetchInterval: (q) => q.state.data?.some(isShared) && SHARED_EVERY_MS,
   })
-  const toBuy = lists.data?.find((l) => l.shopping)?.name ?? 'Shopping'
+  const toBuy = shoppingName(lists.data)
   const list = shopping ? toBuy : params.get('list')
   const refetchInterval = lists.data?.some((l) => isShared(l) && (!list || sameName(l.name, list))) && SHARED_EVERY_MS
   const { query: open, data: openData, loaded: openLoaded } = useTasks('open', list, refetchInterval)
@@ -199,14 +202,16 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
         />
       )}
       <div ref={scroller} className="flex-1 animate-fade overflow-y-auto" onScroll={onScroll}>
-        <div className="mx-auto max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
+        <div ref={setArea} className="mx-auto max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-5 md:pb-8">
           {!ready ? (
             <PlaceholderRows />
           ) : (
             <>
-              {!shopping && !!shownLists.length && <Pills lists={shownLists} list={list} onPick={pick} />}
+              {!shopping && !!shownLists.length && (
+                <ListPills lists={shownLists} list={list} onPick={pick} area={area} tasks={openTasks ?? []} />
+              )}
               {!shopping && openData && (
-                <Gulls of={list} open={openData} done={doneData ?? []} settled={!open.isFetching && !done.isFetching} />
+                <Gulls of={list} open={openData} done={doneData ?? []} toBuy={toBuy} settled={!open.isFetching && !done.isFetching} />
               )}
               <div ref={addBox} className="mb-6 flex items-start gap-2">
                 <QuickAdd
@@ -318,64 +323,5 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
         </div>
       </div>
     </main>
-  )
-}
-
-const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
-const isShared = (l: TaskList) => !!l.shared_by || !!l.shared_with?.length
-const sharedWords = (l: TaskList) =>
-  l.shared_by ? `Shared by ${l.shared_by}` : `Shared with ${new Intl.ListFormat('en-GB').format(l.shared_with ?? [])}`
-
-/** The lists to choose from. The one tapped is marked at once, before its tasks are drawn. */
-function Pills({ lists, list, onPick }: { lists: TaskList[]; list: string | null; onPick: (name: string | null) => void }) {
-  const [tapped, setTapped] = useState<{ name: string | null; from: string | null } | null>(null)
-  // Once the page has moved, to that one or by going back, the page says which it is.
-  if (tapped && tapped.from !== list) setTapped(null)
-  const active = tapped ? tapped.name : list
-  const pick = (name: string | null) => {
-    setTapped({ name, from: list })
-    onPick(name)
-  }
-  return (
-    <div className="mb-4 flex flex-wrap gap-1.5">
-      <Pill label="All" active={!active} onClick={() => pick(null)} />
-      {lists.map((l) => (
-        <Pill
-          key={l.name}
-          label={l.name}
-          count={l.open}
-          shopping={l.shopping}
-          shared={isShared(l) ? sharedWords(l) : undefined}
-          active={!!active && sameName(active, l.name)}
-          onClick={() => pick(l.name)}
-        />
-      ))}
-    </div>
-  )
-}
-
-function Pill({
-  label,
-  count,
-  shopping,
-  shared,
-  active,
-  onClick,
-}: {
-  label: string
-  count?: number
-  shopping?: boolean
-  /** Who it's shared with, for a shared list. */
-  shared?: string
-  active: boolean
-  onClick: () => void
-}) {
-  return (
-    <button onClick={onClick} title={shared} aria-pressed={active} className="pill-filter">
-      {shared && <Users size={12} aria-label={shared} className="mr-1.5 inline-block align-[-0.1em]" />}
-      {shopping && !shared && <ShoppingCart size={12} aria-hidden className="mr-1.5 inline-block align-[-0.1em]" />}
-      {label}
-      {!!count && <span className="ml-1.5 tabular-nums opacity-60">{count}</span>}
-    </button>
   )
 }

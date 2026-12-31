@@ -14,6 +14,7 @@ import type { Span } from './useDragEvent'
 import { showError } from '@/lib/showError'
 import { openInside } from '@/lib/openLink'
 import { sayTicked } from '@/lib/ticked'
+import { leaveRow, row } from '@/lib/rows'
 
 /** A day as a list of its moments (events, free stretches, tasks), or as a timeline against its hours. */
 export function DayView({
@@ -164,6 +165,7 @@ function MomentRow({ moment: m, dim, onAdd }: { moment: Moment; dim: boolean; on
         </span>
         {onAdd && m.minutes >= 30 ? (
           <button
+            {...row()}
             onClick={() => onAdd(quarter(m.from))}
             className="group press flex items-center gap-2 self-center rounded-full py-1 pr-2.5 text-left text-sm text-muted transition hover:text-ink"
           >
@@ -234,6 +236,23 @@ export function Tickable({
 }) {
   const qc = useQueryClient()
   const [done, setDone] = useState(false)
+  const tick = async () => {
+    setDone(true)
+    try {
+      const saving = save()
+      sayTicked(qc, {
+        text,
+        saving,
+        undo,
+        onUndo: () => setDone(false),
+      })
+      await saving
+      onDone()
+    } catch (e) {
+      setDone(false)
+      showError(e)
+    }
+  }
   // Gone at the tap, so the next one doesn't move from under the finger a moment later.
   if (done) return null
   return (
@@ -241,28 +260,13 @@ export function Tickable({
       <span className={clsx('flex shrink-0 justify-end', snug ? 'w-[4.25rem]' : 'w-12')}>
         <button
           aria-label={`Done: ${text}`}
-          onClick={async () => {
-            setDone(true)
-            try {
-              const saving = save()
-              sayTicked(qc, {
-                text,
-                saving,
-                undo,
-                onUndo: () => setDone(false),
-              })
-              await saving
-              onDone()
-            } catch (e) {
-              setDone(false)
-              showError(e)
-            }
-          }}
+          onClick={tick}
           className="press grid size-5 place-items-center rounded-full border-2 border-line transition hover:border-accent"
         />
       </span>
       <div className={clsx('under-links flex min-w-0 flex-1 items-center gap-3 hover:text-accent', snug ? 'py-1.5' : 'py-2')}>
         <button
+          {...row({ x: () => (leaveRow(), void tick()) })}
           onClick={() => openInside(to, true)}
           aria-label={[text, time].filter(Boolean).join(', ')}
           className="absolute inset-0 rounded-lg"

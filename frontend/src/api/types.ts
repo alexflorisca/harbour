@@ -723,6 +723,8 @@ export interface Capabilities {
   modules_off: string[]
   /** How the sidebar is arranged, or null for the usual sidebar. */
   sidebar?: SidebarLayout | null
+  /** Keyboard shortcuts that were changed, by id (lib/shortcuts.ts), or null when none are. */
+  shortcuts?: Record<string, string[]> | null
   /** What amounts are shown in. */
   units?: Units
   auth_required: boolean

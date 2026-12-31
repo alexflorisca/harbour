@@ -34,12 +34,11 @@ async function saveTasks(actions: VoiceAction[]): Promise<Saved> {
 const ready = (actions: VoiceAction[]) =>
   actions.filter((a): a is FoundTask => a.type === 'task').map((a) => ({ ...a, keep: a.keep ?? true }))
 
-/** The tasks found on a page or in an email, ticked, to add in one tap. Any can be reworded, given a day or left out first. */
+/** The tasks found on a page or in a meeting, ticked, to add in one tap. Any can be reworded, given a day or left out first. */
 export default function FoundTasks({
   title,
   picture,
   actions,
-  reading,
   note,
   from,
   events,
@@ -52,10 +51,8 @@ export default function FoundTasks({
   title: string
   /** The page itself, to check the reading against. */
   picture?: string
-  /** May change while it's `reading`: the list follows until something in it is changed by hand. */
+  /** The list follows these until something in it is changed by hand. */
   actions: VoiceAction[]
-  /** Still looking for the tasks; what it's doing, in words. */
-  reading?: string | false
   /** Said under the heading in place of how to use the list. */
   note?: string
   /** What the tasks are made from, which each then links back to. */
@@ -136,7 +133,7 @@ export default function FoundTasks({
         <div>
           <h2 className="section-title">{title}</h2>
           <p className="mt-0.5 text-[0.8125rem] text-muted" aria-live="polite">
-            {(!byHand && reading) || note || (tasks.length > 1 ? 'Untick what you don’t want, or tap to edit.' : 'Tap to edit it first.')}
+            {note || (tasks.length > 1 ? 'Untick what you don’t want, or tap to edit.' : 'Tap to edit it first.')}
           </p>
         </div>
       </div>

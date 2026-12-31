@@ -148,9 +148,11 @@ export function taskChanged(
   }
   if (!task.text) return task // not a task the pages have
   placeTask(qc, task)
-  if (task.done) {
+  // What is under it is finished with it, and goes to another list with it.
+  const along = { ...(task.done && { done: true, done_at: task.done_at }), ...(changes.list !== undefined && { list: changes.list }) }
+  if (Object.keys(along).length) {
     for (const sub of qc.getQueryData<Task[]>(['tasks', 'open', null])?.filter((t) => t.parent_id === id) ?? [])
-      placeTask(qc, { ...sub, done: true, done_at: task.done_at })
+      placeTask(qc, { ...sub, ...along })
   }
   return task
 }

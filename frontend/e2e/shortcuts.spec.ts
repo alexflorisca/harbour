@@ -67,7 +67,7 @@ test('G and a letter goes to a page, and the letter does nothing else there', as
 test('tasks are added, moved through, opened and ticked by key', async ({ page, request }) => {
   for (const text of ['Varnish oars', 'Patch sail', 'Coil rope']) await request.post('/api/tasks', { data: { text, list: 'keys' } })
   await page.goto('/tasks?list=keys')
-  const rows = page.locator('main [data-row]')
+  const rows = page.locator('main [data-row]:visible')
   await expect(rows).toHaveCount(3)
   const [first, second] = await rows.allInnerTexts()
   const focused = page.locator('[data-row]:focus')
@@ -194,7 +194,7 @@ test('emails are read one after another, answered and archived by key', async ({
     return r.fulfill({ json: {} })
   })
   await page.goto('/email')
-  await expect(page.locator('main [data-row]')).toHaveCount(3)
+  await expect(page.locator('main [data-row]:visible')).toHaveCount(3)
   const email = (n: number) => page.getByRole('dialog', { name: `Mooring ${n}` })
 
   await page.keyboard.press('j')
@@ -219,9 +219,9 @@ test('emails are read one after another, answered and archived by key', async ({
   await page.goBack()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
-  await page.locator('main [data-row]').nth(1).focus()
+  await page.locator('main [data-row]:visible').nth(1).focus()
   await page.keyboard.press('e')
-  await expect(page.locator('main [data-row]')).toHaveCount(2)
+  await expect(page.locator('main [data-row]:visible')).toHaveCount(2)
   await expect(page.locator('[data-row]:focus')).toContainText('Mooring 3')
 })
 
@@ -254,7 +254,7 @@ test('the arrows go up and down through contacts', async ({ page, request }) => 
   for (const name of ['Ada Tern', 'Bram Tern', 'Cleo Tern'])
     await request.post('/api/contacts/own', { data: { name, org: '', phones: [], emails: [] } })
   await page.goto('/contacts')
-  const rows = page.locator('main [data-row]')
+  const rows = page.locator('main [data-row]:visible')
   await expect(rows.filter({ hasText: 'Tern' })).toHaveCount(3)
   const names = await rows.allInnerTexts()
   const focused = page.locator('[data-row]:focus')
@@ -276,4 +276,70 @@ test('the arrows go up and down through contacts', async ({ page, request }) => 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.keyboard.press('ArrowUp')
   await expect(focused).toHaveText(names[0])
+})
+
+test('shortcuts are changed in Settings, and work and are shown everywhere at once', async ({ page, request }) => {
+  await page.goto('/home')
+  await expect(page.getByRole('button', { name: 'Search' }).first()).toBeVisible()
+  await page.keyboard.press('?')
+  await menu(page).getByRole('link', { name: 'Change shortcuts' }).click()
+  await expect(page).toHaveURL(/tab=keyboard$/)
+  const recorder = page.getByPlaceholder('Press the keys')
+
+  // One that's taken says by what, and nothing happens but that.
+  await page.getByRole('button', { name: /^New task: / }).click()
+  await expect(recorder).toBeFocused()
+  await page.keyboard.press('Control+k')
+  await expect(page.getByRole('status').filter({ hasText: 'Search everything' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.keyboard.press('Control+j')
+  await expect(recorder).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^New task: .*J\. Change/ })).toBeFocused()
+  await shot(page, 'settings-keyboard')
+
+  // A letter after G, and G itself stays as it is.
+  await page.getByRole('button', { name: /^Notebooks: / }).click()
+  await page.keyboard.press('g')
+  await expect(page.getByRole('status').filter({ hasText: 'G comes first' })).toBeVisible()
+  await page.keyboard.press('z')
+  await expect(recorder).toHaveCount(0)
+  await expect
+    .poll(async () => (await (await request.get('/api/settings')).json()).shortcuts)
+    .toEqual({ 'app.task': ['⌘J'], 'go.b': ['Z'] })
+
+  // On another computer, too.
+  await page.evaluate(() => localStorage.clear())
+  await page.goto('/home')
+  await expect(page.getByRole('button', { name: 'Search' }).first()).toBeVisible()
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('shortcuts'))).toContain('go.b')
+  await page.keyboard.press('Alt+t')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.keyboard.press('Control+j')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('input:focus')).toHaveCount(0)
+  await page.keyboard.press('g')
+  await page.keyboard.press('z')
+  await expect(page).toHaveURL(/\/notebooks$/)
+
+  await page.goto('/settings?tab=keyboard')
+  await page.getByRole('button', { name: /^Notebooks: / }).click()
+  await page.keyboard.press('Escape')
+  await expect(recorder).toHaveCount(0)
+  await page.getByRole('button', { name: 'Put back all the usual shortcuts' }).click()
+  await expect(page.getByRole('button', { name: /^New task: Alt\+T|^New task: ⌥T/ })).toBeVisible()
+  await expect.poll(async () => (await (await request.get('/api/settings')).json()).shortcuts).toBeNull()
+})
+
+test('a new note starts with ⌘N in a window of its own, and with Option N anywhere', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { get: () => 'RecallMac' }))
+  for (const keys of ['Control+n', 'Alt+n']) {
+    await page.goto('/home')
+    await expect(page.getByRole('button', { name: 'Search' }).first()).toBeVisible()
+    await page.keyboard.press(keys)
+    await expect(page.locator('.ProseMirror')).toBeVisible()
+  }
+  await page.goto('/settings?tab=keyboard')
+  await expect(page.getByRole('button', { name: /^New note: / })).toHaveCount(2)
+  await expect(page.getByText('Your browser keeps')).toHaveCount(0)
 })

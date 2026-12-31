@@ -118,3 +118,19 @@ test('amounts are metric, or imperial for who prefers it', async ({ page, reques
   await request.delete(`/api/meal-plan/${meal.id}`)
   await request.delete(`/api/items/${recipe.id}`)
 })
+
+test('a food shop is one thing done on Tasks, not one for each thing bought', async ({ page, request }) => {
+  await request.post('/api/tasks/clear-done')
+  for (let i = 0; i < 6; i++) {
+    const t = await (await request.post('/api/tasks', { data: { text: `Food ${i}`, list: 'Shopping' } })).json()
+    await request.patch(`/api/tasks/${t.id}`, { data: { done: true } })
+  }
+  await page.goto('/tasks')
+  await expect(page.getByText(/Food shop done\.$/)).toBeVisible()
+  await expect(page.getByText(/6 done/)).toHaveCount(0)
+  if (process.env.SHOTS) {
+    await page.waitForTimeout(1000)
+    await page.screenshot({ path: `${process.env.SHOTS}/food-shop.png` })
+  }
+  await request.post('/api/tasks/clear-done')
+})

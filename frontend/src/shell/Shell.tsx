@@ -1,3 +1,4 @@
+import { useFollowShortcuts, useHints } from '../lib/shortcuts'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { AudioLines, ListChecks, NotebookPen, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
@@ -82,6 +83,7 @@ export function Shell() {
   useTrackHistory()
   useRefreshOnNewDay(() => void qc.invalidateQueries())
   useOpenLinks()
+  useFollowShortcuts()
   usePhoneContacts()
   const { modules } = useModules()
 
@@ -155,14 +157,15 @@ export function Shell() {
   }
   useMacAppEvents(openPalette)
 
+  const { hint } = useHints()
   const adds: Adds = {
     main: [
       // Where new notes are recipes or receipts, those are offered by name and this is still a note.
-      { icon: NotebookPen, label: 'Note', run: () => void (noteHere === 'Note' ? newNote() : plainNote()), keys: '⌥N' },
-      { icon: ListChecks, label: 'Task', run: addTask, keys: '⌥T' },
+      { icon: NotebookPen, label: 'Note', run: () => void (noteHere === 'Note' ? newNote() : plainNote()), keys: hint('app.note') },
+      { icon: ListChecks, label: 'Task', run: addTask, keys: hint('app.task') },
       ...addLinks.map(({ icon, label, to }) => ({ icon, label, run: () => navigate(to) })),
-      { icon: PlusStar, label: 'AI add', run: addByAi, keys: '⌥A' },
-      ...(startCommand ? [{ icon: AudioLines, label: 'Speak', run: startCommand, keys: '⌥R', strong: true }] : []),
+      { icon: PlusStar, label: 'AI add', run: addByAi, keys: hint('app.ai') },
+      ...(startCommand ? [{ icon: AudioLines, label: 'Speak', run: startCommand, keys: hint('app.speak'), strong: true }] : []),
     ],
     more: [...creators, { icon: Users, label: 'Record meeting', run: () => startMeeting() }],
     onFiles: (files) => void upload(files),
@@ -187,7 +190,6 @@ export function Shell() {
   useGoKeys(places, showShortcuts)
   useShortcutKeys({
     leaveFocus,
-    openShortcuts: () => setShowShortcuts(true),
     toggleShortcuts: () => setShowShortcuts((s) => !s),
     togglePalette: () => (paletteOpen ? setPaletteOpen(false) : openPalette()),
     newNote,
@@ -195,7 +197,6 @@ export function Shell() {
     addTask,
     addByAi,
     addHere: nav.view === 'trash' ? undefined : addHere?.run,
-    onNotes: location.pathname === '/',
   })
 
   const sidebar = (

@@ -2,7 +2,7 @@ import { Sprout } from 'lucide-react'
 import { loaded, says } from '@/lib/search'
 import type { SearchPlace } from '@/module'
 import { api } from './api'
-import { firstDay } from './HabitRow'
+import { firstDay } from './progress'
 import { cueLine } from './times'
 
 export const search: SearchPlace = {

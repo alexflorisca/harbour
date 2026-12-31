@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react'
 import { keys } from '../lib/keys'
+import { useHints } from '../lib/shortcuts'
 import { useBesideMenu } from './BesideMenu'
 import type { Adds } from '../lib/adds'
 import { AddButton } from './sidebar/AddButton'
@@ -19,6 +20,7 @@ interface Props {
 
 export default function Sidebar({ onNewNote, adds, onSearch, onCollapse }: Props) {
   const state = useSidebar()
+  const searchKeys = useHints().hint('app.search')
   const beside = useBesideMenu()
   return (
     <SidebarContext.Provider value={state}>
@@ -36,7 +38,7 @@ export default function Sidebar({ onNewNote, adds, onSearch, onCollapse }: Props
           >
             <Search size={14} />
             <span>Search</span>
-            <kbd className="ml-auto rounded bg-raised px-1.5 text-2xs text-muted touch:hidden">{keys('⌘K')}</kbd>
+            {searchKeys && <kbd className="ml-auto rounded bg-raised px-1.5 text-2xs text-muted touch:hidden">{keys(searchKeys)}</kbd>}
           </button>
         </div>
 
