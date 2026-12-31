@@ -24,6 +24,9 @@ export interface Habit extends HabitFields {
   total: number
   /** The day it was added or first done, whichever is earlier. */
   started: string
+  /** How much was done in each week before the date asked for, by its Monday. Missing on one kept on the device from
+   * before the server sent it. */
+  earlier?: Record<string, number>
 }
 
 export const api = {

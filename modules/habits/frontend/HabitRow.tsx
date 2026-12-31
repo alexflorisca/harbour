@@ -1,21 +1,17 @@
 import clsx from 'clsx'
-import { addDays, format, parseISO, startOfWeek } from 'date-fns'
-import { Check } from 'lucide-react'
+import { addDays, format, parseISO } from 'date-fns'
+import { Check, ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 import Collapse from '@/components/Collapse'
 import { row } from '@/lib/rows'
 import { plural } from '@/lib/format'
 import { type Habit, type HabitFields } from './api'
 import { HabitForm } from './HabitForm'
+import { iso, monday } from './progress'
 import { cueLine, daysAt, timesOf, type Time } from './times'
+import { WholeTime } from './WholeTime'
 
-export const WEEKS = 12
-export const iso = (d: Date) => format(d, 'yyyy-MM-dd')
-export const monday = (d: Date) => startOfWeek(d, { weekStartsOn: 1 })
-/** The first day the page shows. */
-export const firstDay = (today: Date) => iso(addDays(monday(today), -7 * (WEEKS - 1)))
-
-/** A habit on one line, with its week as seven dots. One done several times a day has a row, and its own ticks, for each. Tapped, it opens to days that can be filled in and its last weeks. */
+/** A habit on one line, with its week as seven dots. One done several times a day has a row, and its own ticks, for each. Tapped, it opens to this week's days, to fill in, and all the time since it was started. */
 export function HabitRow({
   habit: h,
   today,
@@ -42,6 +38,7 @@ export function HabitRow({
   const done = new Set(daysAt(h, time))
   const doneToday = done.has(today)
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday(parseISO(today)), i))
+  const started = format(parseISO(h.started), h.started.slice(0, 4) === today.slice(0, 4) ? 'd MMMM' : 'd MMMM yyyy')
   const thisWeek = week.filter((d) => done.has(iso(d))).length
 
   return (
@@ -62,24 +59,30 @@ export function HabitRow({
           {...row({ x: () => onDay(today) })}
           onClick={onToggleOpen}
           aria-expanded={open}
-          className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5 text-left"
+          className="group flex min-w-0 flex-1 items-center gap-2 text-left"
         >
-          {/* With large text the dots go under the name, or it would have a word to a line. */}
-          <span className="min-w-0 flex-1 basis-36">
-            <span className="block font-medium text-pretty">{h.name}</span>
-            {h.cue && <span className="block text-[0.8125rem] text-pretty text-muted">{cueLine(h.cue)}</span>}
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1.5">
+            {/* With large text the dots go under the name, or it would have a word to a line. */}
+            <span className="min-w-0 flex-1 basis-32">
+              <span className="block font-medium text-pretty">{h.name}</span>
+              {h.cue && <span className="block text-[0.8125rem] text-pretty text-muted">{cueLine(h.cue)}</span>}
+            </span>
+            <span role="img" aria-label={`${thisWeek} of ${h.per_week} this week`} className="flex shrink-0 gap-1">
+              {week.map((d) => (
+                <span
+                  key={iso(d)}
+                  className={clsx(
+                    'size-2 rounded-full transition-colors',
+                    done.has(iso(d)) ? 'bg-accent' : iso(d) > today ? 'bg-raised' : 'bg-line',
+                  )}
+                />
+              ))}
+            </span>
           </span>
-          <span role="img" aria-label={`${thisWeek} of ${h.per_week} this week`} className="flex shrink-0 gap-1">
-            {week.map((d) => (
-              <span
-                key={iso(d)}
-                className={clsx(
-                  'size-2 rounded-full transition-colors',
-                  done.has(iso(d)) ? 'bg-accent' : iso(d) > today ? 'bg-raised' : 'bg-line',
-                )}
-              />
-            ))}
-          </span>
+          <ChevronDown
+            size={16}
+            className={clsx('shrink-0 text-muted transition duration-300 ease-spring group-hover:text-ink', open && 'rotate-180')}
+          />
         </button>
       </div>
 
@@ -115,12 +118,14 @@ export function HabitRow({
               )
             })}
           </div>
-          <Grid habit={h} today={today} />
-          <p className="mt-3 text-xs text-muted">
-            {thisWeek} of {h.per_week} this week.{' '}
+          <p className="text-[0.8125rem] font-medium">
+            {thisWeek} of {h.per_week} this week
+          </p>
+          <WholeTime habit={h} today={today} />
+          <p className="mt-2 text-xs text-muted">
             {h.total
-              ? `${several ? 'All done on' : 'Done'} ${several ? plural(h.total, 'day') : h.total === 1 ? 'once' : `${h.total} times`} since ${format(parseISO(h.started), 'd MMMM')}.`
-              : `Added ${format(parseISO(h.started), 'd MMMM')}.`}
+              ? `${several ? 'All done on' : 'Done'} ${several ? plural(h.total, 'day') : h.total === 1 ? 'once' : `${h.total} times`} since ${started}.`
+              : `Added ${started}.`}
           </p>
           <div className="mt-3 flex gap-2">
             <button onClick={() => setEditing(true)} className="btn-outline btn-small">
@@ -146,30 +151,5 @@ export function HabitRow({
         />
       )}
     </li>
-  )
-}
-
-/** The last twelve weeks, a column a week, so a habit taking shape is visible at a glance. A day with only some of its times done is paler. */
-function Grid({ habit: h, today }: { habit: Habit; today: string }) {
-  const done = new Set(h.days)
-  const start = addDays(monday(parseISO(today)), -7 * (WEEKS - 1))
-  return (
-    <div className="grid grid-flow-col grid-rows-7 gap-[3px]" style={{ gridTemplateColumns: `repeat(${WEEKS}, 0.875rem)` }}>
-      {Array.from({ length: WEEKS * 7 }, (_, i) => {
-        const d = addDays(start, i)
-        const day = iso(d)
-        return (
-          <span
-            key={day}
-            title={format(d, 'd MMM')}
-            className={clsx(
-              'size-3.5 rounded-[3px]',
-              done.has(day) ? 'bg-accent' : h.parts?.[day] ? 'bg-accent/40' : day > today || day < h.started ? 'bg-raised/40' : 'bg-raised',
-              day === today && 'ring-1 ring-accent/60',
-            )}
-          />
-        )
-      })}
-    </div>
   )
 }

@@ -14,7 +14,8 @@ import PageHeader, { HeaderButton } from '@/components/PageHeader'
 import { useAsked } from '@/lib/search'
 import { showError } from '@/lib/showError'
 import Card from '@/components/Card'
-import { firstDay, HabitRow, iso, monday } from './HabitRow'
+import { HabitRow } from './HabitRow'
+import { firstDay } from './progress'
 import { Island } from './Island'
 import { HabitForm } from './HabitForm'
 import { byTime, daysAt, tick, TIME_LABEL, timesOf, todayLine, type Time } from './times'
@@ -113,10 +114,9 @@ export default function HabitsPage() {
     setOpenRow(`${id} ${timesOf(h)[0]}`)
     requestAnimationFrame(() => document.querySelector(`[data-habit="${id}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   })
-  const weekStart = iso(monday(parseISO(today)))
   const groups = byTime(list)
   const rows = groups.flatMap(({ time, habits }) => habits.map((h) => ({ h, days: daysAt(h, time) })))
-  const left = rows.filter(({ h, days }) => !days.includes(today) && (h.per_week === 7 || days.filter((d) => d >= weekStart).length < h.per_week))
+  const left = rows.filter(({ h, days }) => !days.includes(today) && (h.per_week === 7 || days.filter((d) => d >= since).length < h.per_week))
 
   return (
     <main className="flex min-w-0 flex-1 flex-col bg-bg">
@@ -180,7 +180,7 @@ export default function HabitsPage() {
           ))}
 
           {list.length > 0 && (
-            <p className="mt-8 text-center text-xs text-faint">A missed day changes nothing. Tap a habit to fill in a past day.</p>
+            <p className="mt-8 text-center text-xs text-faint">A missed day changes nothing. Tap a habit to fill in a past day or see it over time.</p>
           )}
         </div>
       </div>

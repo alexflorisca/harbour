@@ -39,7 +39,8 @@ def _adopt_daily_focus() -> None:
 
 def list_all(since: str) -> list[dict]:
     """Habits being kept, oldest first, each with the days done on or after `since`, the times ticked on days
-    only partly done (`parts`), its total of days done, and `started`: when it was added or first done, whichever is earlier (past days can be filled in)."""
+    only partly done (`parts`), its total of days done, `started`: when it was added or first done, whichever is
+    earlier (past days can be filled in), and `earlier`: how much was done in each week before `since`, by its Monday."""
     _adopt_daily_focus()
     with connect() as c:
         rows = c.execute(
@@ -55,7 +56,23 @@ def list_all(since: str) -> list[dict]:
         parts: dict[str, dict[str, list[str]]] = {}
         for r in c.execute("SELECT habit_id, day, time FROM habit_parts WHERE day >= ? ORDER BY day", (since,)):
             parts.setdefault(r["habit_id"], {}).setdefault(r["day"], []).append(r["time"])
-    return [{**dict(r), "days": days.get(r["id"], []), "parts": parts.get(r["id"], {})} for r in rows]
+        earlier = _weeks_before(c, since, {r["id"]: len(times_of(r["time"])) or 1 for r in rows})
+    return [{**dict(r), "days": days.get(r["id"], []), "parts": parts.get(r["id"], {}),
+             "earlier": earlier.get(r["id"], {})} for r in rows]
+
+
+def _weeks_before(c, since: str, times: dict[str, int]) -> dict[str, dict[str, float]]:
+    """The days each habit was done in every week before `since`, by the week's Monday. A day only partly done counts
+    for its share of the habit's `times` a day."""
+    weeks: dict[str, dict[str, float]] = {}
+    for table in ("habit_days", "habit_parts"):
+        for r in c.execute(f"""SELECT habit_id, date(day, 'weekday 0', '-6 days') AS monday, count(*) AS n
+                               FROM {table} WHERE day < ? GROUP BY 1, 2""", (since,)):
+            if r["habit_id"] in times:
+                of = weeks.setdefault(r["habit_id"], {})
+                share = 1 if table == "habit_days" else times[r["habit_id"]]
+                of[r["monday"]] = of.get(r["monday"], 0) + r["n"] / share
+    return weeks
 
 
 def get(habit_id: str) -> dict | None:
@@ -79,7 +96,7 @@ def create(name: str, cue: str, per_week: int, time: str = "") -> dict:
     if same:
         return next(h for h in list_all("9999") if h["id"] == same["id"])
     habit = get(hid)
-    return {**habit, "days": [], "parts": {}, "total": 0, "started": day_of(habit["created_at"])}
+    return {**habit, "days": [], "parts": {}, "earlier": {}, "total": 0, "started": day_of(habit["created_at"])}
 
 
 def update(habit_id: str, changes: dict) -> bool:
