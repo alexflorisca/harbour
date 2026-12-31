@@ -7,7 +7,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, type Capabilities } from '../../api'
 import { onBackButton } from '../../lib/native'
 import { colourClock } from '../../lib/clock'
-import { useKeydown } from '../../lib/useKeydown'
+import { useEscape, useKeydown } from '../../lib/useKeydown'
 import { useLatest } from '../../lib/useLatest'
 import { CONNECT, WELCOME } from './address'
 import { Connect } from './Connect'
@@ -67,9 +67,9 @@ function Steps({
 
   // Each step is read out from its title, and Enter goes on from there.
   useEffect(() => title.current?.focus({ preventScroll: true }), [step, done])
+  useEscape(onLeave, !leaving)
   useKeydown((e) => {
-    if (e.key === 'Escape') onLeave()
-    else if (e.key === 'Enter' && !e.repeat && e.target === title.current) next()
+    if (e.key === 'Enter' && !e.repeat && e.target === title.current) next()
   }, !leaving)
 
   const leave = useLatest(onLeave)

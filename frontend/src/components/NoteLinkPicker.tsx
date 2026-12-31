@@ -6,6 +6,7 @@ import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { api, type ListItem } from '../api'
 import { itemIcon } from '../lib/format'
+import { useEscape } from '../lib/useKeydown'
 
 /** A small search box for choosing an item to link to from a note. */
 export default function NoteLinkPicker({
@@ -33,6 +34,7 @@ export default function NoteLinkPicker({
   // False while the list still shows the previous search's results.
   const current = !results.isPlaceholderData && q === input.trim()
 
+  useEscape(onClose)
   return createPortal(
     <div className="animate-fade fixed inset-0 z-[61] flex items-start justify-center pt-[18vh] scrim" onMouseDown={onClose}>
       <div
@@ -52,8 +54,7 @@ export default function NoteLinkPicker({
               setActive(0)
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Escape') onClose()
-              else if (e.key === 'ArrowDown') {
+              if (e.key === 'ArrowDown') {
                 e.preventDefault()
                 setActive((a) => Math.min(a + 1, items.length - 1))
               } else if (e.key === 'ArrowUp') {

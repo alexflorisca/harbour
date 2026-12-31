@@ -6,6 +6,7 @@ import type { Add, Adds } from '../lib/adds'
 import * as haptics from '../lib/haptics'
 import { useTyping } from '../lib/useTyping'
 import { useSheetSwipe } from '../lib/useSheetSwipe'
+import { useEscape } from '../lib/useKeydown'
 
 interface Props {
   open: boolean
@@ -22,6 +23,7 @@ export default function AddMenu({ open, onOpenChange, busy, adds, here }: Props)
   const [panel, setPanel] = useState<HTMLElement | null>(null)
   const [scrim, setScrim] = useState<HTMLElement | null>(null)
   useSheetSwipe(panel, scrim, open, close)
+  useEscape(close, open)
   const camera = useRef<HTMLInputElement>(null)
   const photos = useRef<HTMLInputElement>(null)
   const files = useRef<HTMLInputElement>(null)

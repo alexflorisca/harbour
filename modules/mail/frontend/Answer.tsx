@@ -7,6 +7,7 @@ import { api, type Message } from './api'
 import { line, settle } from './addresses'
 import { NudgeNote, NudgePicker } from './NudgePicker'
 import { nudgeGone } from './sending'
+import { halfWritten } from './halfWritten'
 import { fileSize } from './size'
 import { Recipients, type Lines } from './Recipients'
 
@@ -30,9 +31,17 @@ export default function Answer({
   const qc = useQueryClient()
   const box = useRef<HTMLDivElement>(null)
   const forward = kind === 'forward'
-  const [lines, setLines] = useState<Lines>({ to: line(forward ? [] : m.answer.to), cc: line(), bcc: line() })
-  const [files, setFiles] = useState<File[]>([])
-  const [nudge, setNudge] = useState<string | null>(null)
+  const [before] = useState(() => {
+    const half = halfWritten.get(thread)
+    return half?.id === m.id && half.kind === kind ? half : undefined
+  })
+  const [lines, setLines] = useState<Lines>(before?.lines ?? { to: line(forward ? [] : m.answer.to), cc: line(), bcc: line() })
+  const [files, setFiles] = useState<File[]>(before?.files ?? [])
+  const [nudge, setNudge] = useState<string | null>(before?.nudge ?? null)
+  useEffect(() => {
+    if (text.trim() || files.length) halfWritten.set(thread, { id: m.id, kind, text, lines, files, nudge })
+    else halfWritten.delete(thread)
+  }, [thread, m.id, kind, text, lines, files, nudge])
   const picker = useRef<HTMLInputElement>(null)
   const others = forward ? [] : m.answer.others
   const isOther = (address: string) => others.some((o) => o.address === address)
@@ -50,6 +59,7 @@ export default function Answer({
     },
     onSuccess: ({ to }) => {
       toast(`${forward ? 'Forwarded' : 'Sent'} to ${to}`)
+      halfWritten.delete(thread)
       onText('')
       onDone()
       qc.invalidateQueries({ queryKey: ['mail'] })
@@ -171,7 +181,13 @@ export default function Answer({
             Reply to everyone
           </label>
         )}
-        <button onClick={onDone} className="btn-text ml-auto">
+        <button
+          onClick={() => {
+            halfWritten.delete(thread)
+            onDone()
+          }}
+          className="btn-text ml-auto"
+        >
           Cancel
         </button>
         <button onClick={go} disabled={!ready || send.isPending} className="btn-primary">

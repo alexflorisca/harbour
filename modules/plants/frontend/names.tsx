@@ -65,7 +65,7 @@ export function Rename({ plant: p, onSave }: { plant: Plant; onSave: (c: { name:
         autoFocus
         value={name}
         onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => e.key === 'Escape' && setEditing(false)}
+        onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), setEditing(false))}
         maxLength={120}
         aria-label="Plant name"
         className="min-w-0 flex-1 bg-transparent text-sm focus:outline-none"

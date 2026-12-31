@@ -84,6 +84,7 @@ export default function SearchBox({
             e.preventDefault()
             pickHint(hints[hint].value)
           } else if (hints.length && e.key === 'Escape') {
+            e.preventDefault()
             setHideHints(true)
           } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             e.preventDefault()

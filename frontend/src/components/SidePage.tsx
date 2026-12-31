@@ -16,6 +16,7 @@ import { closeBeside, keepSideUrl, setSplitWidth, SideContext, SPLIT_MIN, type S
 import { useModules } from '../modules'
 import ErrorBoundary from './ErrorBoundary'
 import { pageName } from './HistoryButtons'
+import { useEscape } from '../lib/useKeydown'
 
 /** Room always left for the main page. */
 const MAIN_MIN = 560
@@ -159,6 +160,7 @@ function usePlaces(): { label: string; icon: LucideIcon; to: string }[] {
 
 function PagePicker({ onPick, onClose }: { onPick: (to: string) => void; onClose: () => void }) {
   const places = usePlaces()
+  useEscape(onClose)
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} />

@@ -45,7 +45,7 @@ export default function Sheet({
   const depth = useContext(Depth)
   const [panel, setPanel] = useState<HTMLElement | null>(null)
   // With several open, Escape is for the one on top.
-  useEscape(() => panel && isOnTop(panel) && onClose())
+  useEscape(() => (panel && isOnTop(panel) ? onClose() : false))
   useKeydown((e) => {
     if (!onTrash || !panel || !isOnTop(panel) || document.querySelector('[role="menu"]') || !trashPressed(e)) return
     e.preventDefault()

@@ -207,7 +207,9 @@ export function useDragTask(
       // Nothing else is done meanwhile.
       e.stopPropagation()
       e.preventDefault()
-      if (e.key === 'Escape') finish(false)
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      finish(false)
     }
     const click = (e: MouseEvent) => {
       if (!justDropped) return

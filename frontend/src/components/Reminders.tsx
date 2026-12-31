@@ -269,7 +269,7 @@ export function ItemReminders({ itemId, reminders }: { itemId: string; reminders
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && setAdding(false)}
+            onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), setAdding(false))}
             enterKeyHint="done"
             placeholder="What happens?"
             aria-label="Reminder"
