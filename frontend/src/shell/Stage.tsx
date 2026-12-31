@@ -107,8 +107,10 @@ export function Stage(props: RouteProps) {
 
   // The pages are only built again for a new address, not each time the shell around them changes.
   const latest = useLatest(props)
-  const { focused, onScanList } = props
+  const { focused, onScanList, newLabel, addReceipt } = props
   const canScanList = !!onScanList
+  const receipts = !!addReceipt
+  const canScan = !!addReceipt?.onScan
   const shown = useMemo(
     () =>
       front && (
@@ -116,6 +118,15 @@ export function Stage(props: RouteProps) {
           <ErrorBoundary resetKey={front.pathname + front.search}>
             <PageRoutes
               newNote={() => latest.current.newNote()}
+              newLabel={newLabel}
+              addReceipt={
+                receipts
+                  ? {
+                      onFiles: (files) => latest.current.addReceipt?.onFiles(files),
+                      onScan: canScan ? () => latest.current.addReceipt?.onScan?.() : undefined,
+                    }
+                  : undefined
+              }
               onScanList={canScanList ? () => latest.current.onScanList?.() : undefined}
               leaveFocus={() => latest.current.leaveFocus()}
               focused={focused}
@@ -123,7 +134,7 @@ export function Stage(props: RouteProps) {
           </ErrorBoundary>
         </At>
       ),
-    [front, focused, canScanList, latest],
+    [front, focused, canScanList, newLabel, receipts, canScan, latest],
   )
   const home = useMemo(
     () => (

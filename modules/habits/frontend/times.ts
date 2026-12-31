@@ -67,9 +67,13 @@ export function tick(h: Habit, day: string, time: Time, done: boolean): Habit {
   }
 }
 
+/** Whether a cue has its own word for when: "before bed", but not "my morning coffee". */
+export const saysWhen = (cue: string) =>
+  /^(after|before|when|while|once|during|with|by|from|until|around|between|at|on|in|as|every|each|first)\b/i.test(cue)
+
 /** A cue as the row says it: "After my morning coffee", or as written when it has its own word for when. */
 export const cueLine = (cue: string) =>
-  /^(after|before|when|while|once|during|with|by|from|until|around|between|at|on|in|as|every|each|first)\b/i.test(cue)
+  saysWhen(cue)
     ? cue.charAt(0).toUpperCase() + cue.slice(1)
     : `After ${cue}`
 

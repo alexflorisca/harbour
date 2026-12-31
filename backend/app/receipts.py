@@ -416,6 +416,16 @@ def detect(item_id: str) -> bool:
     return True
 
 
+def lay_out_added(item_id: str, text: str) -> None:
+    """Lay out a file added as a receipt, which is one whatever its text looks like. A photo nothing could be read
+    in becomes a receipt to fill in by hand."""
+    with connect() as c:
+        row = c.execute("SELECT body_html, created_at FROM items WHERE id = ? AND trashed_at IS NULL", (item_id,)).fetchone()
+        if not row or row["body_html"].strip() or not is_receipt(c, item_id):
+            return
+    convert(item_id, read(text, day=day_of(row["created_at"])))
+
+
 def lay_out(item_id: str) -> None:
     """Lay out any item as a receipt on request, from whatever its text gives."""
     item = items.get_item(item_id)

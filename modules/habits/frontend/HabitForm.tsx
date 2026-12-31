@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { type HabitFields } from './api'
-import { chosenTimes, guessTime, TIME_LABEL, TIMES, toggleTime, type Time } from './times'
+import { chosenTimes, guessTime, saysWhen, TIME_LABEL, TIMES, toggleTime, type Time } from './times'
 import FormSheet from '@/components/FormSheet'
 import Stepper from '@/components/Stepper'
 import Tabs from '@/components/Tabs'
@@ -61,13 +61,14 @@ export function HabitForm({
         className="field"
       />
       <label className="field flex items-center gap-2 focus-within:ring-2 focus-within:ring-accent/40">
-        <span className="text-muted">After</span>
+        {!saysWhen(cue) && <span className="text-muted">After</span>}
         <input
           value={cue}
           onChange={(e) => setCue(e.target.value)}
           maxLength={120}
           enterKeyHint="done"
           placeholder="my morning coffee"
+          aria-label="When"
           className="min-w-0 flex-1 bg-transparent placeholder:text-faint focus:outline-none"
         />
       </label>

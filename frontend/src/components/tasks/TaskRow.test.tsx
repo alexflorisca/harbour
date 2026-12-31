@@ -128,3 +128,13 @@ it('calls a phone number in a task when it’s tapped, while the words around it
   fireEvent.click(screen.getByText(/Ring Sam on/))
   expect(at()).toContain('?task=Ring+Sam')
 })
+
+it('keeps what isn’t set off a thing to buy, which can still be deleted', () => {
+  render(<TaskRow task={task('milk', { list: 'Shopping' })} toBuy />, { wrapper: page().wrapper })
+  expect(screen.queryByText('Add date')).toBeNull()
+  expect(screen.queryByTitle('Add a subtask')).toBeNull()
+  expect(screen.getByLabelText('Delete task')).toBeTruthy()
+  cleanup()
+  render(<TaskRow task={task('milk', { list: 'Shopping', due: '2099-01-05' })} toBuy />, { wrapper: page().wrapper })
+  expect(screen.getByRole('button', { name: /Jan/ })).toBeTruthy()
+})

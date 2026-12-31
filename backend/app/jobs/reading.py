@@ -65,6 +65,8 @@ def process_item(item_id: str, payload: dict) -> None:
 
     if unread and len(unread) == len(files):
         raise unread[0][1]
+    # Before it shows as ready, so someone who added it as a receipt sees it turn into one.
+    receipts.lay_out_added(item_id, "\n\n".join(t for t in texts if t))
     _mark_ready(item_id, files, "\n\n".join(t for t in texts if t), [name for name, _ in unread], bool(payload.get("force")))
 
 
