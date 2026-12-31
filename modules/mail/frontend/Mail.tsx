@@ -94,7 +94,15 @@ export default function MailPage() {
   const d = inbox.data
   // Every account's, so a conversation opened by a link still finds its place when another account is shown.
   const all = d
-    ? [...(d.later ?? []), ...(d.away ?? []), ...(d.important ?? []), ...(d.new ?? []), ...(d.feed ?? []), ...(d.promo ?? []), ...(d.paper ?? [])]
+    ? [
+        ...(d.later ?? []),
+        ...(d.away ?? []),
+        ...(d.important ?? []),
+        ...(d.new ?? []),
+        ...(d.feed ?? []),
+        ...(d.promo ?? []),
+        ...(d.paper ?? []),
+      ]
     : []
   // Found elsewhere, the conversation may not be in the inbox, so the inbox's sorting tools stay out of it.
   const opened = browsing ? null : (all.find((t) => t.id === open) ?? null)
@@ -138,7 +146,7 @@ export default function MailPage() {
                 title={v.refreshed_at ? `Checked ${smartDate(v.refreshed_at)}` : 'Check for new mail'}
               />
               {v.can_act && !floating && (
-                <HeaderButton icon={Pencil} label="New email" compact title="New email (C)" onClick={() => compose('new')} />
+                <HeaderButton icon={Pencil} label="New email" compact primary title="New email (C)" onClick={() => compose('new')} />
               )}
             </>
           )
@@ -163,24 +171,15 @@ export default function MailPage() {
                   {v.can_act && <Drafts onOpen={compose} writing={composing} />}
                   <Places v={v} onOpen={setOpen} />
                   {away > 0 && (
-                    <button
-                      onClick={() => setShowAway(true)}
-                      className="btn-text btn-small mx-auto flex"
-                    >
+                    <button onClick={() => setShowAway(true)} className="btn-text btn-small mx-auto flex">
                       <Clock size={13} /> {plural(away, 'email')} coming back later
                     </button>
                   )}
-                  <Link
-                    to="/email/waiting"
-                    className="btn-text btn-small mx-auto flex w-fit"
-                  >
+                  <Link to="/email/waiting" className="btn-text btn-small mx-auto flex w-fit">
                     <Hourglass size={13} /> Who is waiting for a reply
                   </Link>
                   {!!v.left?.lists && (
-                    <button
-                      onClick={() => setShowLeft(true)}
-                      className="btn-text btn-small mx-auto flex"
-                    >
+                    <button onClick={() => setShowLeft(true)} className="btn-text btn-small mx-auto flex">
                       <MailX size={13} /> Unsubscribed from {plural(v.left.lists, 'sender')}
                       {v.left.kept > 0 && `, ${v.left.kept} later ${v.left.kept === 1 ? 'email' : 'emails'} kept out`}
                     </button>
@@ -218,12 +217,7 @@ export default function MailPage() {
         </Depth>
       )}
       {composing && v?.can_act && (
-        <Compose
-          key={composing}
-          draftId={composing === 'new' ? null : composing}
-          account={shownAccount}
-          onClose={() => compose(null)}
-        />
+        <Compose key={composing} draftId={composing === 'new' ? null : composing} account={shownAccount} onClose={() => compose(null)} />
       )}
       {clearing && v && <ClearSheet v={v} account={shownAccount} onClose={() => setClearing(false)} />}
       {showLeft && <LeftSheet onClose={() => setShowLeft(false)} />}
