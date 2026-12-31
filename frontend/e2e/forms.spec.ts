@@ -66,6 +66,13 @@ test('a habit opens to its week and all the time since it was started', async ({
   await expect(row).toHaveAttribute('aria-expanded', 'false')
   await row.tap()
   await expect(row).toHaveAttribute('aria-expanded', 'true')
-  await expect(habit.getByRole('img', { name: /^4 weeks so far/ })).toBeVisible()
+  const weeks = habit.getByRole('slider', { name: 'Weeks since it was started' })
+  await expect(weeks).toHaveAttribute('aria-valuemax', '4')
+  // A finger is wider than a square: just under the third one still picks it.
+  const box = (await weeks.boundingBox())!
+  await weeks.tap({ position: { x: (box.width * 2.5) / 26, y: box.height - 2 } })
+  await expect(habit.getByText(/^1 of 7, week of /)).toBeVisible()
+  await habit.getByText(/^Done 3 times/).tap()
+  await expect(habit.getByText(/^1 of 7, week of /)).toHaveCount(0)
   await expect(habit.getByText(/^Done 3 times since /)).toBeVisible()
 })
