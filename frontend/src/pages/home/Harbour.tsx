@@ -269,7 +269,7 @@ export function moored(events: CalendarEvent[], v: View) {
       x = from + Math.min((last.row % 2) * 16, to - from)
     }
     last.end = x
-    return { event, x, y: v.horizon + last.row * 58 }
+    return { event, x, y: v.horizon + last.row * 64 }
   })
   // There may be no more water for the last ones.
   return boats.filter((b) => b.y + 28 < v.h)
