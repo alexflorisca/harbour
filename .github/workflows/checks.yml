@@ -14,9 +14,10 @@ permissions:
   contents: read
 
 # A run started by hand has its own group: a push, even one whose jobs are skipped, would otherwise stop it.
+# On main a run is left to finish, or merges close together would mean main is never checked; the newest waits for it.
 concurrency:
   group: checks-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Private copies pay for these by the minute, so there they run only when started by hand.
 jobs:
@@ -55,6 +56,8 @@ jobs:
         working-directory: frontend
       - run: pnpm lint && pnpm test && pnpm build
         working-directory: frontend
+      - run: npm ci && npm run lint && npm test
+        working-directory: extension/raycast
 
   # The way the README says to install it, on a clean computer.
   install:

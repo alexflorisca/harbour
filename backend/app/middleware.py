@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 from starlette.datastructures import Headers
 from starlette.middleware.base import BaseHTTPMiddleware
 
-from . import accounts, tenant
+from . import accounts, app_keys, tenant
 from .core import common
 from .core.common import check_token
 from .web import SESSION_COOKIE
@@ -42,7 +42,14 @@ class TokenAuth(BaseHTTPMiddleware):
         if protected and request.method not in ("GET", "HEAD", "OPTIONS") and _cross_site(request):
             return JSONResponse({"detail": "cross-site request refused"}, status_code=403)
         user = None
-        if accounts.enabled() and protected:
+        if protected and (key := _app_key(request)):
+            # Held to what a key may do even where nothing has to be signed in to.
+            works, user = app_keys.opened_by(key)
+            if not works:
+                return JSONResponse({"detail": "This key doesn't work. It may have been removed in Harbour's Settings."}, status_code=401)
+            if not app_keys.may(request.method, path):
+                return JSONResponse({"detail": "This key can't do that."}, status_code=403)
+        elif accounts.enabled() and protected:
             user, refused = _signed_in_user(request)
             if user is None and path not in OPEN_PATHS:
                 return refused or JSONResponse({"detail": "sign in", "sign_in": "google"}, status_code=401)
@@ -58,6 +65,11 @@ class TokenAuth(BaseHTTPMiddleware):
         if response.headers.get("content-type", "").startswith("text/html"):
             response.headers.setdefault("Content-Security-Policy", PAGE_POLICY)
         return response
+
+
+def _app_key(request: Request) -> str:
+    supplied = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+    return supplied if supplied.startswith(app_keys.PREFIX) else ""
 
 
 def _supplied_token(request: Request) -> str:

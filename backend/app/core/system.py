@@ -82,6 +82,7 @@ def get_capabilities():
         **modules.capabilities(),
         "modules_off": modules.off(),
         "sidebar": _sidebar_layout(),
+        "home_buttons": _home_buttons(),
         "shortcuts": _shortcuts(),
         "units": measures.units(),
         "receipts_notebook": kv_get("receipts_notebook"),
@@ -168,6 +169,32 @@ def set_sidebar_layout(body: SidebarLayout):
     empty = not body.order and not body.show and not body.display and not body.group
     kv_set(SIDEBAR_KEY, None if empty else body.model_dump_json())
     return {"sidebar": _sidebar_layout()}
+
+
+HOME_BUTTONS_KEY = "home_buttons"
+
+
+class HomeButtons(BaseModel):
+    """The buttons on Home, by id ("link:Tasks", "notes"): those shown, in order, and those taken off. One in neither,
+    such as a module turned on since, is where it usually is."""
+
+    shown: list[Annotated[str, Field(max_length=120)]] = Field(default_factory=list, max_length=200)
+    hidden: list[Annotated[str, Field(max_length=120)]] = Field(default_factory=list, max_length=200)
+
+
+def _home_buttons() -> dict | None:
+    try:
+        return HomeButtons.model_validate_json(kv_get(HOME_BUTTONS_KEY) or "").model_dump()
+    except ValueError:
+        return None
+
+
+@routes.put("/api/settings/home-buttons")
+def set_home_buttons(body: HomeButtons):
+    """Choose Home's buttons and their order; none named goes back to the usual ones. Kept with the library, so every
+    device shows the same ones."""
+    kv_set(HOME_BUTTONS_KEY, body.model_dump_json() if body.shown or body.hidden else None)
+    return {"home_buttons": _home_buttons()}
 
 
 SHORTCUTS_KEY = "shortcuts"

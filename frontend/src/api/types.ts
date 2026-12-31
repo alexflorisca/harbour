@@ -222,9 +222,10 @@ export interface CalendarEvent {
   guests?: number
 }
 
-/** One of today's meetings, and whether a note has been made from it already. */
+/** One of today's meetings, and whether it has been recorded, or is to be when it starts. */
 export interface Meeting extends CalendarEvent {
   recorded: boolean
+  planned?: boolean
 }
 
 /** Something for the phone to alert about, as backend/app/alerts.py describes. */
@@ -646,6 +647,12 @@ export interface SidebarLayout {
   group: Record<string, string>
 }
 
+/** Home's buttons, by id: those on it in order, and those taken off. One in neither is where it usually is. */
+export interface HomeButtons {
+  shown: string[]
+  hidden: string[]
+}
+
 export interface AiSettings {
   provider: string
   available: boolean
@@ -669,6 +676,14 @@ export interface ClaudeApp {
   on: boolean
   address: string
   links: { id: string; created_at: string; last_used: string }[]
+}
+
+/** A key one of the person's own small apps uses, such as Raycast. The key itself is shown only when it is made. */
+export interface AppKey {
+  id: string
+  name: string
+  created_at: string
+  last_used: string | null
 }
 
 /** What Claude asked for when it sent someone to the page that lets it in, and their answer. */
@@ -723,6 +738,8 @@ export interface Capabilities {
   modules_off: string[]
   /** How the sidebar is arranged, or null for the usual sidebar. */
   sidebar?: SidebarLayout | null
+  /** The buttons chosen for Home, or null for the usual ones. */
+  home_buttons?: HomeButtons | null
   /** Keyboard shortcuts that were changed, by id (lib/shortcuts.ts), or null when none are. */
   shortcuts?: Record<string, string[]> | null
   /** What amounts are shown in. */

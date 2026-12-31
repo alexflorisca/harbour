@@ -51,6 +51,10 @@ export default function AddAnything({ speak, onClose }: { speak?: boolean; onClo
     if (canSpeak && caps?.ask !== 'claude') api.voiceWarm().catch(() => undefined)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // Also on going back to change the words, as the AI that was ready has answered.
+  useEffect(() => {
+    if (!plan) api.typedReady().catch(() => undefined)
+  }, [plan])
   useEffect(
     () => () => {
       asked.current++

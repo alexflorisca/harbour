@@ -72,6 +72,15 @@ CREATE TABLE IF NOT EXISTS claude_links (
     created_at TEXT NOT NULL,
     last_used TEXT NOT NULL
 );
+-- Keys for someone's own small apps (app_keys.py). `user_id` is empty for the owner's, and on a Harbour without accounts.
+CREATE TABLE IF NOT EXISTS app_keys (
+    id TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    key_hash TEXT NOT NULL UNIQUE,
+    created_at TEXT NOT NULL,
+    last_used TEXT
+);
 -- A Google sign-in between leaving for Google and coming back. `nonce_hash` ties it to the browser that
 -- started it. A sign-in the phone app waits for (`poll_hash`) finishes in the phone's browser instead: that
 -- browser then shows a code, and the app gets in only once the person types it there.
@@ -267,6 +276,7 @@ def remove(user_id: str) -> None:
         c.execute("DELETE FROM shared_lists WHERE email = (SELECT email FROM users WHERE id = ?)", (user_id,))
         c.execute("DELETE FROM claude_codes WHERE user_id = ?", (user_id,))
         c.execute("DELETE FROM claude_links WHERE user_id = ?", (user_id,))
+        c.execute("DELETE FROM app_keys WHERE user_id = ?", (user_id,))
         c.execute("DELETE FROM users WHERE id = ?", (user_id,))
 
 

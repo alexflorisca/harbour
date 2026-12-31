@@ -81,5 +81,5 @@ export function useCreate(nav: Nav, caps: Capabilities | undefined) {
   /** The note a widget's button asked for. */
   const tappedNote = useCallback(() => create(() => noteBegun() ?? api.createNote({}), () => null, 'note', true), [create])
 
-  return { creators, newNote, noteHere, plainNote, tappedNote }
+  return { creators, newNote, noteHere, inReceipts, plainNote, tappedNote }
 }

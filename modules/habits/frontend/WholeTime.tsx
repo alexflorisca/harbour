@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { saysYear } from '@/lib/year'
 import type { Habit } from './api'
 import { weeksOf, type Week } from './progress'
 
@@ -42,7 +43,7 @@ export function WholeTime({ habit: h, today }: { habit: Habit; today: string }) 
   const words = (i: number) => {
     const w = weeks[i]
     const from = parseISO(w.from)
-    const when = i === last ? 'this week' : `week of ${format(from, w.from.slice(0, 4) === today.slice(0, 4) ? 'd MMMM' : 'd MMMM yyyy')}`
+    const when = i === last ? 'this week' : `week of ${format(from, saysYear(from, parseISO(today)) ? 'd MMMM yyyy' : 'd MMMM')}`
     return [`${+w.done.toFixed(1)} of ${h.per_week}`, i === last ? ` ${when}` : `, ${when}`]
   }
 

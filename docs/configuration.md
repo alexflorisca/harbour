@@ -6,7 +6,7 @@ These go in `backend/.env`. `install.sh` makes it from [`backend/.env.example`](
 
 | Setting | What it does |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Turns on auto-organise with Claude. The model is set by `HARBOUR_AI_MODEL` (default `claude-opus-5-5`). |
+| `ANTHROPIC_API_KEY` | Turns on auto-organise with Claude. The model is set by `HARBOUR_AI_MODEL` (default `claude-opus-5-5`; Quick add uses the faster `claude-sonnet-5-6` unless you choose a model). |
 | `HARBOUR_AI_PROVIDER` | Which AI to ask by default: `claude`, `claude_code`, `openai` (ChatGPT), `gemini`, `xai` (Grok), `mistral`, `deepseek`, `groq`, `openrouter`, `ollama` or `custom` (any OpenAI-compatible API). Usually chosen in Settings → Connections → AI instead, where keys and models can be set too. Keys also come from each provider's usual variable (`OPENAI_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`), and `HARBOUR_AI_MODEL_<PROVIDER>` sets a provider's model. |
 | `HARBOUR_STORAGE_BACKEND=s3` plus `HARBOUR_S3_*` and AWS keys | Store files in S3 instead of on local disk. The SQLite database stays local. |
 | `HARBOUR_WHISPER_MODEL` | `tiny`, `base`, `small` (default), `medium` or `large-v3`. Larger models are more accurate but slower. |

@@ -215,6 +215,8 @@ def use_data_dir(monkeypatch, path):
     for key, value in {
         "HARBOUR_DATA_DIR": str(path), "HARBOUR_AI": "off", "HARBOUR_APP_TOKEN": "", "HARBOUR_STORAGE_BACKEND": "local",
         "HARBOUR_TRANSCRIPTION": "local", "HARBOUR_LAYOUT": "off", "HARBOUR_AUTO_TITLES": "off",
+        # Else it depends on which file ran before, and the real model reads every email: 20 seconds for a long one on GitHub.
+        "HARBOUR_SEMANTIC": "off",
     }.items():
         monkeypatch.setenv(key, value)
     monkeypatch.delenv("HARBOUR_LOCAL_STORAGE_PATH", raising=False)

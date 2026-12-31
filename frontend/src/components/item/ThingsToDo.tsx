@@ -7,6 +7,7 @@ import { api, fileThumbUrl, type Item } from '../../api'
 import { plural } from '../../lib/format'
 import { showError } from '../../lib/showError'
 import { forgetThingsToDo, useThingsToDo } from '../../lib/thingsToDo'
+import { dropFromTidy } from '../../lib/tidy'
 import { takesText } from '../../lib/useKeydown'
 import FoundTasks from '../FoundTasks'
 
@@ -42,6 +43,7 @@ export default function ThingsToDo({ item }: { item: Item }) {
     navigate('/tasks', { replace: true })
     try {
       await api.trash(item.id)
+      dropFromTidy(qc, [item.id])
       qc.invalidateQueries({ queryKey: ['items'] })
       qc.invalidateQueries({ queryKey: ['stats'] })
       toast.success(`Added ${plural(made, 'task')}`, {

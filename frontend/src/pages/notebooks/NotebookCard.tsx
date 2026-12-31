@@ -53,7 +53,6 @@ export function NotebookCard({
           <p className="truncate text-xs text-muted">
             {notes}
             {nb.updated_at ? ` · ${ago(nb.updated_at)}` : ''}
-            {keptBy && keptBy !== nb.name ? ` · ${keptBy}` : ''}
           </p>
         </div>
       </button>

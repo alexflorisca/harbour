@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Database, Keyboard, LayoutGrid, Palette, Plug, Settings as SettingsIcon, Upload, Users } from 'lucide-react'
+import { Settings as SettingsIcon } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -17,6 +17,7 @@ import { Gmail } from './settings/google/Gmail'
 import { Google } from './settings/google/Google'
 import { Mailboxes } from './settings/mailboxes/Mailboxes'
 import { Invites } from './settings/Invites'
+import { Raycast } from './settings/Raycast'
 import { UnitsCard } from './settings/Units'
 import { SidebarCard } from './settings/Sidebar'
 import { CalendarFeed } from './settings/CalendarFeed'
@@ -32,14 +33,15 @@ import { PhoneContacts } from './settings/PhoneContacts'
 import { PhoneRecordings } from './settings/PhoneRecordings'
 import { ShortcutsCard } from './settings/Shortcuts'
 
+// Without icons, or the last ones don't fit on the page.
 const TABS = [
-  { id: 'appearance', label: 'Appearance', icon: <Palette size={15} /> },
-  { id: 'keyboard', label: 'Keyboard', icon: <Keyboard size={15} /> },
-  { id: 'modules', label: 'Modules', icon: <LayoutGrid size={15} /> },
-  { id: 'import', label: 'Import', icon: <Upload size={15} /> },
-  { id: 'connections', label: 'Connections', icon: <Plug size={15} /> },
-  { id: 'data', label: 'Data', icon: <Database size={15} /> },
-  { id: 'people', label: 'Invites', icon: <Users size={15} /> },
+  { id: 'appearance', label: 'Appearance' },
+  { id: 'keyboard', label: 'Keyboard' },
+  { id: 'modules', label: 'Modules' },
+  { id: 'import', label: 'Import' },
+  { id: 'connections', label: 'Connections' },
+  { id: 'data', label: 'Data' },
+  { id: 'people', label: 'Invites' },
 ] as const
 
 type Tab = (typeof TABS)[number]['id']
@@ -72,7 +74,7 @@ export default function SettingsPage() {
           <Tabs
             label="Settings"
             current={tab}
-            tabs={tabs.map((t) => ({ key: t.id, label: t.label, icon: t.icon, go: () => setParams({ tab: t.id }, { replace: true }) }))}
+            tabs={tabs.map((t) => ({ key: t.id, label: t.label, go: () => setParams({ tab: t.id }, { replace: true }) }))}
           />
 
           <div key={tab} className="animate-enter space-y-6">
@@ -106,6 +108,7 @@ export default function SettingsPage() {
                 {caps.data?.gmail_connected && <Gmail />}
                 <CalendarFeed />
                 <ClaudeApp />
+                <Raycast />
                 <AgentAccess
                   mcpUrl={caps.data?.mcp_url ?? ''}
                   backendDir={caps.data?.backend_dir ?? ''}

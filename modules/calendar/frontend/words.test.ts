@@ -12,7 +12,8 @@ afterEach(() => vi.useRealTimers())
 
 it('says when an event is', () => {
   expect(words('2026-12-23T14:00:00', '2026-12-23T15:30:00')).toEqual(['14:00 – 15:30', 'Today, Wednesday 23 December · 1 h 30 min'])
-  expect(words('2027-01-08T14:00:00', '2027-01-08T14:30:00')).toEqual(['14:00 – 14:30', 'Friday 8 January 2027 · 30 min'])
+  expect(words('2027-01-08T14:00:00', '2027-01-08T14:30:00')).toEqual(['14:00 – 14:30', 'Friday 8 January · 30 min'])
+  expect(words('2027-07-09T14:00:00', '2027-07-09T14:30:00')[1]).toBe('Friday 9 July 2027 · 30 min')
   expect(words('2026-12-24T22:00:00', '2026-12-25T02:00:00')).toEqual(['Thu 24 Dec, 22:00 – Fri 25 Dec, 02:00', '4 h'])
   expect(words('2026-12-25T22:00:00', '2026-12-26T00:00:00')[0]).toBe('22:00 – 00:00')
   // Google ends an all-day event on the day after its last.

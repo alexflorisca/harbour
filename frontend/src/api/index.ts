@@ -6,6 +6,7 @@ import { queryClient, sendOrKeep } from '../offline/outbox'
 import { failure, form, json, query, request, send } from './client'
 import { driveContentUrl } from './urls'
 import type {
+  AppKey,
   ActionItem,
   AiSettings,
   Alert,
@@ -63,6 +64,7 @@ import type {
   Revision,
   SavedSearch,
   SidebarLayout,
+  HomeButtons,
   Units,
   Stats,
   Suggestions,
@@ -106,6 +108,8 @@ export const api = {
       }),
     ),
   /** What is asked for in plain words, read by the AI, to check and then save with voiceApply. */
+  /** Quick add is open, so the AI can start before there is anything to ask it. */
+  typedReady: () => request<void>('/api/typed/ready', { method: 'POST' }),
   typedPlan: (text: string, spoken: boolean) => request<TypedPlan>('/api/typed/plan', json('POST', { text, spoken })),
   /** The tasks on a photo or scan of a handwritten list, to check and then save with voiceApply. */
   scanTasks: (file: File) => request<{ text: string; actions: VoiceAction[] }>('/api/tasks/scan', form({ file })),
@@ -212,6 +216,9 @@ export const api = {
   calendarToday: () => request<{ version?: string; connected: boolean; events: CalendarEvent[]; error?: string }>('/api/calendar/today'),
   claudeApp: () => request<ClaudeApp>('/api/claude'),
   answerClaude: (asked: ClaudeAsked) => request<{ go: string }>('/api/claude/answer', json('POST', asked)),
+  appKeys: () => request<AppKey[]>('/api/keys'),
+  makeAppKey: (name: string) => request<{ key: string }>('/api/keys', json('POST', { name })),
+  removeAppKey: (id: string) => request<void>(`/api/keys/${id}`, { method: 'DELETE' }),
   disconnectClaude: (id: string) => request<void>(`/api/claude/links/${id}`, { method: 'DELETE' }),
   calendarFeed: () => request<{ url: string }>('/api/reminders/feed'),
   revisions: (id: string) => request<Revision[]>(`/api/items/${id}/revisions`),
@@ -244,6 +251,7 @@ export const api = {
   setShortcuts: (keys: Record<string, string[]>) =>
     request<{ shortcuts: Record<string, string[]> | null }>('/api/settings/shortcuts', json('PUT', { keys })),
   setSidebarLayout: (layout: SidebarLayout) => request<{ sidebar: SidebarLayout | null }>('/api/settings/sidebar', json('PUT', layout)),
+  setHomeButtons: (buttons: HomeButtons) => request<{ home_buttons: HomeButtons | null }>('/api/settings/home-buttons', json('PUT', buttons)),
   setTodayOrder: (o: { day: string; keys: string[] }) =>
     sendOrKeep<TodayOrder>({ method: 'PUT', path: '/api/today-order', body: o, what: 'Reorder today' }, () => o),
   duplicates: () => request<DuplicateGroup[]>('/api/duplicates'),
@@ -326,8 +334,11 @@ export const api = {
   meetingToDo: (id: string) => request<{ actions: ActionItem[] }>(`/api/meetings/${id}/to-do`),
   meetingDealtWith: (id: string, keys: string[]) => request<void>(`/api/meetings/${id}/to-do/dealt-with`, json('POST', { keys })),
   meetingsToday: (days = 1) => request<{ meetings: Meeting[] }>(`/api/meetings/today?days=${days}`),
+  /** The ids of the events to transcribe when they start. */
+  meetingsPlanned: () => request<{ events: string[] }>('/api/meetings/planned'),
+  planMeeting: (event_id: string, on: boolean) => request<{ events: string[] }>('/api/meetings/planned', json('PUT', { event_id, on })),
   /** A note for a meeting, to write in while it's recorded. */
-  newMeeting: (body: { title?: string; event?: CalendarEvent | null; notebook_id?: string | null }) =>
+  newMeeting: (body: { title?: string; event?: CalendarEvent | null; notebook_id?: string | null; by_itself?: boolean }) =>
     request<Item>('/api/meetings', json('POST', body)),
   /** The meeting's recording, which the server writes up in the note. */
   meetingRecording: (id: string, file: File, callOffset = 0) =>

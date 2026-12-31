@@ -3,12 +3,14 @@ import AVFoundation
 import ScreenCaptureKit
 @preconcurrency import UserNotifications
 
-/// Meetings in the Mac app: a notification a minute before each one offering to transcribe it, and recording
+/// Meetings in the Mac app: a notification a minute before each one offering to transcribe it, starting
+/// the ones planned to be transcribed, and recording
 /// the call's sound, which the web view can't. The page sends the meetings to notify about and asks for the call's
 /// sound; answers go back to it as `harbour:` events.
 @MainActor
 final class Meetings: NSObject, UNUserNotificationCenterDelegate {
     static let category = "harbour.meeting"
+    static let plannedCategory = "harbour.meeting.planned"
     nonisolated private static let prefix = "meeting:"
     /// How long before a meeting the notification comes.
     private static let lead: TimeInterval = 60
@@ -16,26 +18,46 @@ final class Meetings: NSObject, UNUserNotificationCenterDelegate {
     private let server: () -> URL
     private let page: () -> Browser
     private let show: () -> Void
+    private let bringUp: () -> Void
+    /// What starts each planned meeting, and the ones started since the app opened.
+    private var starts: [DispatchWorkItem] = []
+    private var started: Set<String> = []
+    /// Held while a meeting is planned, so macOS doesn't put the app to sleep behind other windows.
+    private var awake: NSObjectProtocol?
+    private var checks: Timer?
+    /// How often the page is asked to look for meetings added, planned or moved elsewhere.
+    private static let every: TimeInterval = 10 * 60
     private var capture: CallCapture?
     private var asked = false
 
-    init(server: @escaping () -> URL, page: @escaping () -> Browser, show: @escaping () -> Void) {
+    init(server: @escaping () -> URL, page: @escaping () -> Browser, show: @escaping () -> Void,
+         bringUp: @escaping () -> Void) {
         self.server = server
         self.page = page
         self.show = show
+        self.bringUp = bringUp
         super.init()
+        // A page that can't be seen has its own timers stopped, so it's reminded from here.
+        checks = Timer.scheduledTimer(withTimeInterval: Self.every, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tell("harbour:check-meetings", "") }
+        }
         let center = UNUserNotificationCenter.current()
         center.delegate = self
         let transcribe = UNNotificationAction(identifier: "transcribe", title: "Transcribe", options: [.foreground])
         let later = UNNotificationAction(identifier: "later", title: "Not now", options: [])
-        center.setNotificationCategories([UNNotificationCategory(identifier: Self.category, actions: [transcribe, later],
-                                                                 intentIdentifiers: [], options: [])])
+        let unplan = UNNotificationAction(identifier: "unplan", title: "Don't transcribe", options: [])
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: Self.category, actions: [transcribe, later], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: Self.plannedCategory, actions: [unplan], intentIdentifiers: [], options: []),
+        ])
     }
 
     func handle(_ body: [String: Any]) {
         switch body["type"] as? String {
         case "meetings":
-            schedule(body["meetings"] as? [[String: Any]] ?? [])
+            let meetings = body["meetings"] as? [[String: Any]] ?? []
+            schedule(meetings)
+            plan(meetings)
         case "callStart":
             if let item = body["item"] as? String { startCall(item) }
         case "callStop":
@@ -69,9 +91,11 @@ final class Meetings: NSObject, UNUserNotificationCenterDelegate {
             let content = UNMutableNotificationContent()
             content.title = title
             let people = (m["attendees"] as? [String] ?? []).prefix(4).joined(separator: ", ")
-            content.body = "Starts at \(time.string(from: at))\(people.isEmpty ? "" : " with \(people)"). Transcribe it?"
+            let planned = m["planned"] as? Bool ?? false
+            content.body = "Starts at \(time.string(from: at))\(people.isEmpty ? "" : " with \(people)"). "
+                + (planned ? "Keep Harbour open to transcribe it." : "Transcribe it?")
             content.sound = .default
-            content.categoryIdentifier = Self.category
+            content.categoryIdentifier = planned ? Self.plannedCategory : Self.category
             content.userInfo = ["key": key]
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: fire.timeIntervalSinceNow, repeats: false)
             requests.append(UNNotificationRequest(identifier: Self.prefix + key, content: content, trigger: trigger))
@@ -84,6 +108,37 @@ final class Meetings: NSObject, UNUserNotificationCenterDelegate {
                 guard granted else { return }
                 requests.forEach { center.add($0) }
             }
+        }
+    }
+
+    /// Has the page start recording each planned meeting when it starts, or at once when it already has: the Mac may have
+    /// been asleep, or the app closed. The page checks first that the meeting hasn't been moved or called off.
+    private func plan(_ meetings: [[String: Any]]) {
+        starts.forEach { $0.cancel() }
+        starts = []
+        let iso = ISO8601DateFormatter()
+        for m in meetings where m["planned"] as? Bool ?? false {
+            guard let key = m["key"] as? String, !started.contains(key),
+                  let from = m["start"] as? String, let start = iso.date(from: from) ?? Self.fractional(from),
+                  let to = m["end"] as? String, let end = iso.date(from: to) ?? Self.fractional(to), end > Date() else { continue }
+            let work = DispatchWorkItem { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, end > Date() else { return }
+                    self.started.insert(key)
+                    // A web view that can't be seen may not be given the microphone.
+                    self.bringUp()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.tell("harbour:begin-meeting", key) }
+                }
+            }
+            starts.append(work)
+            // By the clock on the wall, which goes on while the Mac is asleep.
+            DispatchQueue.main.asyncAfter(wallDeadline: .now() + max(0, start.timeIntervalSinceNow), execute: work)
+        }
+        if let awake, starts.isEmpty {
+            ProcessInfo.processInfo.endActivity(awake)
+            self.awake = nil
+        } else if awake == nil, !starts.isEmpty {
+            awake = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "A meeting is planned to be transcribed")
         }
     }
 
@@ -104,7 +159,9 @@ final class Meetings: NSObject, UNUserNotificationCenterDelegate {
         let action = response.actionIdentifier
         Task { @MainActor in
             if let key {
-                if action == "later" {
+                if action == "unplan" {
+                    self.tell("harbour:unplan-meeting", key)
+                } else if action == "later" {
                     self.tell("harbour:dismiss-meeting", key)
                 } else if action != UNNotificationDismissActionIdentifier {
                     self.show()

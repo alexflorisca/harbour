@@ -275,7 +275,7 @@
   --middle: var(--panel);
   --middle-card: color-mix(in oklab, var(--accent) 3%, var(--bg));
   --middle-raised: color-mix(in oklab, var(--ink) 3%, var(--raised));
-  --middle-line: var(--line);
+  --middle-line: color-mix(in oklab, var(--ink) 9%, var(--line));
   --middle-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 6%, transparent), 0 8px 50px color-mix(in oklab, var(--accent) 14%, transparent);
 }
 .dark {
@@ -310,8 +310,9 @@
 .backdrop-sea {
   background: linear-gradient(to bottom, color-mix(in oklab, var(--accent) 17%, var(--ground)), color-mix(in oklab, var(--accent) 3%, var(--ground)));
 }
+/* Darker than the foot of the sky, or a sun setting behind them looks cut off. */
 .backdrop-hills {
-  fill: color-mix(in oklab, var(--accent) 13%, var(--ground));
+  fill: color-mix(in oklab, var(--accent) 19%, var(--ground));
 }
 .backdrop-day-far {
   fill: color-mix(in oklab, var(--accent) 12%, var(--ground));

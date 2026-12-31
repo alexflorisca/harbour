@@ -85,7 +85,7 @@ export default function WaitingPage() {
               {list('No reply needed', p.picks.filter((x) => !x.waiting))}
               {!p.picks.length && !p.reading && (
                 <EmptyState icon={<Hourglass size={20} />} title="Nobody is waiting">
-                  Unanswered emails sent to you show here once they’ve been read.
+                  {p.ai ? 'Unanswered emails sent to you show here once they’ve been read.' : 'Emails you keep for Reply later show here.'}
                 </EmptyState>
               )}
             </>

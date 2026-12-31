@@ -79,7 +79,9 @@ export default function ItemView({ id, onDone, onClose }: { id: string; onDone?:
   const [editingReceipt, setEditingReceipt] = useState<boolean | null>(null)
   const [iconOpen, setIconOpen] = useState(false)
   if (opened && editingLayout === null) setEditingLayout(!laidOut)
-  if (opened && editingReceipt === null) setEditingReceipt(!receipt)
+  // One just added is still being read, and opens as a receipt once it has been.
+  const receiptToCome = opened?.status === 'processing' && opened.tags.includes('receipt') && !receipt
+  if (opened && editingReceipt === null && !receiptToCome) setEditingReceipt(!receipt)
   const layoutView = !!laidOut && editingLayout === false
   const receiptView = !!receipt && editingReceipt === false
   const hits = useSearchHits(scroller, searchText, `${id}:${!!query.data}:${editorVersion}:${layoutView}:${receiptView}`)

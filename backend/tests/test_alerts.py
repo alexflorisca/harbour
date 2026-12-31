@@ -4,7 +4,7 @@ from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
-from app import alerts, gcal, reminders, tasks
+from app import alerts, gcal, meetings, reminders, tasks
 from app.db import connect
 from app.importers import gdrive
 from test_drive_and_trash import install  # noqa: F401
@@ -129,6 +129,8 @@ def test_a_meeting_offers_to_be_transcribed_a_minute_before_it(google):
     found = {a["title"]: a for a in upcoming("meeting")}
     assert {t: datetime.fromisoformat(a["at"]) for t, a in found.items()} == dict.fromkeys(["Weekly plan", "Catch-up", "Review"], start - timedelta(minutes=1))
     assert found["Weekly plan"]["text"] == "Starts at {time} with Sam. Transcribe it?"
+    meetings.plan("weekly plan", True)
+    assert {a["title"]: a["text"].endswith("Transcribe it?") for a in upcoming("meeting")} == {"Weekly plan": False, "Catch-up": True, "Review": True}
 
 
 def test_losing_google_for_a_while_keeps_the_alerts_already_known(google):

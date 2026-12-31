@@ -4,7 +4,8 @@ import { byDay, dayName, timeline } from './days'
 test('days are named by how near they are', () => {
   expect(dayName('2026-01-01', '2026-01-01')).toBe('Today')
   expect(dayName('2025-12-31', '2026-01-01')).toBe('Yesterday')
-  expect(dayName('2025-12-30', '2026-01-01')).toBe('Tuesday 30 December 2025')
+  expect(dayName('2025-12-30', '2026-01-01')).toBe('Tuesday 30 December')
+  expect(dayName('2025-05-06', '2026-01-01')).toBe('Tuesday 6 May 2025')
   expect(dayName('2026-01-01', '2026-03-05')).toBe('Thursday 1 January')
 })
 

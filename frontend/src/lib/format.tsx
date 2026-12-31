@@ -1,11 +1,12 @@
 import clsx from 'clsx'
-import { format, formatDistanceToNowStrict, isThisYear, isToday, isYesterday } from 'date-fns'
+import { format, formatDistanceToNowStrict, isToday, isYesterday } from 'date-fns'
 import { FileText, HardDrive, Mail, NotebookPen } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Kind } from '../api'
 import { DriveText } from '../components/DriveText'
 import { PhoneLinks } from '../components/TextLinks'
 import { useDriveNames } from './driveLinks'
+import { saysYear } from './year'
 
 const HIT_START = ''
 const HIT_END = ''
@@ -72,8 +73,7 @@ export function smartDate(iso: string): string {
   const d = new Date(iso)
   if (isToday(d)) return format(d, 'HH:mm')
   if (isYesterday(d)) return 'Yesterday'
-  if (isThisYear(d)) return format(d, 'd MMM')
-  return format(d, 'd MMM yyyy')
+  return format(d, saysYear(d) ? 'd MMM yyyy' : 'd MMM')
 }
 
 export function longDate(iso: string): string {
@@ -86,7 +86,7 @@ export function friendlyDate(iso: string): string {
   const time = format(d, 'HH:mm')
   if (isToday(d)) return `today at ${time}`
   if (isYesterday(d)) return `yesterday at ${time}`
-  if (isThisYear(d)) return `${format(d, 'd MMMM')} at ${time}`
+  if (!saysYear(d)) return `${format(d, 'd MMMM')} at ${time}`
   return longDate(iso)
 }
 

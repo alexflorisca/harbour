@@ -37,6 +37,7 @@ import MenuButton from './MenuButton'
 import { PlaceholderRows } from './Placeholder'
 import PullIndicator from './PullIndicator'
 import ViewToggle from './ViewToggle'
+import { dropFromTidy } from '../lib/tidy'
 import { sayDone } from '../lib/undo'
 
 const VIEW_TITLES: Record<View, string> = {
@@ -55,7 +56,7 @@ const VIEW_SEARCHES: Record<View, string> = {
   trash: 'Search trash',
 }
 
-export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
+export default function ItemList({ onNewNote, newLabel }: { onNewNote: () => void; newLabel: string }) {
   const nav = useNav()
   const qc = useQueryClient()
   const listKey = JSON.stringify(nav.listParams)
@@ -132,6 +133,7 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
       return
     }
     if (nav.item === id) nav.go({ item: null })
+    dropFromTidy(qc, [id])
     refresh()
     sayDone('Moved to trash', () => api.restore(id), refresh, items.find((i) => i.id === id)?.drive?.can_edit ? IN_DRIVE_TOO : undefined)
   }
@@ -247,7 +249,7 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
               ) : nav.view === 'drive' ? null : (
                 <button
                   onClick={onNewNote}
-                  title={newNoteKeys ? `New note (${keys(newNoteKeys)})` : 'New note'}
+                  title={newNoteKeys ? `${newLabel} (${keys(newNoteKeys)})` : newLabel}
                   className="press hidden size-8 place-items-center rounded-full text-muted transition hover:bg-raised hover:text-ink md:grid"
                 >
                   <Plus size={16} />
@@ -296,7 +298,7 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
         {data.loading && <PlaceholderRows rows={5} lines={3} className="px-2 pt-1" />}
         {data.error && <CouldntLoad what="this list" error={data.error} retry={() => data.retry()} />}
         {nothing && !data.loading && !data.error && (
-          <EmptyList q={nav.q} view={nav.view} whole={!nav.notebook && !nav.tag && !data.savedOnly} />
+          <EmptyList q={nav.q} view={nav.view} whole={!nav.notebook && !nav.tag && !data.savedOnly} newLabel={newLabel} />
         )}
         <SearchHits {...hits} />
         {grid ? (

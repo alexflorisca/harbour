@@ -1,4 +1,5 @@
 import { format, isToday, isTomorrow, isYesterday, parseISO } from 'date-fns'
+import { saysYear } from '@/lib/year'
 
 export const iso = (d: Date) => format(d, 'yyyy-MM-dd')
 
@@ -7,7 +8,7 @@ export function dayLabel(day: string) {
   if (isToday(d)) return 'Today'
   if (isTomorrow(d)) return 'Tomorrow'
   if (isYesterday(d)) return 'Yesterday'
-  return format(d, d.getFullYear() === new Date().getFullYear() ? 'EEE d MMM' : 'd MMM yyyy')
+  return format(d, saysYear(d) ? 'd MMM yyyy' : 'EEE d MMM')
 }
 
 export const EVERY_LABEL = { week: 'Weekly', fortnight: 'Every two weeks', month: 'Monthly', year: 'Yearly' } as const

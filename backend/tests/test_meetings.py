@@ -2,6 +2,7 @@
 
 import io
 import os
+from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
@@ -312,3 +313,36 @@ def test_action_items_are_offered_as_tasks_until_dealt_with(client, monkeypatch)
 def test_only_meeting_notes_offer_action_items(client):
     note = client.post("/api/items", json={"title": "List", "body_html": '<ul data-type="taskList"><li data-type="taskItem" data-checked="false"><p>Milk</p></li></ul>'}).json()
     assert client.get(f"/api/meetings/{note['id']}/to-do").status_code == 404
+
+
+def _event(start, name="call"):
+    return {"id": name, "title": "Kitchen plans", "start": start.isoformat(), "end": (start + timedelta(hours=1)).isoformat()}
+
+
+def test_a_meeting_tried_out_days_before_can_still_be_recorded_in_the_same_note(client):
+    event = _event(datetime.now(UTC) + timedelta(days=3))
+    first = client.post("/api/meetings", json={"event": event})
+    again = client.post("/api/meetings", json={"event": event})
+    assert (first.status_code, again.status_code) == (201, 201)
+    assert first.json()["id"] == again.json()["id"]
+    # The meeting itself is still to come, so it's still offered.
+    assert meetings.recorded_for([meetings._ref(event)]) == set()
+
+
+def test_a_meeting_whose_note_is_in_the_trash_gets_a_new_one(client):
+    event = _event(datetime.now(UTC), "binned")
+    first = client.post("/api/meetings", json={"event": event}).json()["id"]
+    assert client.delete(f"/api/items/{first}").is_success
+    assert client.post("/api/meetings", json={"event": event}).json()["id"] != first
+
+
+def test_a_planned_meeting_is_recorded_by_one_device_and_then_no_longer_planned(client):
+    event = _event(datetime.now(UTC), "planned")
+    client.put("/api/meetings/planned", json={"event_id": "other", "on": True})
+    assert client.put("/api/meetings/planned", json={"event_id": "planned", "on": True}).json() == {"events": ["other", "planned"]}
+    assert client.post("/api/meetings", json={"event": event, "by_itself": True}).status_code == 201
+    assert client.get("/api/meetings/planned").json() == {"events": ["other"]}
+    assert client.post("/api/meetings", json={"event": event, "by_itself": True}).status_code == 409
+    # Someone who presses Transcribe means it.
+    assert client.post("/api/meetings", json={"event": event}).status_code == 201
+    assert client.put("/api/meetings/planned", json={"event_id": "other", "on": False}).json() == {"events": []}

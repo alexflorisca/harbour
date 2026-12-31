@@ -12,13 +12,15 @@ import { SidebarContext, useSidebar } from './sidebar/useSidebar'
 
 interface Props {
   onNewNote: () => void
+  /** What that makes on this page, as on its button. */
+  newLabel: string
   adds: Adds
   onSearch: () => void
   /** Shrinks the sidebar to icons; absent when that isn't on offer. */
   onCollapse?: () => void
 }
 
-export default function Sidebar({ onNewNote, adds, onSearch, onCollapse }: Props) {
+export default function Sidebar({ onNewNote, newLabel, adds, onSearch, onCollapse }: Props) {
   const state = useSidebar()
   const searchKeys = useHints().hint('app.search')
   const beside = useBesideMenu()
@@ -32,7 +34,7 @@ export default function Sidebar({ onNewNote, adds, onSearch, onCollapse }: Props
         <Header onCollapse={onCollapse} />
 
         <div className="hidden space-y-2 px-3 md:block">
-          <AddButton onNewNote={onNewNote} adds={adds} />
+          <AddButton onNewNote={onNewNote} label={newLabel} adds={adds} />
           <button
             onClick={onSearch}
             className="flex w-full items-center gap-2 rounded-lg border border-line bg-panel px-3 py-1.5 text-sm text-faint transition hover:border-faint"

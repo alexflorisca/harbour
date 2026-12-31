@@ -16,11 +16,15 @@ import OrganisePage from '../pages/Organise'
 import ContactsPage from '../pages/Contacts'
 import SettingsPage from '../pages/Settings'
 import TasksPage from '../pages/Tasks'
-import { NothingOpen } from './NothingOpen'
+import { NothingOpen, type AddReceipt } from './NothingOpen'
 import { Slide } from './Slide'
 
 export interface RouteProps {
   newNote: () => void
+  /** What that makes here, as on its button: "New note", "New receipt". */
+  newLabel: string
+  /** Given on the Receipts notebook. */
+  addReceipt?: AddReceipt
   onScanList?: () => void
   focused: boolean
   leaveFocus: () => void
@@ -29,7 +33,7 @@ export interface RouteProps {
 }
 
 /** Every page of the app, for the main area and for the side page beside it. */
-export function PageRoutes({ newNote, onScanList, focused, leaveFocus, side }: RouteProps) {
+export function PageRoutes({ newNote, newLabel, addReceipt, onScanList, focused, leaveFocus, side }: RouteProps) {
   const nav = useNav()
   const mobile = useIsMobile()
   const single = mobile || side
@@ -61,18 +65,18 @@ export function PageRoutes({ newNote, onScanList, focused, leaveFocus, side }: R
                 <ItemView key={nav.item} id={nav.item} />
               </main>
             ) : (
-              <ItemList onNewNote={newNote} />
+              <ItemList onNewNote={newNote} newLabel={newLabel} />
             )
           ) : (
             <>
               <Slide width={focused ? 'w-0' : wide ? 'w-0 flex-1' : 'w-[340px]'} hidden={focused}>
-                <ItemList onNewNote={newNote} />
+                <ItemList onNewNote={newNote} newLabel={newLabel} />
               </Slide>
               <main className={clsx('min-w-0 flex-1 bg-panel', wide && 'hidden')}>
                 {nav.item ? (
                   <ItemView key={nav.item} id={nav.item} onDone={focused ? leaveFocus : undefined} />
                 ) : (
-                  <NothingOpen onNewNote={newNote} />
+                  <NothingOpen onNewNote={newNote} newLabel={newLabel} addReceipt={addReceipt} />
                 )}
               </main>
             </>
