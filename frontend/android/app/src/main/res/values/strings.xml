@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">Harbour</string>
     <string name="title_activity_main">Harbour</string>
-    <string name="package_name">app.recall.android</string>
-    <string name="custom_url_scheme">app.recall.android</string>
+    <string name="package_name">app.harbour.android</string>
+    <string name="custom_url_scheme">app.harbour.android</string>
     <string name="server_address_title">Your Harbour server</string>
     <string name="server_address_help">The address you open Harbour at in a browser, for example https://harbour.example.com. Whoever invited you can tell you it.</string>
     <string name="server_address_connect">Connect</string>
