@@ -326,6 +326,37 @@
   background: var(--middle);
   box-shadow: var(--middle-shadow);
 }
+/* Where the sides are too narrow, the picture is a band across the top (`Shape` in Backdrop.tsx): the middle starts below
+   it, and rises over it as the page scrolls. */
+[data-backdrop='top'] {
+  > .middle-place {
+    display: none;
+  }
+  > .on-middle {
+    display: flex;
+    flex-direction: column;
+  }
+  > .on-middle > .middle-page {
+    position: relative;
+    flex: 1 0 auto;
+    width: min(46rem, 100% - 32px);
+    max-width: none;
+    margin-top: 192px;
+    padding-inline: clamp(1rem, 100% - 43rem, 3rem);
+    border-radius: 1.5rem 1.5rem 0 0;
+    background: var(--middle);
+    box-shadow: var(--middle-shadow);
+  }
+  /* The greeting stands on the sky, and boats under it can be tapped. */
+  .home-view {
+    flex-shrink: 0;
+    height: 308px;
+    pointer-events: none;
+  }
+  .home-view + .middle-page {
+    margin-top: 0;
+  }
+}
 /* What scrolls over the middle. Its page, cards and lines are a step lighter than elsewhere, to stand out from that ground.
    The --color ones are worked out on :root, so they are said again. */
 .on-middle {

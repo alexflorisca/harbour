@@ -156,7 +156,7 @@ export default function MailPage() {
       </PageHeader>
       {wide && <Middle />}
       <div className={clsx('min-h-0 flex-1 overflow-y-auto', wide && 'on-middle relative')} onScroll={onScroll}>
-        <div className="mx-auto w-full max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-6 md:pb-8">
+        <div className="middle-page mx-auto w-full max-w-2xl px-4 pt-2 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-6 md:pb-8">
           <Loading query={inbox} what="your email" />
           {v && !v.granted && <Connect />}
           {v?.granted && (

@@ -1,6 +1,6 @@
 import { parseISO } from 'date-fns'
 import { useId } from 'react'
-import { Backdrop, Drawing } from '@/components/Backdrop'
+import { Backdrop, Drawing, type View } from '@/components/Backdrop'
 import { CoinPile } from '@/components/Coins'
 import { Boat } from '@/components/Scene'
 import type { Overview } from './api'
@@ -75,6 +75,9 @@ export function Tide({ left, gone, symbol }: Level) {
   )
 }
 
+/** Where the coin hangs in the sky. A band is low, and high water mustn't reach it. */
+const coinAt = (v: View) => ({ x: v.right + v.side * 0.6, y: v.top ? 92 : v.horizon - 150 * v.grow })
+
 /** The same behind the whole page, on a wide window. The boat skips the middle, which the figures are in. */
 export function TideBehind({ main, level }: { main: HTMLElement | null; level?: Level }) {
   const id = useId()
@@ -83,11 +86,11 @@ export function TideBehind({ main, level }: { main: HTMLElement | null; level?: 
     <Backdrop
       main={main}
       horizon={level ? 0.9 - 0.42 * part(level.left) : 0.8}
-      sun={(v) => ({ x: v.right + v.side * 0.6, y: v.horizon - 150, size: 88 })}
+      sun={(v) => ({ ...coinAt(v), size: 88 })}
       behind={(v) =>
         level && (
           <Drawing>
-            <g opacity=".6" transform={`translate(${v.right + v.side * 0.6} ${v.horizon - 150})`}>
+            <g opacity=".6" transform={`translate(${coinAt(v).x} ${coinAt(v).y}) scale(${v.grow})`}>
               <circle className="harbour-coin-rim" r="36" fill="none" strokeWidth="2.5" />
               <text
                 className="harbour-coin-mark"
@@ -118,7 +121,7 @@ export function TideBehind({ main, level }: { main: HTMLElement | null; level?: 
         const x = gone < 0.5 ? v.side * (0.12 + gone * 1.5) : v.right + v.side * (0.13 + (gone - 0.5) * 1.5)
         return (
           level && (
-            <svg viewBox="0 0 28 28" className="absolute size-19 -translate-x-1/2 text-accent" style={{ left: x, top: v.horizon - 56 }}>
+            <svg viewBox="0 0 28 28" className="absolute size-19 origin-[50%_74%] -translate-x-1/2 text-accent" style={{ left: x, top: v.horizon - 56, scale: String(v.grow) }}>
               <Boat />
             </svg>
           )

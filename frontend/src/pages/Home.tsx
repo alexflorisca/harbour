@@ -220,7 +220,7 @@ export default function HomePage() {
             <SearchButton />
           </div>
         </div>
-        <header className={clsx('relative animate-fade', wide ? 'h-38' : 'h-[calc(17.5rem+env(safe-area-inset-top))] md:h-88')}>
+        <header className={clsx('relative animate-fade', wide ? 'home-view h-38' : 'h-[calc(17.5rem+env(safe-area-inset-top))] md:h-88')}>
           {!wide && <Harbour now={now} events={events} />}
           <div className="relative mx-auto max-w-2xl px-5 pt-[calc(3.5rem+env(safe-area-inset-top))] md:px-8 md:pt-10">
             <p className="text-sm font-medium text-muted">{format(now, 'EEEE d MMMM')}</p>
@@ -228,7 +228,7 @@ export default function HomePage() {
           </div>
         </header>
 
-        <div className="mx-auto max-w-2xl space-y-7 px-5 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] md:space-y-10 md:px-8 md:pt-6 md:pb-12">
+        <div className="middle-page mx-auto max-w-2xl space-y-7 px-5 pt-3 pb-[calc(7rem+env(safe-area-inset-bottom))] md:space-y-10 md:px-8 md:pt-6 md:pb-12">
           {day.length > 0 && (
             <p className="animate-enter text-xl leading-snug font-medium tracking-[-0.015em] text-pretty text-muted md:text-2xl md:leading-snug">
               {day.map((sentence, i) => (

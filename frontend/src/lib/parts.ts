@@ -17,6 +17,20 @@ function movesCursor(box: HTMLInputElement | HTMLTextAreaElement, key: string) {
   return box.matches('textarea') && lines > 1.5 && !(key === 'ArrowUp' ? atStart : atEnd)
 }
 
+/** Down or up from a part: the next line, so none is passed by for one further on that lines up better, and in it
+ * whichever has its middle nearest. */
+function nextLine(from: HTMLElement, parts: HTMLElement[], key: 'ArrowDown' | 'ArrowUp') {
+  const down = key === 'ArrowDown'
+  const at = from.getBoundingClientRect()
+  const past = parts
+    .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    .filter(({ r }) => (down ? r.top >= at.bottom - 4 : r.bottom <= at.top + 4))
+  const edge = down ? Math.min(...past.map(({ r }) => r.bottom)) : Math.max(...past.map(({ r }) => r.top))
+  const away = (r: DOMRect) => Math.abs(r.left + r.right - at.left - at.right)
+  const line = past.filter(({ r }) => (down ? r.top < edge : r.bottom > edge))
+  return line.sort((a, b) => away(a.r) - away(b.r))[0]?.el ?? null
+}
+
 /**
  * For a small form: the arrows go between all its parts (boxes, ticks, choices, buttons) as they look, besides Tab. In a box
  * of text they move the cursor first, and leave from its ends. Goes on what holds the parts; in a sheet, all of the sheet's
@@ -37,7 +51,7 @@ export function alongParts(e: KeyboardEvent<HTMLElement>) {
       : e.key === 'ArrowLeft' && isText(from)
         ? parts.find((p) => line?.contains(p) && p.matches('[type="checkbox"]'))
         : null
-  let next = beside ?? toward(e.key, from, parts)
+  let next = beside ?? (e.key === 'ArrowDown' || e.key === 'ArrowUp' ? nextLine(from, parts, e.key) : toward(e.key, from, parts))
   if (next && e.key === 'ArrowDown') {
     const level = next.parentElement
     next = parts.find((p) => p.dataset.first !== undefined && p.parentElement === level) ?? next

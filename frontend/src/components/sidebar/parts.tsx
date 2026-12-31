@@ -25,6 +25,7 @@ export function NavItem({
     <button
       onClick={onClick}
       data-nav={beside ? '' : undefined}
+      aria-current={active ? 'page' : undefined}
       className={clsx(
         'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[0.9375rem] transition md:gap-2.5 md:rounded-lg md:py-1.5 md:text-sm',
         active ? 'bg-accent-soft font-medium text-accent' : 'text-muted hover:bg-raised hover:text-ink',

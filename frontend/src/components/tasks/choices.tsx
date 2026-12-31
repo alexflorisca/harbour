@@ -22,7 +22,7 @@ interface Props {
  * place at the end of the line while it waits, so hovering moves nothing.
  */
 export const WAITS =
-  'hidden group-focus-within:flex group-hover:flex md:invisible md:order-last md:flex md:group-focus-within:visible md:group-hover:visible'
+  'reveals hidden group-focus-within:flex group-hover:flex md:invisible md:order-last md:flex md:group-focus-within:visible md:group-hover:visible'
 
 const PRIORITY_LABEL = ['No priority', 'Priority 1', 'Priority 2', 'Priority 3']
 

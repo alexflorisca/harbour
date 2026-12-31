@@ -58,8 +58,10 @@ export function WholeTime({ habit: h, today }: { habit: Habit; today: string }) 
     const from = picked ?? last
     const to = { ArrowLeft: from - 1, ArrowRight: from + 1, ArrowUp: from - PER_ROW, ArrowDown: from + PER_ROW, Home: 0, End: last }[e.key]
     if (to === undefined || e.metaKey || e.ctrlKey || e.altKey) return
+    // Past the first or the last week the arrows go on to what's around it.
+    if (to < 0 || to > last) return
     e.preventDefault()
-    if (to >= 0 && to <= last) setPicked(to)
+    setPicked(to)
   }
 
   const across = picked === null ? 0 : (((picked % PER_ROW) + 0.5) / PER_ROW) * 100

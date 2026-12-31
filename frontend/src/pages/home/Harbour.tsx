@@ -153,12 +153,21 @@ function Lighthouse({ lit, className, style }: { lit: boolean; className: string
   )
 }
 
+/** Where the water begins in a band across the top: lower than on other pages, as the greeting stands on the sky. */
+const BAND = 236
+
 /** The lighthouse's size on a wide page, and how much of the right side it takes. */
-const towerOf = (v: View) => 285 * Math.min(1, v.side / 330)
+const towerOf = (v: View) => (v.top ? 235 : 285 * Math.min(v.grow, v.side / 330))
 
 /** Where a time stands on a wide page: the first half of the day on the left, the rest on the right, clear of the middle. */
 function atSide(part: number, v: View, right = v.side * 0.8) {
   return part < 0.5 ? v.side * 0.1 + part * 2 * v.side * 0.8 : v.right + v.side * 0.1 + (part - 0.5) * 2 * right
+}
+
+/** The moon is clear of the greeting in a band: between it and the lighthouse, or under it where there's no room there. */
+function moonAt(v: View) {
+  if (!v.top) return { x: v.side * 0.5, y: v.h * 0.2 }
+  return v.w < 640 ? { x: v.w * 0.3, y: 122 } : { x: v.w * 0.58, y: 60 }
 }
 
 /** The same view behind the whole page, on a wide window. Its boats are `BoatsAtSides`, as they can be tapped. */
@@ -169,8 +178,9 @@ export function HarbourBehind({ main, now }: { main: HTMLElement | null; now: Da
     <Backdrop
       main={main}
       hills={2}
+      band={BAND}
       night={night}
-      sun={night ? undefined : (v) => ({ x: atSide(along(now), v, v.side * 0.5), y: v.horizon - 20 - sunHeight(now) * v.horizon * 0.5, size: 76 })}
+      sun={night ? undefined : (v) => ({ x: v.top ? v.w * (0.6 + 0.14 * along(now)) : atSide(along(now), v, v.side * 0.5), y: v.horizon - 20 - sunHeight(now) * v.horizon * 0.5, size: 76 })}
       behind={(v) =>
         night && (
           <>
@@ -189,7 +199,7 @@ export function HarbourBehind({ main, now }: { main: HTMLElement | null; now: Da
                 )
               })}
             </Drawing>
-            <div className="absolute size-18 -translate-x-1/2 opacity-70" style={{ left: v.side * 0.5, top: v.h * 0.2 }}>
+            <div className="absolute size-18 -translate-x-1/2 opacity-70" style={{ left: moonAt(v).x, top: moonAt(v).y }}>
               <Moon />
             </div>
           </>
@@ -198,7 +208,7 @@ export function HarbourBehind({ main, now }: { main: HTMLElement | null; now: Da
     >
       {(v) => (
         <>
-          {night && <WideGlints x={v.side * 0.5} y={v.horizon} />}
+          {night && <WideGlints x={moonAt(v).x} y={v.horizon + (v.top ? 10 : 0)} />}
           <Lighthouse
             lit={night || light === 'dusk'}
             className="absolute right-0"
@@ -217,7 +227,7 @@ export function BoatsAtSides({ main, now, events }: { main: HTMLElement | null; 
   const boats = atSea(events, now)
   if (!boats.length) return null
   return (
-    <Afloat main={main} aria-label="Still to come today">
+    <Afloat main={main} band={BAND} aria-label="Still to come today">
       {(v) =>
         moored(boats, v).map(({ event, x, y }, i) => {
           const time = format(parseISO(event.start), 'HH:mm')
@@ -243,6 +253,17 @@ export function BoatsAtSides({ main, now, events }: { main: HTMLElement | null; 
 
 /** Each boat at its hour. One that would be on another moves along, and starts a nearer row where the side ends. */
 export function moored(events: CalendarEvent[], v: View) {
+  // In a band they share one row, as there's nothing between the two halves.
+  if (v.top) {
+    const most = v.w - towerOf(v) * 0.6 - 26
+    let end = -99
+    return events
+      .map((event) => {
+        end = Math.max(40 + along(parseISO(event.start)) * (most - 40), end + CLEAR)
+        return { event, x: end, y: v.horizon }
+      })
+      .filter((b) => b.x <= v.w - 26)
+  }
   const rows = [
     { end: 0, row: 0 },
     { end: 0, row: 0 },
