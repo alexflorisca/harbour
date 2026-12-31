@@ -140,8 +140,8 @@ export function Shell() {
   }
   const quickSpeak = hearsCommands(caps) ? () => setQuickAdding({ speak: true }) : undefined
 
-  const { creators, newNote, noteHere, plainNote, tappedNote } = useCreate(nav, caps)
-  const { upload, uploading } = useUpload(nav, !!caps?.scan_tasks)
+  const { creators, newNote, noteHere, inReceipts, plainNote, tappedNote } = useCreate(nav, caps)
+  const { upload, uploading } = useUpload(nav, !!caps?.scan_tasks, inReceipts)
   const { scan, scanning, scanTasks, taskScan, closeTaskScan } = useScanning(upload, !!caps?.scan_tasks)
   const { pendingShare, saveShare, cancelShare } = useShares(nav, upload)
 
@@ -220,9 +220,11 @@ export function Shell() {
     addHere: nav.view === 'trash' ? undefined : addHere?.run,
   })
 
+  const newLabel = `New ${noteHere.toLowerCase()}`
   const sidebar = (
     <Sidebar
       onNewNote={newNote}
+      newLabel={newLabel}
       adds={adds}
       onSearch={openPalette}
       onCollapse={!mobile && sidebarMode === 'expanded' ? collapseSidebar : undefined}
@@ -230,6 +232,8 @@ export function Shell() {
   )
   const routeProps: RouteProps = {
     newNote,
+    newLabel,
+    addReceipt: inReceipts ? { onFiles: adds.onFiles, onScan: adds.onScan } : undefined,
     onScanList: scanTasks,
     focused,
     leaveFocus,

@@ -90,6 +90,37 @@ def test_a_detected_receipt_moves_to_receipts_from_another_notebook(client):
     assert receipts.detect(item_id)
     assert client.get(f"/api/items/{item_id}").json()["notebook_name"] == "Receipts"
 
+
+
+def test_a_file_added_as_a_receipt_is_one_whatever_it_says(client):
+    import pymupdf
+
+    def pdf(text: str) -> bytes:
+        doc = pymupdf.open()
+        doc.new_page().insert_text((40, 60), text)
+        return doc.tobytes()
+
+    def add(text: str, tags: str) -> dict:
+        r = client.post("/api/upload", files={"files": ("scan.pdf", pdf(text), "application/pdf")}, data={"tags": tags})
+        drain()
+        return client.get(f"/api/items/{r.json()['ids'][0]}").json()
+
+    # Too little on it to be told from any other page.
+    unclear = "Harbour Hardware\nBrass hooks and picture wire\nThank you, see you again soon"
+    assert not receipt_text.looks_like_receipt(unclear)
+    assert not add(unclear, "")["body_html"]
+    item = add(unclear, "receipt")
+    assert "<h2>Items</h2>" in item["body_html"] and item["notebook_name"] == "Receipts" and item["files"]
+
+    # One that can be read is filled in, and stays as it is when its file is read again.
+    item = add(SCAN, "receipt")
+    assert item["title"] == "Tesco Express · £6.25" and "Sourdough Loaf — £2.10" in item["body_html"]
+    client.patch(f"/api/items/{item['id']}", json={"body_html": item["body_html"].replace("Tesco Express", "Corner Shop")})
+    client.post(f"/api/items/{item['id']}/reprocess")
+    drain()
+    assert "Corner Shop" in client.get(f"/api/items/{item['id']}").json()["body_html"]
+
+
 def test_an_emailed_receipt_becomes_its_own_receipt_note(gmail, client):
     gmail.add("r1", "Your order AB-1234567 is confirmed", EMAIL, sender="Argos <noreply@argos.co.uk>")
     gmail.add("r2", "Your order has shipped", EMAIL, sender="Argos <noreply@argos.co.uk>")
