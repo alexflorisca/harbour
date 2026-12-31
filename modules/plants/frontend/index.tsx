@@ -13,7 +13,7 @@ const plants = defineModule({
   opens,
   over: { plant: { View: OpenPlant } },
   pages: [{ path: '/plants', element: <PlantsPage />, name: 'Plants' }],
-  links: [{ icon: Leaf, label: 'Plants', key: 'p', to: '/plants', position: 25, home: { row: 'Life', position: 0 }, group: 'Life', rail: true, palette: true }],
+  links: [{ icon: Leaf, label: 'Plants', key: 'p', to: '/plants', position: 25, home: 40, group: 'Life', rail: true, palette: true }],
 })
 
 export default plants

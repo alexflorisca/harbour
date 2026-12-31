@@ -22,7 +22,7 @@ export const optionalModules = modules.filter((m) => m.optional)
 
 /** The app's own pages that sit among the modules' in the sidebar's groups. */
 export const CORE_LINKS: NavLink[] = [
-  { icon: ListChecks, label: 'Tasks', to: '/tasks', position: 0, group: 'Daily', home: { row: 'Daily', position: 0 }, rail: true },
+  { icon: ListChecks, label: 'Tasks', to: '/tasks', position: 0, group: 'Daily', home: 0, rail: true },
   { icon: Users, label: 'Contacts', to: '/contacts', position: 7, group: 'Daily', home: false },
   { icon: ShoppingCart, label: 'Shopping', to: '/shopping', position: 21, group: 'Life', home: false, rail: true },
 ]
