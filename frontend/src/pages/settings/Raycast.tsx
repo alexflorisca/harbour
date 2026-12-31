@@ -16,6 +16,8 @@ export function Raycast() {
   const make = useMutation({ mutationFn: () => api.makeAppKey('Raycast'), ...settled })
   const remove = useMutation({ mutationFn: api.removeAppKey, ...settled })
   if (!keys.data) return null
+  // The one just made, whose key stays on show while older ones are removed.
+  const newest = keys.data[0]?.id
 
   return (
     <Card
@@ -49,10 +51,12 @@ export function Raycast() {
         <ul className="divide-y divide-line text-sm">
           {keys.data.map((k) => (
             <li key={k.id} className="flex items-center gap-3 py-2">
-              <span className="min-w-0 flex-1 truncate">
-                {k.name}, made {ago(k.created_at)}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{k.name}</span>
+                <span className="block text-xs text-faint">
+                  Made {ago(k.created_at)}, {k.last_used ? `used ${ago(k.last_used)}` : 'not used yet'}
+                </span>
               </span>
-              <span className="shrink-0 text-xs text-faint">{k.last_used ? `used ${ago(k.last_used)}` : 'not used yet'}</span>
               <button
                 disabled={remove.isPending}
                 onClick={async () =>
@@ -61,7 +65,7 @@ export function Raycast() {
                     body: 'Whatever uses it can no longer reach your Harbour. What it added stays.',
                     action: 'Remove',
                     danger: true,
-                  })) && remove.mutate(k.id, { onSuccess: () => make.reset() })
+                  })) && remove.mutate(k.id, { onSuccess: () => k.id === newest && make.reset() })
                 }
                 className="tap relative shrink-0 text-xs text-faint hover:text-danger"
               >

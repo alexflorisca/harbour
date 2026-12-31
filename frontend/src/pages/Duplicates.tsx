@@ -123,7 +123,7 @@ function Group({ group }: { group: DuplicateGroup }) {
             return (
               <li key={item.id}>
                 <Fold folded={leaving}>
-                  <div className="flex items-start gap-3 border-t border-line px-4 py-3">
+                  <div className="flex flex-wrap items-start gap-3 border-t border-line px-4 py-3 sm:flex-nowrap">
                     {item.file?.mime.startsWith('image/') ? (
                       <img src={item.file.url} alt="" className="size-12 shrink-0 rounded-lg border border-line object-cover" />
                     ) : (
@@ -131,7 +131,7 @@ function Group({ group }: { group: DuplicateGroup }) {
                         <Icon size={18} />
                       </div>
                     )}
-                    <button onClick={() => openInside(`/?item=${item.id}`, true)} className="min-w-0 flex-1 text-left">
+                    <button onClick={() => openInside(`/?item=${item.id}`, true)} className="min-w-0 flex-1 basis-[calc(100%-3.75rem)] text-left sm:basis-0">
                       <span className="block truncate text-sm font-medium hover:text-accent">{item.title || 'Untitled'}</span>
                       <span className="block text-xs text-faint">
                         Added {friendlyDate(item.created_at)}
@@ -140,11 +140,11 @@ function Group({ group }: { group: DuplicateGroup }) {
                       {item.preview && <span className="mt-1 line-clamp-2 block text-xs text-muted">{item.preview}</span>}
                     </button>
                     {kept === item.id ? (
-                      <span className="flex shrink-0 items-center gap-1 rounded-lg border border-accent px-2.5 py-1 text-xs text-accent">
+                      <span className="ml-15 flex shrink-0 items-center gap-1 rounded-lg border border-accent sm:ml-0 px-2.5 py-1 text-xs text-accent">
                         <Check size={12} className="animate-tick" /> Kept
                       </span>
                     ) : (
-                      <button onClick={() => keep.mutate(item.id)} disabled={busy} className="btn-outline btn-small flex shrink-0">
+                      <button onClick={() => keep.mutate(item.id)} disabled={busy} className="btn-outline btn-small ml-15 flex shrink-0 sm:ml-0">
                         <Check size={12} /> Keep this one
                       </button>
                     )}

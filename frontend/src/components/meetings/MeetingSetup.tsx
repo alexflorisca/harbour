@@ -3,7 +3,7 @@ import { Mic, MonitorSpeaker, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { api, ApiError, type CalendarEvent } from '../../api'
+import { api, ApiError, type CalendarEvent, type Item } from '../../api'
 import { canRecordCall, mac } from '../../lib/meetings'
 import { describeError } from '../../lib/recording'
 import SheetHeader from '../SheetHeader'
@@ -33,8 +33,16 @@ export function MeetingSetup({
   const [error, setError] = useState('')
   const fileInput = useRef<HTMLInputElement>(null)
 
+  // Trying again after something went wrong goes on in the same note, rather than leaving an empty one behind.
+  const made = useRef<{ note: Item; title: string } | null>(null)
   const makeNote = async () => {
+    if (made.current) {
+      const name = title.trim()
+      if (name && name !== made.current.title) made.current = { note: await api.update(made.current.note.id, { title: name }), title: name }
+      return made.current.note
+    }
     const note = await api.newMeeting({ title: title.trim(), event, by_itself: byItself })
+    made.current = { note, title: title.trim() }
     qc.setQueryData(['item', note.id], note)
     qc.invalidateQueries({ queryKey: ['items'] })
     qc.invalidateQueries({ queryKey: ['meetings'] })
@@ -92,6 +100,7 @@ export function MeetingSetup({
 
   const fromFile = async (file: File) => {
     setBusy(true)
+    setError('')
     try {
       const note = await makeNote()
       const done = await api.meetingRecording(note.id, file)
