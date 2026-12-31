@@ -9,15 +9,35 @@ import { CodeCopy, Field } from '../parts'
 
 const ENTRA = 'https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade'
 
+const AZURE = 'https://azure.microsoft.com/pricing/purchase-options/azure-account'
+
 /** How to register Harbour with Microsoft, and where to paste what it gives. */
-export function OutlookSetup({ redirectUri, onSaved }: { redirectUri: string; onSaved: () => void }) {
+export function OutlookSetup({
+  redirectUri,
+  own,
+  onSaved,
+  onCancel,
+}: {
+  redirectUri: string
+  own: boolean
+  onSaved: () => void
+  onCancel: () => void
+}) {
   const [id, setId] = useState('')
   const [secret, setSecret] = useState('')
   const [withSecret, setWithSecret] = useState(false)
   const save = useMutation({
     mutationFn: () => api.outlookSetClient(id.trim(), withSecret ? secret.trim() : ''),
     onSuccess: () => {
-      toast.success('Outlook is set up', { description: 'Now add your account.' })
+      toast.success('Your registration is saved', { description: 'Accounts added from now on use it.' })
+      onSaved()
+    },
+    onError: showError,
+  })
+  const drop = useMutation({
+    mutationFn: api.outlookDropClient,
+    onSuccess: () => {
+      toast.success('Using Harbour’s own registration')
       onSaved()
     },
     onError: showError,
@@ -31,18 +51,25 @@ export function OutlookSetup({ redirectUri, onSaved }: { redirectUri: string; on
         save.mutate()
       }}
     >
-      <p>Harbour signs in to Microsoft through an app registered there. It’s free, and done once for this Harbour.</p>
+      <p>
+        Harbour comes with a Microsoft registration, so you don’t need this. Use your own if you’d rather not depend on it, or if your
+        organisation asks for one.
+      </p>
       <ol className="list-decimal space-y-1.5 pl-5">
         <li>
           Open{' '}
           <a href={ENTRA} target="_blank" rel="noreferrer" className="text-accent hover:underline">
             App registrations
           </a>{' '}
-          in Microsoft Entra and choose {b('New registration')}.
+          in Microsoft Entra and choose {b('New registration')}. A personal account needs a{' '}
+          <a href={AZURE} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+            free Azure account
+          </a>{' '}
+          first.
         </li>
-        <li>Call it Harbour, and let it be used by accounts in any organisation and personal Microsoft accounts.</li>
+        <li>Call it Harbour. Under {b('Supported account types')}, choose {b('Any Entra ID Tenant + Personal Microsoft accounts')}.</li>
         <li>
-          Under {b('Authentication')}, turn on {b('Allow public client flows')} and save.
+          Under {b('Authentication')}, open {b('Settings')}, turn on {b('Allow public client flows')} and save.
         </li>
         <li>Copy the {b('Application (client) ID')} from its overview and paste it here.</li>
       </ol>
@@ -79,9 +106,19 @@ export function OutlookSetup({ redirectUri, onSaved }: { redirectUri: string; on
           I have a client secret
         </button>
       )}
-      <button disabled={!id.trim() || (withSecret && !secret.trim()) || save.isPending} className="btn-primary flex">
-        {save.isPending && <Loader2 size={15} className="animate-spin" />} Save
-      </button>
+      <div className="flex flex-wrap items-center gap-2">
+        <button disabled={!id.trim() || (withSecret && !secret.trim()) || save.isPending} className="btn-primary flex">
+          {save.isPending && <Loader2 size={15} className="animate-spin" />} Save
+        </button>
+        {own && (
+          <button type="button" onClick={() => drop.mutate()} disabled={drop.isPending} className="btn-outline">
+            Use Harbour’s
+          </button>
+        )}
+        <button type="button" onClick={onCancel} className="btn-text">
+          Cancel
+        </button>
+      </div>
     </form>
   )
 }

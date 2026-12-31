@@ -116,6 +116,10 @@ def test_an_organisation_that_wants_an_administrator_is_said_plainly(microsoft, 
         "error": "invalid_grant", "error_description": "AADSTS65001: The user or administrator has not consented"}))
     r = client.post("/api/mailboxes/outlook/connect", json={})
     assert r.status_code == 400 and "IT team" in r.json()["detail"]
+    monkeypatch.setattr(microsoft, "login", lambda url, data: answer(400, {
+        "error": "invalid_client", "error_description": "AADSTS70002: The client application must be marked as 'mobile.'"}))
+    r = client.post("/api/mailboxes/outlook/connect", json={})
+    assert r.status_code == 400 and "public client flows" in r.json()["detail"]
 
 
 def test_coming_back_from_microsofts_page(microsoft, client, monkeypatch):  # noqa: F811
@@ -793,3 +797,17 @@ def test_being_asked_to_slow_down(outlook, client):  # noqa: F811
     outlook.add("a", "Dinner?")
     outlook.fail += [("GET", "inbox/messages", error(429, "ApplicationThrottled")), ("GET", "sentitems/messages", error(503, "Busy"))]
     assert [t["subject"] for t in page(client)["new"]] == ["Dinner?"]
+
+
+def test_harbours_own_registration_is_used_until_someone_gives_theirs(client):  # noqa: F811
+    from app.mailboxes import microsoft as signing_in
+
+    theirs = "00001111-aaaa-2222-bbbb-3333cccc4444"
+    outlook = client.get("/api/mailboxes").json()["outlook"]
+    assert outlook["configured"] and not outlook["own"]
+    assert signing_in.client() == (signing_in.SHIPPED_CLIENT_ID, "")
+    assert client.put("/api/mailboxes/outlook/client", json={"client_id": theirs}).status_code == 204
+    assert signing_in.client() == (theirs, "") and client.get("/api/mailboxes").json()["outlook"]["own"]
+    assert client.delete("/api/mailboxes/outlook/client").status_code == 204
+    assert signing_in.client() == (signing_in.SHIPPED_CLIENT_ID, "")
+    assert client.delete("/api/mailboxes/outlook/client").status_code == 204

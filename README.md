@@ -68,7 +68,7 @@ Harbour works as it is. Everything below is optional and can wait.
 | To | You need | Guide |
 | --- | --- | --- |
 | Search Drive, Gmail, Calendar and Contacts | A free Google Cloud project, about 10 minutes | [Connecting Google](docs/google.md) |
-| Read Outlook, Hotmail or Microsoft 365 mail | A free registration with Microsoft | [Connecting Outlook](docs/email.md) |
+| Read Outlook, Hotmail or Microsoft 365 mail | Your Microsoft account | [Connecting Outlook](docs/email.md) |
 | Get better answers, summaries and tags | A key for an AI, or Ollama | [Choosing an AI](docs/ai.md) |
 | Use it on your phone | An HTTPS address; Tailscale is the easy way | [Reach it from your phone](docs/install.md#reach-it-from-your-phone) |
 | Install the Android, iPhone, Mac, Windows, Linux or Chrome apps | Harbour running at an HTTPS address, for a phone | [Apps](docs/apps.md) |
