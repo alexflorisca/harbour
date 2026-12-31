@@ -33,7 +33,6 @@ it.each(PALETTES.flatMap((p) => [[p, 'light'] as const, [p, 'dark'] as const]))(
   for (const words of ['ink', 'muted', 'faint', 'accent-text', 'danger'])
     for (const ground of ['bg', 'panel', 'raised', 'accent-soft'])
       if (contrast(c[words], c[ground]) < 4.5) faint.push(`${words} on ${ground}`)
-  // Sunset's orange is light on purpose; a device that asks for more contrast gets a deeper one.
-  if (palette === 'sunset' && theme === 'light') return expect(faint.every((f) => f.startsWith('accent-text'))).toBe(true)
+  if (contrast('#ffffff', c['accent-fill'] ?? c.accent) < 4.5) faint.push('white on accent-fill')
   expect(faint).toEqual([])
 })

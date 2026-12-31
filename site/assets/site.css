@@ -17,6 +17,7 @@
   --faint: #686875;
   --accent: #6d5dfc;
   --accent-text: #614dec;
+  --accent-fill: #6d5dfc;
   --accent-soft: #ecebff;
   --hit: #fff1a8;
   --card-shadow: 0 1px 2px rgb(20 20 30 / 0.04), 0 1px 3px rgb(20 20 30 / 0.05);
@@ -40,6 +41,7 @@
     --faint: #8c8c9a;
     --accent: #8b7dff;
     --accent-text: #8d80ff;
+    --accent-fill: #7362e1;
     --accent-soft: #25223f;
     --hit: #5a4b12;
     --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
@@ -96,10 +98,10 @@ img, svg { display: block; }
 .btn:active { transform: scale(0.97); transition-timing-function: var(--ease-spring); }
 .btn-primary {
   color: #fff;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--accent) 86%, white), var(--accent));
+  background: var(--accent-fill);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px color-mix(in srgb, var(--accent) 40%, transparent), 0 8px 24px -10px color-mix(in srgb, var(--accent) 70%, transparent);
 }
-.btn-primary:hover { filter: brightness(1.06); }
+.btn-primary:hover { filter: brightness(0.94); }
 .btn-secondary { background: var(--panel); color: var(--ink); box-shadow: var(--card-shadow), inset 0 0 0 1px var(--line); }
 .btn-secondary:hover { box-shadow: var(--lift-shadow), inset 0 0 0 1px var(--line); }
 .btn-small { padding: 8px 14px; font-size: 14px; border-radius: 10px; }

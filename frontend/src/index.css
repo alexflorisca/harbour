@@ -25,7 +25,7 @@
   --color-danger-soft: var(--danger-soft);
   /* `text-accent`: the accent as words, a shade further from what it stands on, so it can be read. */
   --text-color-accent: var(--accent-text);
-  /* `bg-accent`: the accent with white words on it. */
+  /* `bg-accent`: the accent with white words on it, deep enough for them to be read. */
   --background-color-accent: var(--accent-fill);
 
   /* Small print: eyebrows, counts, timestamps, keyboard hints. */
@@ -108,7 +108,6 @@
 
 :root {
   --accent-fill: var(--accent);
-  --accent-fill-top: color-mix(in oklab, white 14%, var(--accent));
   --bg: #f6f6f8;
   --panel: #ffffff;
   --raised: #f1f1f4;
@@ -138,6 +137,7 @@
   --faint: #8c8c9a;
   --accent: #8b7dff;
   --accent-text: #8d80ff;
+  --accent-fill: #7362e1;
   --accent-soft: #25223f;
   --hit: #5b4b12;
   --danger: #f97066;
@@ -165,6 +165,7 @@
   --line: #263142;
   --accent: #4a8af4;
   --accent-text: #5493fe;
+  --accent-fill: #3372da;
   --accent-soft: #172a4a;
 }
 [data-palette='forest'] {
@@ -183,6 +184,7 @@
   --line: #27322a;
   --accent: #2f9e5f;
   --accent-text: #3ba868;
+  --accent-fill: #028749;
   --accent-soft: #15301f;
 }
 [data-palette='sunset'] {
@@ -190,7 +192,8 @@
   --raised: #f4efea;
   --line: #ebe3dc;
   --accent: #e8590c;
-  --accent-text: #e8590c;
+  --accent-text: #ba4401;
+  --accent-fill: #cb4a00;
   --accent-soft: #fdebdd;
 }
 .dark[data-palette='sunset'] {
@@ -201,6 +204,7 @@
   --line: #332a24;
   --accent: #e8661f;
   --accent-text: #ee6b26;
+  --accent-fill: #c64f00;
   --accent-soft: #3a2316;
 }
 [data-palette='rose'] {
@@ -218,6 +222,7 @@
   --line: #33272e;
   --accent: #e0408a;
   --accent-text: #f3539b;
+  --accent-fill: #d33380;
   --accent-soft: #3a1a2b;
 }
 
@@ -919,30 +924,6 @@ body {
   .on-middle {
     --middle-line: var(--line);
   }
-  /* White words on the accent, and Sunset's orange as words. */
-  :root {
-    --accent-fill-top: var(--accent-fill);
-  }
-  .dark {
-    --accent-fill: #7362e1;
-  }
-  .dark[data-palette='ocean'] {
-    --accent-fill: #3372da;
-  }
-  .dark[data-palette='forest'] {
-    --accent-fill: #028749;
-  }
-  [data-palette='sunset'] {
-    --accent-fill: #cb4a00;
-    --accent-text: #ba4401;
-  }
-  .dark[data-palette='sunset'] {
-    --accent-fill: #c64f00;
-    --accent-text: #ee6b26;
-  }
-  .dark[data-palette='rose'] {
-    --accent-fill: #d33380;
-  }
 }
 
 /* Windows' high contrast draws everything in a few colours of its own and leaves fills out, so what a fill alone would
@@ -1036,7 +1017,6 @@ h3 {
 
 /* Primary buttons get a slight top highlight so they read as pressable, not flat swatches. */
 @utility btn-accent {
-  background-image: linear-gradient(to bottom, var(--accent-fill-top), var(--accent-fill));
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.18),
     0 1px 2px color-mix(in oklab, var(--accent) 40%, transparent);
@@ -1045,7 +1025,7 @@ h3 {
     filter 0.24s ease,
     opacity 0.24s ease;
   &:hover:not(:disabled) {
-    filter: brightness(1.06);
+    filter: brightness(0.94);
   }
   &:active:not(:disabled) {
     scale: 0.97;
