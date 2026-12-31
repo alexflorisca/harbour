@@ -1,18 +1,20 @@
 #!/usr/bin/env bash
-# Sets up instant email: lets Gmail tell your own Harbour when an email arrives. Harbour's Settings show the command to
-# run this with, in Google's Cloud Shell. It makes, in your Google Cloud project, all called harbour-mail:
+# Sets up instant email: lets Gmail tell your own Harbour when an email arrives. docs/google.md has the command to run
+# this with, in Google's Cloud Shell. It makes, in your Google Cloud project, all called harbour-mail:
 #   - a Pub/Sub topic, which Gmail may write to
 #   - a subscription to it, where the notices wait for Harbour. They say which mailbox and nothing about the email.
 #   - a service account that can read that subscription and nothing else, and a key for it
-# It then prints the key, to paste into Harbour. Running it again is safe, and gives a new key.
+# It then prints the key, as a line for backend/.env. Running it again is safe, and gives a new key.
 set -euo pipefail
 
 name=harbour-mail
+# The client ID starts with the project's number. The project's own number or ID will do too.
 number=${1:-}
-say() { printf '%s\n' "$*" >&2; }
+[[ $number == *.apps.googleusercontent.com ]] && number=${number%%-*}
+say() { printf '%s\n' "$@" >&2; }
 fail() { say "" "$@"; exit 1; }
 
-[[ $number =~ ^[a-z0-9-]+$ ]] || fail "Copy the whole command from Harbour's Settings: the project's number is missing."
+[[ $number =~ ^[a-z0-9-]+$ ]] || fail "End the command with your Google client ID, which looks like 123456-abc.apps.googleusercontent.com."
 project=$(gcloud projects describe "$number" --format='value(projectId)') ||
   fail "This Google account can't open the Google Cloud project Harbour uses. Sign in to Cloud Shell with the account that made it, and run this again."
 export CLOUDSDK_CORE_PROJECT=$project CLOUDSDK_CORE_DISABLE_PROMPTS=1
@@ -47,7 +49,8 @@ patiently gcloud pubsub subscriptions add-iam-policy-binding "$name" --role=role
 patiently gcloud iam service-accounts keys create "$work/key.json" --iam-account="$account" ||
   fail "Google wouldn't make a key. An organisation's rules can forbid it, and a service account can have ten at most."
 
-say "" "Done. Copy everything between the lines, and paste it into Harbour. It is a key: don't share it." \
+say "" "Done. Add everything between the lines, which is one long line, to backend/.env and restart Harbour. It is a key: don't share it." \
   "----------------------------------------------------------------"
+printf 'HARBOUR_GMAIL_PUSH_KEY='
 base64 <"$work/key.json" | tr -d '\n'
 say "" "----------------------------------------------------------------"

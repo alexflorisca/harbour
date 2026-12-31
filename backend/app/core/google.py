@@ -161,45 +161,9 @@ def google_account_service(account: str, service: str, body: ServiceIn):
 
 @routes.get("/api/google/push")
 def gmail_push_status():
-    """Whether Gmail tells Harbour when an email arrives, and what setting that up takes."""
-    return gmail_push.status()
-
-
-class PushKey(BaseModel):
-    key: str = Field(max_length=20_000)
-
-
-def _may_set_push_up() -> None:
-    if not tenant.is_owner():
-        raise HTTPException(403, "only the person who runs this Harbour can set this up")
-
-
-@routes.put("/api/google/push")
-def set_gmail_push(body: PushKey):
-    """Start hearing from Gmail, with the key that scripts/instant-email.sh printed."""
-    _may_set_push_up()
-    try:
-        found = gmail_push.read_key(body.key)
-    except gmail_push.BadKey as e:
-        raise HTTPException(400, str(e)) from None
-    gmail_push.save(found)
-    for account in gdrive.with_service("gmail"):
-        with gdrive.using(account):
-            gmail_push.keep_asking(again=True)
-    return gmail_push.status()
-
-
-@routes.delete("/api/google/push")
-def stop_gmail_push():
-    """Go back to asking Gmail. What was made in Google Cloud stays there, unused."""
-    _may_set_push_up()
-    for user in tenant.everyone():
-        with tenant.use(user):
-            for account in gdrive.with_service("gmail"):
-                with gdrive.using(account):
-                    gmail_push.stop_asking()
-    gmail_push.forget()
-    return gmail_push.status()
+    """What stops Gmail telling Harbour when an email arrives, if it was set up to. For whoever runs the server, since
+    only they can put it right."""
+    return {"error": gmail_push.error() if tenant.is_owner() else ""}
 
 
 class LabelIn(BaseModel):

@@ -44,7 +44,7 @@ name (`from app import items`) and its own files relatively (`from . import reci
 | `tick` | Called about once a minute for each library using the module, to queue recurring work |
 | `units_changed` | Called when someone chooses metric or imperial, for text the module keeps with amounts in it. Cooking rewrites its lines on the shopping list |
 | `watch` | Called about every 15 seconds, to notice outside changes quickly (Email checks Gmail's history id, Calendar what changed in Google Calendar). One small request per account at most |
-| `new_mail` | Called with a mail account in effect the moment its mailbox says something has happened there, where instant email is set up |
+| `new_mail` | Called with a mail account in effect the moment its mailbox says something has happened there, where it can (Gmail) |
 | `start_library` | Something to run for each library when the server starts |
 | `capabilities` | Fields added to `GET /api/settings` |
 | `brief` | Fields added to the morning brief |

@@ -11,12 +11,12 @@ The Gmail inbox at `/email`, sorted the way a person reads it. Ideas taken from 
 
 ## How new mail arrives
 
-An open page holds a question to Harbour (`/api/mail/changed`, `frontend/arrivals.ts`) that is answered the moment the inbox
-is another. While one is held, each mailbox is asked every 3 seconds whether anything has happened, one small request; the
-rest of the time every 15. When something has, only the new emails are read and put on the page (`inbox._show_arrived`), which
-takes about half a second. Where instant email is set up (`backend/app/mailboxes/gmail_push.py`, `docs/google.md`), Gmail says so
-itself and is asked every 15 seconds and every minute instead, in case a notice is lost. The full refresh follows in the background: what was read or archived elsewhere, the summary and
-offers. Gmail's searches, which that refresh lists the inbox with, can leave out new mail for some seconds, so mail that
+Gmail tells Harbour when something happens in a mailbox (`backend/app/mailboxes/gmail_push.py`, set up in `docs/google.md`).
+Only the new emails are then read and put on the page (`inbox._show_arrived`), which takes about half a second. An open page
+holds a question to Harbour (`/api/mail/changed`, `frontend/arrivals.ts`) that is answered the moment the inbox is another.
+In case a notice is lost, Gmail is also asked, one small request, every 15 seconds while a page is open and every minute
+otherwise. Mailboxes that don't tell, Gmail without the set-up among them, are asked every 3 seconds and every 15. The full
+refresh follows in the background: what was read or archived elsewhere, the summary and offers. Gmail's searches, which that refresh lists the inbox with, can leave out new mail for some seconds, so mail that
 has just arrived is checked by itself before it is taken off the page.
 
 ## How mail is sorted

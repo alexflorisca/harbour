@@ -30,7 +30,7 @@ Notes, scanned post, recordings, tasks, calendar, email, money and more, all sea
 | **Notes** | Rich text, checklists, tables, code, files, scans and recordings. Moves in from Evernote, Apple Notes, Notion, Obsidian, Google Keep and more |
 | **Tasks** | Typed as you'd say them: "call the plumber tomorrow #home", "bins out every Tuesday" |
 | **Calendar and meetings** | Google Calendar, and meetings transcribed on your computer |
-| **Email** | Gmail sorted into people, newsletters, promotions and paper trail, with a short summary |
+| **Email** | Gmail, there the moment it arrives, sorted into people, newsletters, promotions and paper trail, with a short summary |
 | **Money** | Left to spend until payday, worked out from your bank or a statement |
 | **Everyday life** | Recipes and meal plans, habits, plants, receipts and a private journal |
 | **Everywhere** | Web app that works offline, apps for Android, iPhone, Mac, Windows and Linux, a Chrome clipper, and [MCP](docs/features.md#ai-agents-mcp) for AI agents |
@@ -67,7 +67,7 @@ Harbour works as it is. Everything below is optional and can wait.
 
 | To | You need | Guide |
 | --- | --- | --- |
-| Search Drive, Gmail, Calendar and Contacts | A free Google Cloud project, about 10 minutes | [Connecting Google](docs/google.md) |
+| Search Drive, Gmail, Calendar and Contacts | A free Google Cloud project, about 15 minutes | [Connecting Google](docs/google.md) |
 | Read Outlook, Hotmail or Microsoft 365 mail | Your Microsoft account | [Connecting Outlook](docs/outlook.md) |
 | Read iCloud, Yahoo, Fastmail or other mail | An app password from your provider | [Connecting other email](docs/other-email.md) |
 | Get better answers, summaries and tags | A key for an AI, or Ollama | [Choosing an AI](docs/ai.md) |

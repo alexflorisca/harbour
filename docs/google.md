@@ -1,6 +1,6 @@
 # Connecting Google
 
-Harbour can bring in Google Drive, Gmail, Calendar and Contacts. Because it runs on your own computer, it signs in through a Google Cloud project of your own rather than one shared by everybody. That's free, needs no card, and takes about ten minutes, once. Skip it if you don't use Google.
+Harbour can bring in Google Drive, Gmail, Calendar and Contacts. Because it runs on your own computer, it signs in through a Google Cloud project of your own rather than one shared by everybody. That's free, needs no card, and takes about fifteen minutes, once. Skip it if you don't use Google.
 
 Settle on Harbour's address first: `http://localhost:8000`, or your [HTTPS address](install.md#reach-it-from-your-phone) if you'll use it from other devices. Google sends you back there after signing in, so it has to match `HARBOUR_PUBLIC_URL`.
 
@@ -54,17 +54,27 @@ Google says it hasn't verified the app. It's your own, so choose **Advanced**, t
 
 To keep the client in a file instead, set `HARBOUR_GOOGLE_CLIENT_ID` and `HARBOUR_GOOGLE_CLIENT_SECRET` in `backend/.env` and restart. [Sharing with friends](install.md#share-it-with-friends) needs it there.
 
-## Instant email
+## 6. Have new email arrive at once
 
-Optional. Without it, Harbour asks Gmail every 3 seconds whether anything has arrived while Email is open, and every 15 the rest of the time. With it, Gmail tells Harbour, usually within a couple of seconds, wherever you are in the app.
+This lets Gmail tell Harbour the moment an email arrives, so a sign-in code is there when you look. It's done once by whoever runs the server, and covers everyone who uses it and every Gmail account they connect. If you skip it, or if it ever stops working, Harbour asks Gmail every few seconds while Email is open instead.
 
-In **Settings → Connections → Google**, choose **Set up** beside Instant email. It gives you one command to run in [Cloud Shell](https://shell.cloud.google.com/?show=terminal), Google's terminal in your browser, signed in with the account that made the project. Paste the key it prints back into Harbour.
+1. Open [Cloud Shell](https://shell.cloud.google.com/?show=terminal), Google's terminal in your browser, signed in with the account that made the project.
+2. Paste this command there, with your client ID from step 4 in place of `CLIENT_ID`. Press Enter, and choose **Authorise** if Google asks.
 
-[The command](../backend/scripts/instant-email.sh) turns on Google's Pub/Sub in your project and makes three things in it, all called `harbour-mail`: a topic Gmail may write to, a subscription where its notices wait, and a service account that can read that subscription and nothing else. The key is for that service account. A notice names the mailbox and holds nothing about the email. Harbour fetches the notices itself, so its address needn't be reachable from the internet, and it asks for no new permission to your mail.
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/alexflorisca/harbour/main/backend/scripts/instant-email.sh | bash -s CLIENT_ID
+   ```
+
+3. After about a minute it prints one long line starting `HARBOUR_GMAIL_PUSH_KEY=`. Add all of that line to `backend/.env`. It is a key, so don't share it.
+4. Restart Harbour: `backend/service.sh restart`, or `docker compose up -d`. It can take a few minutes to start working.
+
+If it can't work, **Settings → Connections → Google** tells the person who runs the server, with Google's reason. The server's log has it too.
+
+**What it makes.** [The command](../backend/scripts/instant-email.sh) turns on Google's Pub/Sub in your project and makes three things in it, all called `harbour-mail`: a topic Gmail may write to, a subscription where its notices wait, and a service account that can read that subscription and nothing else. The key is for that service account. A notice names the mailbox and holds nothing about the email. Harbour fetches the notices itself, so its address needn't be reachable from the internet, and it asks for no new permission to your mail.
 
 Pub/Sub is free up to [10 GiB a month](https://cloud.google.com/pubsub/pricing), and this uses a few MB. If your project belongs to an organisation, its rules may forbid the key or let only its own accounts write to the topic; the command says so.
 
-To stop, choose **Turn off** in the same place. To clear up in Google Cloud too, delete the [topic, the subscription](https://console.cloud.google.com/cloudpubsub/topic/list) and the [service account](https://console.cloud.google.com/iam-admin/serviceaccounts).
+**To undo it**, take the line out of `backend/.env` and restart, then delete the [topic, the subscription](https://console.cloud.google.com/cloudpubsub/topic/list) and the [service account](https://console.cloud.google.com/iam-admin/serviceaccounts).
 
 ## What Harbour asks for
 
