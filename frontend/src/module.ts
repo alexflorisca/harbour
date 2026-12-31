@@ -32,9 +32,8 @@ export interface NavLink {
   position?: number
   /** Shown inside a sidebar group of this name ("Daily", "Life"), which sits where its first link would. */
   group?: string
-  /** Its button on Home: which row, and where in it, lowest first (Tasks is 0 and Notes 30, both in Daily). False for
-   * none. A link that doesn't say goes at the end of Life. */
-  home?: { row: 'Daily' | 'Life'; position: number } | false
+  /** Where its button is on Home, lowest first (Tasks is 0 and Notes 30). False for none. A link that doesn't say goes last. */
+  home?: number | false
   /** Also shown in the rail, the narrow sidebar beside an open item. */
   rail?: boolean
   /** Also offered in the command palette. */

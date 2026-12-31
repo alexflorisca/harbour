@@ -25,7 +25,7 @@ const finance = defineModule({
     { path: '/money', element: <MoneyPage />, name: 'Money' },
     { path: '/money/back/:provider', element: <BankReturn />, name: 'Money' },
   ],
-  links: [{ icon: Wallet, label: 'Money', key: 'm', to: '/money', position: 30, home: { row: 'Life', position: 20 }, group: 'Life', rail: true, palette: true }],
+  links: [{ icon: Wallet, label: 'Money', key: 'm', to: '/money', position: 30, home: 60, group: 'Life', rail: true, palette: true }],
 })
 
 export default finance

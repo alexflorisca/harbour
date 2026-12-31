@@ -17,7 +17,7 @@ const habits = defineModule({
   },
   search,
   pages: [{ path: '/habits', element: <HabitsPage /> }],
-  links: [{ icon: Sprout, label: 'Habits', key: 'i', to: '/habits', position: 35, home: { row: 'Life', position: 30 }, group: 'Life', rail: true, palette: true }],
+  links: [{ icon: Sprout, label: 'Habits', key: 'i', to: '/habits', position: 35, home: 70, group: 'Life', rail: true, palette: true }],
 })
 
 export default habits

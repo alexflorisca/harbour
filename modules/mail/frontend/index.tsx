@@ -23,7 +23,7 @@ const mail = defineModule({
     { path: '/email', element: <MailPage />, name: 'Email' },
     { path: '/email/waiting', element: <WaitingPage />, name: 'Who’s waiting' },
   ],
-  links: [{ icon: Mail, label: 'Email', key: 'e', to: '/email', position: 3, home: { row: 'Daily', position: 10 }, group: 'Daily', rail: true, palette: true }],
+  links: [{ icon: Mail, label: 'Email', key: 'e', to: '/email', position: 3, home: 10, group: 'Daily', rail: true, palette: true }],
   shortcuts: {
     title: 'Email',
     keys: [

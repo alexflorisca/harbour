@@ -21,7 +21,7 @@ interface SidebarEntry {
   hint?: string
 }
 
-// Icons for the groups links are put in, which are named as Home's rows are; another name gets a plain book.
+// Icons for the groups links are put in, and another name gets a plain book.
 const GROUP_ICONS: Record<string, LucideIcon> = { Daily: Sun, Life: Trees }
 export const groupIcon = (name: string) => GROUP_ICONS[name] ?? Book
 

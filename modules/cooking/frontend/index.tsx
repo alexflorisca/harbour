@@ -17,7 +17,7 @@ const cooking = defineModule({
   },
   search,
   pages: [{ path: '/meals', element: <MealPlanPage />, name: 'Meal plan' }],
-  links: [{ icon: ChefHat, label: 'Cooking', key: 'k', notebook: 'recipes_notebook', alsoOn: ['/meals'], position: 20, home: { row: 'Life', position: 10 }, group: 'Life' }],
+  links: [{ icon: ChefHat, label: 'Cooking', key: 'k', notebook: 'recipes_notebook', alsoOn: ['/meals'], position: 20, home: 50, group: 'Life' }],
   newKinds: [{ icon: ChefHat, label: 'New recipe', noun: 'recipe', make: api.newRecipe, notebook: 'recipes_notebook' }],
   itemLayouts: [
     {

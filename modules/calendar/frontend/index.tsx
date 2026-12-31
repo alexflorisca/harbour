@@ -46,7 +46,7 @@ const calendar = defineModule({
     { path: '/trips', element: <Trips />, name: 'Trips' },
   ],
   homeLine: ({ trip, date }) => (trip ? homeLine(trip, date) : null),
-  links: [{ icon: CalendarDays, label: 'Calendar', key: 'c', to: '/calendar', alsoOn: ['/trips'], position: 5, home: { row: 'Daily', position: 20 }, group: 'Daily', rail: true, palette: true }],
+  links: [{ icon: CalendarDays, label: 'Calendar', key: 'c', to: '/calendar', alsoOn: ['/trips'], position: 5, home: 20, group: 'Daily', rail: true, palette: true }],
 })
 
 export default calendar
