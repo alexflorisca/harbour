@@ -3,6 +3,7 @@ import { Maximize2, Minimize2, Minus, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useIsMobile } from '@/lib/useIsMobile'
+import { useEscape } from '@/lib/useKeydown'
 
 export function Window({
   title,
@@ -28,6 +29,8 @@ export function Window({
   const folded = !phone && size === 'folded'
   const big = !phone && size === 'big'
   const hasFiles = (e: React.DragEvent) => !!onFiles && e.dataTransfer.types.includes('Files')
+  // Beside the page, where the focus may be.
+  useEscape(onClose, !folded)
   return createPortal(
     <>
       {big && <div className="scrim animate-fade fixed inset-0 z-[61]" onMouseDown={() => setSize('window')} />}

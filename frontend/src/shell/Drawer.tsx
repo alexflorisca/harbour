@@ -1,8 +1,10 @@
 import clsx from 'clsx'
 import type { ReactNode } from 'react'
+import { useEscape } from '../lib/useKeydown'
 
 /** The sidebar on a phone: slides in from the left, over the page. */
 export function Drawer({ open, onClose, children }: { open: boolean; onClose: () => void; children: ReactNode }) {
+  useEscape(onClose, open)
   return (
     <>
       <div

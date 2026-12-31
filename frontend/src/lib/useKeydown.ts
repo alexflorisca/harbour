@@ -28,7 +28,29 @@ export const sheetsOpen = (menus = false) =>
 
 export const dialogOpen = () => sheetsOpen() > 0
 
-/** Closes something with Escape. */
-export function useEscape(onEscape: () => void, active = true) {
-  useKeydown((e) => e.key === 'Escape' && onEscape(), active)
+/** Whether a box or a menu had its own use for a key, which it says with preventDefault. A note's text always says that
+ * of Escape, and does nothing with it. */
+export const keyUsed = (e: KeyboardEvent) =>
+  e.defaultPrevented && !(e.key === 'Escape' && (e.target as HTMLElement).closest?.('.ProseMirror'))
+
+/** What Escape closes, the newest last. Only one thing closes for each press. */
+const closers: (() => unknown)[] = []
+if (typeof window !== 'undefined')
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || keyUsed(e) || e.isComposing || e.repeat || !closers.length) return
+    if ([...closers].reverse().some((close) => close() !== false)) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+    }
+  })
+
+/** Closes something with Escape, unless something opened since is still open. Give false to leave it to what's under. */
+export function useEscape(onEscape: () => unknown, active = true) {
+  const latest = useLatest(onEscape)
+  useEffect(() => {
+    if (!active) return
+    const close = () => latest.current()
+    closers.push(close)
+    return () => void closers.splice(closers.indexOf(close), 1)
+  }, [active, latest])
 }

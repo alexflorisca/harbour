@@ -3,6 +3,7 @@ import { AlertCircle, Loader2, RotateCcw } from 'lucide-react'
 import { api } from '../api'
 import { jobLabel } from '../lib/jobs'
 import { useNav } from '../lib/nav'
+import { useEscape } from '../lib/useKeydown'
 
 /** What the server is working on in the background, opened from the sidebar. */
 export default function JobsPanel({ onClose }: { onClose: () => void }) {
@@ -23,6 +24,7 @@ export default function JobsPanel({ onClose }: { onClose: () => void }) {
     onClose()
   }
 
+  useEscape(onClose)
   return (
     <>
       <div className="fixed inset-0 z-30" onClick={onClose} />

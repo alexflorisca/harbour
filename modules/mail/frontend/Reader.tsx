@@ -43,6 +43,7 @@ import SheetHeader from '@/components/SheetHeader'
 import Sheet from '@/components/Sheet'
 import { isOnTop } from '@/lib/leaving'
 import { leaveRow } from '@/lib/rows'
+import { halfWritten } from './halfWritten'
 import { letterFor, trashPressed } from '@/lib/shortcuts'
 import { useKeydown } from '@/lib/useKeydown'
 import { usePinchZoom } from '@/lib/usePinchZoom'
@@ -87,8 +88,8 @@ export default function Reader({
   const [answering, setAnswering] = useState<{
     id: string
     kind: 'reply' | 'forward'
-  } | null>(null)
-  const [text, setText] = useState('')
+  } | null>(() => halfWritten.get(id) ?? null)
+  const [text, setText] = useState(() => halfWritten.get(id)?.text ?? '')
   const [shown, setShown] = useState<Set<string>>(new Set())
   const marked = useRef(false)
   const [labelling, setLabelling] = useState(false)
@@ -246,7 +247,11 @@ export default function Reader({
   return (
     <Sheet
       label={c?.subject ?? thread?.subject ?? 'Email'}
-      onClose={() => !labelling && !makingEvent && onClose()}
+      onClose={() => {
+        // An answer is put away first, and kept.
+        if (answering) setAnswering(null)
+        else if (!labelling && !makingEvent) onClose()
+      }}
       size="lg"
       swipeToClose={!answering && !text.trim()}
       // As in the list: right archives, left keeps it for later.

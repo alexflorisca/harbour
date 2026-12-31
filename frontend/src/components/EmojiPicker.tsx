@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import {} from 'react'
 import { firstEmoji } from '../lib/emoji'
 import { Emoji } from '../lib/format'
 import { row } from '../lib/rows'
+import { useEscape } from '../lib/useKeydown'
 
 /** A short set to tap; any other emoji can be typed or pasted (⌃⌘Space on a Mac, the emoji keyboard on a phone). */
 const COMMON = [
@@ -26,16 +27,7 @@ export default function EmojiPicker({
   onPick: (icon: string) => void
   onClose: () => void
 }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        onClose()
-      }
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [onClose])
+  useEscape(onClose)
   const pick = (icon: string) => {
     onPick(icon)
     onClose()

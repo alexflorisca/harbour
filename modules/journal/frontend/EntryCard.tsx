@@ -158,7 +158,7 @@ function EditEntry({ entry: e, today, onDone, onFailed }: { entry: Entry; today:
         save()
       }}
       onKeyDown={(ev) => {
-        if (ev.key === 'Escape') close()
+        if (ev.key === 'Escape') (ev.preventDefault(), close())
         if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) save()
       }}
     >

@@ -60,7 +60,7 @@ export function FindBar({
           enterKeyHint="search"
           value={words}
           onChange={(e) => setWords(e.target.value)}
-          onKeyDown={(e) => e.key === 'Escape' && onClose()}
+          onKeyDown={(e) => e.key === 'Escape' && (e.preventDefault(), onClose())}
           placeholder="Search email"
           aria-label="Search email"
           className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-base outline-none placeholder:text-faint md:text-sm [&::-webkit-search-cancel-button]:hidden"

@@ -71,6 +71,7 @@ export default function TagInput({ value, onChange, onOpen, children }: Props) {
                 e.preventDefault()
                 add(suggestions[0] && draft && suggestions[0].name.startsWith(draft.toLowerCase()) ? suggestions[0].name : draft)
               } else if (e.key === 'Escape') {
+                e.preventDefault()
                 setEditing(false)
               } else if (e.key === 'Backspace' && !draft && value.length) {
                 change(latest.current.slice(0, -1))

@@ -2,7 +2,7 @@ import { format } from 'date-fns'
 import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { audioFile, describeError, newRecorder, peakOf } from '../../lib/recording'
-import { takesText, useKeydown } from '../../lib/useKeydown'
+import { takesText, useEscape, useKeydown } from '../../lib/useKeydown'
 
 // Peak level (0-1) below which we treat the input as silent.
 const SILENCE_THRESHOLD = 0.02
@@ -162,9 +162,9 @@ export function useRecorder({
     onClose(save.current)
   }
 
+  useEscape(() => (inline && takesText(document.activeElement) ? false : stop(false)))
   useKeydown((e) => {
     if (inline && takesText(e.target)) return
-    if (e.key === 'Escape') stop(false)
     if (inline && e.target instanceof Element && e.target.closest('button, a')) return
     if ((e.key === 'Enter' || e.code === 'Space') && state === 'recording') {
       e.preventDefault()

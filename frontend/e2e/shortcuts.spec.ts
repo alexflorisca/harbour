@@ -260,12 +260,31 @@ test('emails are read one after another, answered and archived by key', async ({
   await expect(email(1)).toBeVisible()
   await expect(email(2)).toHaveCount(0)
 
+  // Escape closes one thing at a time: the menu here, and the email stays.
+  await email(1).getByRole('button', { name: 'More' }).click()
+  await expect(page.getByRole('menu')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  await expect(email(1)).toBeVisible()
+
   // While answering, letters are only letters.
   await page.keyboard.press('r')
   await expect(email(1).getByRole('textbox').last()).toBeFocused()
   await page.keyboard.type('jet')
   await expect(email(1)).toContainText('jet')
   await expect(email(2)).toHaveCount(0)
+
+  // Escape puts the answer away, then closes the email, and what was typed is there again next time.
+  await page.keyboard.press('Escape')
+  await expect(email(1).getByRole('textbox')).toHaveCount(0)
+  await email(1).frameLocator('iframe').getByText('Hello from the pier').click()
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).not.toBe('IFRAME')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.locator('main [data-row]:visible').first().click()
+  await expect(email(1).getByRole('textbox', { name: 'Reply' })).toHaveValue('jet')
+  await email(1).getByRole('button', { name: 'Cancel' }).click()
+  await expect(email(1).getByRole('textbox')).toHaveCount(0)
   await page.goBack()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 
@@ -392,4 +411,25 @@ test('a new note starts with ⌘N in a window of its own, and with Option N anyw
   await page.goto('/settings?tab=keyboard')
   await expect(page.getByRole('button', { name: /^New note: / })).toHaveCount(2)
   await expect(page.getByText('Your browser keeps')).toHaveCount(0)
+})
+
+test('the line around what has the focus is one colour from the first frame', async ({ page }) => {
+  await page.goto('/tasks')
+  await expect(page.getByRole('heading', { name: 'Tasks' }).first()).toBeVisible()
+  await page.keyboard.press('Tab')
+  const colours = await page.evaluate(async () => {
+    const seen: string[][] = []
+    for (const el of [...document.querySelectorAll<HTMLElement>('button, a')].filter((e) => e.checkVisibility()).slice(0, 15)) {
+      el.focus()
+      const frames = new Set<string>()
+      for (let i = 0; i < 6; i++) {
+        await new Promise(requestAnimationFrame)
+        frames.add(getComputedStyle(el).outlineColor)
+      }
+      seen.push([...frames])
+    }
+    return seen
+  })
+  expect(colours.length).toBeGreaterThan(5)
+  expect(colours.filter((c) => c.length > 1)).toEqual([])
 })
