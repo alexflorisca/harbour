@@ -16,10 +16,7 @@ export function Connect({ caps, onLeave }: { caps: Capabilities; onLeave: (to: s
 
   return (
     <>
-      <p className="mt-2 animate-enter text-[0.9375rem] text-pretty text-muted [animation-delay:60ms]">
-        Connect what you use. It can all wait: it’s in Settings whenever you want it.
-      </p>
-      <ul className="mt-5 divide-y divide-line/60">
+      <ul className="-my-3.5 divide-y divide-line/60 lg:-my-3">
         <Row
           icon={Globe}
           title="Google"
@@ -29,22 +26,22 @@ export function Connect({ caps, onLeave }: { caps: Capabilities; onLeave: (to: s
           onClick={() => (caps.gdrive_configured ? google.mutate() : connections())}
         >
           {caps.gdrive_configured || caps.google_linked
-            ? 'Gmail, Calendar, Contacts and Drive.'
-            : 'Gmail, Calendar, Contacts and Drive. Takes about ten minutes, once.'}
+            ? 'Gmail, Calendar and Drive.'
+            : 'Gmail, Calendar and Drive. Takes ten minutes, once.'}
         </Row>
         {mail && boxes && (outlook || boxes.outlook.configured || boxes.outlook.can_set_up) && (
           <Row icon={AtSign} title="Outlook" done={outlook && 'Connected'} button="Set up" onClick={connections}>
-            Outlook, Hotmail and Microsoft 365 email.
+            Hotmail and Microsoft 365.
           </Row>
         )}
         <Row icon={Sparkles} title="An AI" done={caps.ai && (caps.ai_name ?? 'Ready')} button="Choose" onClick={connections}>
-          Answers questions about what you keep here.
+          Answers your questions.
         </Row>
-        <Row icon={Upload} title="Notes from another app" button="Choose" onClick={() => onLeave('/settings?tab=import')}>
-          Evernote, Notion, Apple Notes and more.
+        <Row icon={Upload} title="Your old notes" button="Choose" onClick={() => onLeave('/settings?tab=import')}>
+          Evernote, Notion and more.
         </Row>
       </ul>
-      {(caps.gmail_connected || caps.gdrive_connected) && <SetupProgress className="mt-4" />}
+      {(caps.gmail_connected || caps.gdrive_connected) && <SetupProgress className="mt-6" />}
     </>
   )
 }
