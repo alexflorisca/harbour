@@ -12,9 +12,9 @@ import sqlite3
 import threading
 from dataclasses import dataclass
 from difflib import SequenceMatcher
-from email.utils import getaddresses
 
 from . import google_people, mailboxes, phone_contacts, tenant
+from .addresses import getaddresses
 from .db import connect, kv_get, new_id, placeholders, transaction
 from .importers import gdrive
 

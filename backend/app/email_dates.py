@@ -42,9 +42,10 @@ def find_dates(text: str, sent: date) -> list[Found]:
     """Every date in the text, in reading order. A date without a year is taken as the next one on or after the day
     the email was sent, since emails talk about what's coming, unless its weekday says it has just been."""
     out: dict[int, Found] = {}
+    taken: set[int] = set()
     for pattern, kind in DATES:
         for m in pattern.finditer(text):
-            if any(f.start <= m.start() < f.end for f in out.values()):
+            if m.start() in taken:
                 continue
             try:
                 if kind == "ymd":
@@ -65,6 +66,7 @@ def find_dates(text: str, sent: date) -> list[Found]:
             except (ValueError, KeyError):
                 continue
             out[m.start()] = Found(d, m.start(), m.end())
+            taken.update(range(m.start(), m.end()))
     return sorted(out.values(), key=lambda f: f.start)
 
 

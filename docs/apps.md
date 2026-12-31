@@ -5,7 +5,7 @@ The web app works in any browser. These add what a browser can't. Each is a smal
 ## Download
 
 - [Harbour.dmg](../site/downloads/Harbour.dmg) for a Mac with macOS 13 or later. It isn't signed with an Apple Developer ID, so the first time you open it, go to **System Settings → Privacy & Security** and choose **Open Anyway**.
-- [Harbour.apk](../site/downloads/Harbour.apk) for Android. It's a debug build, so Android asks you to allow installing it.
+- [Harbour.apk](https://github.com/alexflorisca/harbour/releases/latest/download/Harbour.apk) for Android 8 or later. It doesn't come from Google Play, so Android asks you to allow your browser to install apps. If you have the app from before January 2027, which had another id, the new one installs beside it: sign in to it, add your widgets again, then remove the old one.
 - **Windows** 10 or 11: [Harbour-Setup-x64.exe](../site/downloads/Harbour-Setup-x64.exe), or [arm64](../site/downloads/Harbour-Setup-arm64.exe) for a computer with an ARM processor, such as a Snapdragon. It isn't signed, so Windows says it protected your PC: choose **More info**, then **Run anyway**.
 - **Ubuntu, Debian, Mint** and a **Chromebook's** Linux: [Harbour-x64.deb](../site/downloads/Harbour-x64.deb) or [arm64](../site/downloads/Harbour-arm64.deb). Ubuntu 22.04, Debian 12 or later.
 - **Fedora**: [Harbour-x64.rpm](../site/downloads/Harbour-x64.rpm) or [arm64](../site/downloads/Harbour-arm64.rpm).

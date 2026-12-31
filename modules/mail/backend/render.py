@@ -8,6 +8,7 @@ sandboxed frame that can't run anything. Mail with only plain text is tidied int
 
 import re
 from html import escape
+from itertools import islice
 
 from bs4 import BeautifulSoup, Comment, Tag
 
@@ -23,6 +24,15 @@ BAD_CSS = re.compile(r"expression\s*\(|javascript:|behavio(u)?r\s*:|-moz-binding
 # Quoted earlier mail, which the conversation shows as its own message.
 QUOTES = [("div", {"class": "gmail_quote"}), ("div", {"class": "gmail_extra"}), ("blockquote", {"type": "cite"}),
           ("div", {"id": "appendonsend"}), ("div", {"id": "divRplyFwdMsg"}), ("div", {"class": "yahoo_quoted"})]
+
+
+CSS_ESCAPE = re.compile(r"\\([0-9a-f]{1,6})\s?", re.IGNORECASE)
+
+
+def _bad_css(css: str) -> bool:
+    """Letters can be written as numbers there, which hides a word from anything that only looks for it."""
+    plain = CSS_ESCAPE.sub(lambda m: chr(n) if (n := int(m[1], 16)) < 0x110000 else "", css)
+    return bool(BAD_CSS.search(css) or BAD_CSS.search(plain))
 
 
 def _parts_of(payload: dict) -> tuple[str, str]:
@@ -56,7 +66,7 @@ def _cid(value: str) -> str:
 
 # A button built as a table inside its link, as Google Calendar's Yes and No are. No other link or stray bracket can sit
 # in between, which also keeps this quick on a long email.
-BUTTON = re.compile(r"<a(\s[^<>]*)>((?:(?!</?a[\s>]).)*?<table(?:(?!</?a[\s>]).)*)</a\s*>", re.IGNORECASE | re.DOTALL)
+BUTTON_TAG = re.compile(r"<a(\s[^<>]*)>|<a(?=[\s>])|<table|</a(\s*>)?(?=[\s>]|(?<=>))", re.IGNORECASE)
 BUTTON_LINK = "harbour-link"
 
 
@@ -70,11 +80,30 @@ def _set_aside(html: str) -> tuple[str, list[str]]:
     return "".join([*out, html[at:]]), comments
 
 
+def _name_buttons(html: str) -> str:
+    """The HTML with those links by another name. Read once from start to end, however it is written."""
+    out, at = [], 0
+    link: re.Match | None = None
+    table = False
+    for m in BUTTON_TAG.finditer(html):
+        tag = m.group(0).lower()
+        if tag == "<table":
+            table = True
+        elif tag.startswith("</a"):
+            if link and table and m[2]:
+                out += [html[at:link.start()], f"<{BUTTON_LINK}{link[1]}>", html[link.end():m.start()], f"</{BUTTON_LINK}>"]
+                at = m.end()
+            link = None
+        else:
+            link, table = m if m[1] else None, False
+    return "".join([*out, html[at:]])
+
+
 def _parse(html: str) -> BeautifulSoup:
     """An email's HTML, read as a browser would. The parser ends a link where a table starts, leaving a button that goes
     nowhere, so those links go by another name while it works."""
     html, comments = _set_aside(html)
-    html = BUTTON.sub(rf"<{BUTTON_LINK}\1>\2</{BUTTON_LINK}>", html)
+    html = _name_buttons(html)
     if comments:
         html = re.sub(r"<!--(\d+)-->", lambda m: comments[int(m[1])], html)
     soup = BeautifulSoup(html, "lxml")
@@ -102,7 +131,7 @@ def clean_html(html: str, pictures: dict[str, str] | None = None) -> str:
             _open_outside(tag)
     _link_bare_urls(soup)
     for style in soup.find_all("style"):
-        if BAD_CSS.search(style.string or ""):
+        if _bad_css(style.get_text()):
             style.decompose()
     head_styles = "".join(str(s) for s in soup.find_all("style"))
     inner = "".join(str(x) for x in soup.body.contents) if soup.body else str(soup)
@@ -126,7 +155,7 @@ def _unsafe(tag: str, attr: str, value: str | list[str]) -> bool:
         return True
     if attr in ("href", "src", "action", "xlink:href") and tag != "img":
         return not text.strip().lower().startswith(SAFE_SCHEMES)
-    return attr == "style" and BAD_CSS.search(text) is not None
+    return attr == "style" and _bad_css(text)
 
 
 def _open_outside(link: Tag) -> None:
@@ -137,20 +166,27 @@ def _open_outside(link: Tag) -> None:
 # A web address written out in the text rather than linked: http(s)://… or www.…, without trailing punctuation.
 BARE_URL = re.compile(r"\b(?:https?://|www\.)[^\s<>\"']*[^\s<>\"'.,;:!?\]}]", re.IGNORECASE)
 # Text where a link can't go or would mean something else.
+# More addresses than anyone writes out by hand. The rest stay as text.
+MOST_LINKED = 500
 NOT_LINKED = {"a", "style", "head", "code"}
 
 
 def _link_bare_urls(soup) -> None:
     """Web addresses written out as plain text become links, as Gmail shows them."""
+    left = MOST_LINKED
     for node in list(soup.find_all(string=BARE_URL)):
+        if left <= 0:
+            break
         if isinstance(node, Comment) or any(p.name in NOT_LINKED for p in node.parents):
             continue
         text, pieces, at = str(node), [], 0
-        for m in BARE_URL.finditer(text):
+        for m in islice(BARE_URL.finditer(text), left):
+            left -= 1
             url = m.group(0)
             # A closing bracket belongs to the address only if the address opened one.
-            while url[-1:] == ")" and url.count("(") < url.count(")"):
-                url = url[:-1]
+            extra = min(url.count(")") - url.count("("), len(url) - len(url.rstrip(")")))
+            if extra > 0:
+                url = url[:-extra]
             if at < m.start():
                 pieces.append(text[at:m.start()])
             a = soup.new_tag("a", href=url if url.lower().startswith("http") else "https://" + url)
@@ -275,18 +311,23 @@ def written_html(html: str) -> str:
     return "".join(str(x) for x in soup.body.contents) if soup.body else ""
 
 
+TOO_LONG = "[The rest of this email was too long to forward.]"
+
+
 def to_forward(payload: dict, about: list[tuple[str, str]], note: str) -> tuple[str, str, set[str]]:
     """A message to send on, as plain text and as HTML, under a note and a few lines saying whose it was. Its HTML
     goes as it came, earlier quoted mail included, without scripts. Also gives the Content-IDs of the pictures it
     shows, which must be sent with it."""
     plain, html = _parts_of(payload)
+    # As much as is shown when it is opened.
+    cut, html = len(html) > MAX_HTML * 2, html[:MAX_HTML * 2]
     if not plain and html:
         soup = BeautifulSoup(html, "lxml")
         for tag in soup(["style", "script", "head"]):
             tag.decompose()
         plain = re.sub(r"\n\s*\n+", "\n\n", soup.get_text("\n")).strip()
     title = "---------- Forwarded message ----------"
-    text = "\n".join([title, *(f"{k}: {v}" for k, v in about), "", plain])
+    text = "\n".join([title, *(f"{k}: {v}" for k, v in about), "", plain, *([TOO_LONG] if cut else [])])
     shown: set[str] = set()
     if html.strip():
         soup = _parse(html)
@@ -307,7 +348,7 @@ def to_forward(payload: dict, about: list[tuple[str, str]], note: str) -> tuple[
                 style = f"background-color:{soup.body['bgcolor']};{style}"
             look = f' style="{escape(style)}"' if style else ""
         inner = "".join(str(x) for x in (soup.body or soup).contents)
-        original = f"{styles}<div{look}>{inner}</div>"
+        original = f"{styles}<div{look}>{inner}</div>" + (f"<p>{TOO_LONG}</p>" if cut else "")
     else:
         original = f'<div style="white-space:pre-wrap">{escape(plain)}</div>'
     lines = "<br>".join(f"<b>{k}:</b> {escape(v)}" for k, v in about)

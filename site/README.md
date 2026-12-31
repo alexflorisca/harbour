@@ -7,7 +7,8 @@ The marketing site: a home page, privacy policy and terms, as plain HTML and CSS
 - `assets/logo-*.png`: the logo as PNG. `logo-120.png` is the one for Google Cloud's OAuth branding page.
 - `assets/shots/`: screenshots of the real app holding made-up data, each in light and dark. Retake them when a page they show changes, and never use a real library.
 - `assets/video/`: the home page video (one minute, 1920x1080, captions drawn in, music written for it with no samples) and the still shown before it plays. Everything in it is made up. Keep each file under 25 MB, the most Cloudflare serves, and raise the `?v=` in `index.html` when the video changes, because browsers keep it for a day.
-- `downloads/`: `Harbour.dmg` and `Harbour.apk`, served from the site as ad-hoc signed builds with no server address in them (leave `HARBOUR_SERVER_URL` unset when making new ones).
+- `downloads/`: the installers for Mac, Windows and Linux. `Harbour.dmg` is ad-hoc signed, with no server address in it (leave `HARBOUR_SERVER_URL` unset when making a new one).
+- The Android app isn't here: its button gets `Harbour.apk` from the repository's latest release, so new versions need no change to the site. Mark any other kind of release as not the latest (`gh release create --latest=false`), or the button breaks.
 
 ## Hosting (Cloudflare)
 

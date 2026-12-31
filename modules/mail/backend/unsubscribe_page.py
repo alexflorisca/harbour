@@ -465,17 +465,31 @@ def submission(p: Plan, url: str) -> tuple[str, str, dict[str, list[str]]] | Non
     return ("POST" if method.lower() == "post" else "GET"), urljoin(url, action.strip()) if action.strip() else url, data
 
 
+MAX_HTML = 1_000_000
+MOST_LINKS = 1000
+MOST_PLACES = 100
+
+
 def links_in(html: str, settings: bool = True) -> list[str]:
     """The unsubscribe links in an email's own text, best first. Without `settings`, only those that say they
     unsubscribe, not those to the page where emails are chosen."""
     found: list[tuple[int, str]] = []
-    for a in parse(html).find_all("a", href=True):
+    around: dict[int, bool] = {}
+
+    def leaves_around(a: Tag) -> bool:
+        """Whether the words before a link say so. Asked once for all the links in one place, and of only so many places."""
+        if id(a.parent) not in around:
+            around[id(a.parent)] = len(around) < MOST_PLACES and _leaves(_words(a.parent)[-300:])
+        return around[id(a.parent)]
+
+    # The way out is at the end.
+    for a in parse(html[-MAX_HTML:]).find_all("a", href=True)[-MOST_LINKS:]:
         href, said = a["href"].strip(), _said(a)
         if not href.lower().startswith(("https://", "http://")) or HELP.search(said):
             continue
         if _leaves(said):
             found.append((2, href))
-        elif len(said) <= 30 and _leaves(_words(a.parent)[-300:]) and re.search(r"\b(?:here|link)\b", said, re.IGNORECASE):
+        elif len(said) <= 30 and re.search(r"\b(?:here|link)\b", said, re.IGNORECASE) and leaves_around(a):
             found.append((1, href))
         elif settings and re.search(r"(?:manage|update|email|change).{0,20}(?:preferences|subscriptions?|settings)", said, re.IGNORECASE):
             found.append((0, href))

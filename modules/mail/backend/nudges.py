@@ -8,11 +8,11 @@ comes sooner takes the reminder away as soon as it's in the inbox. Nothing is ch
 import logging
 from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
-from email.utils import getaddresses, parseaddr
 
 import requests
 
 from app import contacts, gmail_index, mailboxes
+from app.addresses import getaddresses
 from app.db import connect, kv_get, now, transaction
 from app.importers import gdrive
 
@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 
 # One put away can be brought back from its notification; after this it is forgotten.
 DONE_KEPT = timedelta(days=1)
-HEADERS = ["From", "To", "Subject", "Auto-Submitted", "X-Autoreply", "X-Autorespond"]
+HEADERS = ["From", "To", "Subject", "Auto-Submitted", "X-Autoreply", "X-Autorespond", "Authentication-Results"]
 
 
 def me() -> set[str]:
@@ -102,7 +102,7 @@ def listing(accounts: list[str]) -> list[dict]:
 
 
 def _is_mine(message: dict, mine: set[str]) -> bool:
-    return "SENT" in (message.get("labelIds") or []) or parseaddr(_headers(message).get("from", ""))[1].lower() in mine
+    return gmail_index.is_mine(message, mine)
 
 
 def _automatic(message: dict) -> bool:

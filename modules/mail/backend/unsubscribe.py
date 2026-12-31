@@ -18,12 +18,12 @@ archived, the list is remembered as left, and `left` keeps later mail from it ou
 
 import logging
 from email.message import EmailMessage
-from email.utils import getaddresses, parseaddr
 from urllib.parse import parse_qs, unquote, urlencode, urljoin, urlsplit
 
 import httpx
 
-from app import contacts, mailboxes
+from app import contacts, gmail_index, mailboxes
+from app.addresses import getaddresses, parseaddr
 from app.db import connect, kv_get
 from app.importers import gdrive
 from app.public import NotPublic, PublicTransport, resolve
@@ -44,11 +44,17 @@ class Refused(Exception):
     """There's no safe way to unsubscribe from this list."""
 
 
-def _message(message_id: str) -> tuple[dict[str, str], str]:
-    """A message's headers and its HTML."""
+class NotTheirs(Exception):
+    """An email that only says it is from a list you left. Its ways to unsubscribe could be anyone's."""
+
+
+def _message(message_id: str, vouched: bool = False) -> tuple[dict[str, str], str]:
+    """A message's headers and its HTML. With `vouched`, only if the mailbox checked who it is from."""
     msg = mailboxes.current().message(message_id)
     if not msg:
         raise mailboxes.Gone("That email has gone")
+    if vouched and gmail_index.checked(msg) != "theirs":
+        raise NotTheirs(message_id)
     payload = msg.get("payload") or {}
     return {h["name"].lower(): h["value"] for h in payload.get("headers") or []}, render._parts_of(payload)[1]
 
@@ -295,11 +301,12 @@ class _Attempt:
         return {"status": status, "how": "+".join(self.ways) or "none", "page": page}
 
 
-def attempt(message_id: str, address: str, again: bool = False) -> dict:
+def attempt(message_id: str, address: str, again: bool = False, alone: bool = False) -> dict:
     """Leave the list that sent a message. Returns {"status": "done" | "check", "how", "page"}: "check" means nothing
     confirmed it, and `page` is where to finish by hand, if there is anywhere. `again` is for a list that kept
-    writing after it said it was done, so every way it offers is tried."""
-    headers, html = _message(message_id)
+    writing after it said it was done, so every way it offers is tried. `alone` is without anybody having asked, which takes an email known to be the
+    list's own: raises NotTheirs for any other."""
+    headers, html = _message(message_id, vouched=alone)
     links, mails = _choices(headers.get("list-unsubscribe", ""))
     this = _Attempt(_written_to(headers))
     if "one-click" in headers.get("list-unsubscribe-post", "").lower() and this.one_click(links) and not again:
@@ -348,7 +355,10 @@ def job(_item_id: str | None = None, _payload: dict | None = None) -> None:
     """Leave the lists that wrote again, in the account in effect."""
     for row in left.waiting():
         try:
-            out = attempt(row["pending"], row["address"].partition("|")[0], again=row["tries"] > 0)
+            out = attempt(row["pending"], row["address"].partition("|")[0], again=row["tries"] > 0, alone=True)
+        except NotTheirs:
+            left.settle(row["address"], None)  # its mail is kept out all the same
+            continue
         except gdrive.DriveError as e:
             if not mailboxes.is_gone(e):
                 raise

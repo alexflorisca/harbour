@@ -7,7 +7,7 @@ settings have the same names as a Google account's, by `gdrive.key`, so everythi
 import hashlib
 import json
 import re
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Literal
 
 from .. import sealed
@@ -21,7 +21,7 @@ SECRET = "mail_secret"
 # Everything kept about an account's mail, to forget with it.
 SETTINGS = ("gmail_address", "gmail_skip_labels", "gmail_error", "gmail_off", "gmail_sync_started", "mail_history_seen",
             "mail_refresh_started", "mail_refreshed_at", "mail_older_read", "mail_error", "account_label", "gdrive_error",
-            "gdrive_asked_again", "mail_invitations", SECRET)
+            "gdrive_asked_again", "mail_invitations", "mail_waiting_for", SECRET)
 
 
 def listing() -> list[dict]:
@@ -51,13 +51,24 @@ def add(account: str, kind: str, email: str, name: str, secret: dict) -> None:
         kv_set(gdrive.key("gmail_error"), None)
         kv_set(gdrive.key("mail_error"), None)
     entry = {"id": account, "kind": kind, "email": email, "name": name}
-    known = listing()
-    kv_set(LIST, json.dumps([entry if a["id"] == account else a for a in known] if account in ids() else [*known, entry]))
+
+    def put(known: list[dict]) -> list[dict]:
+        return [entry if a["id"] == account else a for a in known] if any(a["id"] == account for a in known) else [*known, entry]
+
+    _change_list(put)
+
+
+def _change_list(change: Callable[[list[dict]], list[dict]]) -> None:
+    """In one go, so that two accounts coming or going at once don't undo each other."""
+    with transaction() as c:
+        row = c.execute("SELECT value FROM kv WHERE key = ?", (LIST,)).fetchone()
+        known = change(json.loads(row["value"]) if row and row["value"] else [])
+        c.execute("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (LIST, json.dumps(known)))
 
 
 def remove(account: str) -> None:
     """Forget an account. What it brought into Harbour is dropped by the caller, first."""
-    kv_set(LIST, json.dumps([a for a in listing() if a["id"] != account]) or None)
+    _change_list(lambda known: [a for a in known if a["id"] != account])
     for name in SETTINGS:
         kv_set(gdrive.key(name, account), None)
     with transaction() as c:
