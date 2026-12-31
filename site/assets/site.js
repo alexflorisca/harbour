@@ -1,4 +1,4 @@
-// Download links live here (files in site/downloads/), so they can be pointed somewhere else in one place.
+// Download links live here (files in site/downloads/, and GitHub's newest release for Android), so they can be pointed somewhere else in one place.
 const DOWNLOADS = {
   mac: 'downloads/Harbour.dmg',
   windows: 'downloads/Harbour-Setup-x64.exe',
@@ -9,7 +9,7 @@ const DOWNLOADS = {
   rpmArm: 'downloads/Harbour-arm64.rpm',
   flatpak: 'downloads/Harbour-x64.flatpak',
   flatpakArm: 'downloads/Harbour-arm64.flatpak',
-  android: 'downloads/Harbour.apk',
+  android: 'https://github.com/alexflorisca/harbour/releases/latest/download/Harbour.apk',
 };
 
 document.querySelectorAll('[data-download]').forEach((a) => {
