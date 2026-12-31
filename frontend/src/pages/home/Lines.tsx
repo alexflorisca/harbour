@@ -64,7 +64,7 @@ export function BirthdayLine({ birthday: b, tasks, now }: { birthday: Birthday; 
       action={
         plannable && (
           <button {...row()} onClick={() => void plan()} className="press tap shrink-0 text-sm font-medium text-accent hover:underline">
-            Plan a present
+            Buy a gift
           </button>
         )
       }

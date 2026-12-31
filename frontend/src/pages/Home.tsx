@@ -147,9 +147,9 @@ export default function HomePage() {
   const todayEntries = plan ? plan.order : ordered.filter((e) => !ticked.has(tickKey(e)))
   const carried = todayEntries.filter(isCarriedOver)
   const moving = plan?.others.length ? plan.others : carried.length > 1 ? carried : []
-  // Late in the day what doesn't belong to today can wait, in one line, until it's asked for.
-  const [unfolded, setUnfolded] = useState('')
-  const waiting = late && unfolded !== today ? todayEntries.filter((e) => !isFixed(effortOf(e), today)) : []
+  // Late in the day what doesn't belong to today can wait, in one line that opens to show them.
+  const [unfolded, setUnfolded] = useState(false)
+  const waiting = late ? todayEntries.filter((e) => !isFixed(effortOf(e), today)) : []
   const listed = waiting.length ? todayEntries.filter((e) => !waiting.includes(e)) : todayEntries
   const moveToTomorrow = async (moving: TodayEntry[]) => {
     const tomorrow = format(addDays(new Date(), 1), 'yyyy-MM-dd')
@@ -278,26 +278,33 @@ export default function HomePage() {
           )}
 
           {waiting.length > 0 && (
-            <p className="flex animate-enter flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5 text-[0.9375rem] text-muted [animation-delay:60ms]">
-              <span>
+            <section aria-label="Can wait" className="animate-enter [animation-delay:60ms]">
+              <p className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1.5 text-[0.9375rem] text-muted">
+                <span>
+                  <button
+                    {...row()}
+                    onClick={() => setUnfolded(!unfolded)}
+                    aria-expanded={unfolded}
+                    className="tap font-medium text-ink hover:text-accent"
+                  >
+                    {plural(waiting.length, 'task')}
+                  </button>{' '}
+                  can wait.
+                </span>
                 <button
                   {...row()}
-                  onClick={() => setUnfolded(today)}
-                  aria-expanded={false}
-                  className="tap font-medium text-ink hover:text-accent"
+                  onClick={() => void moveToTomorrow(waiting)}
+                  className="press tap text-sm font-medium text-accent hover:underline"
                 >
-                  {plural(waiting.length, 'task')}
-                </button>{' '}
-                can wait.
-              </span>
-              <button
-                {...row()}
-                onClick={() => void moveToTomorrow(waiting)}
-                className="press tap text-sm font-medium text-accent hover:underline"
-              >
-                Move {waiting.length === 1 ? 'it' : 'them'} to tomorrow
-              </button>
-            </p>
+                  Move {waiting.length === 1 ? 'it' : 'them'} to tomorrow
+                </button>
+              </p>
+              {unfolded && (
+                <div className="animate-enter pt-2">
+                  <MostImportant entries={waiting} shown={waiting.length} onTick={tickEntry} onOpen={openEntry} />
+                </div>
+              )}
+            </section>
           )}
 
           {small.all.map(
