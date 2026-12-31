@@ -1,9 +1,9 @@
 /** Shortcut names as this computer's keyboard shows them: ⌘ and ⌥ on a Mac or iPad, Ctrl and Alt elsewhere. */
 export const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
-export const MOD = MAC ? '⌘' : 'Ctrl+'
-export const ALT = MAC ? '⌥' : 'Alt+'
 
 const NAMES: [string, string][] = [
+  ['⌥⇧⌘', 'Ctrl+Alt+Shift+'],
+  ['⌥⌘', 'Ctrl+Alt+'],
   ['⇧⌘', 'Ctrl+Shift+'],
   ['⌘', 'Ctrl+'],
   ['⌥', 'Alt+'],

@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from 'react'
-import { plainKey, sheetsOpen } from './useKeydown'
+import { letterFor } from './shortcuts'
+import { sheetsOpen } from './useKeydown'
 
 /**
  * Moving through a list with the arrows, or J and K. Each row's main button (or link) is marked with `row()`; the keys
@@ -134,14 +135,20 @@ export function neighbour(id: string, by: 1 | -1): string | null {
   return (row && beside(row, by)?.dataset.row) || null
 }
 
-/** Marks a row's main button for the arrows, J and K. `keys` are letters that act on the row while it has the focus. */
+/** Marks a row's main button for the arrows, J and K. `keys` are letters that act on the row while it has the
+ * focus, from LISTS (lib/shortcuts.ts). */
 export const row = (keys: Record<string, (row: HTMLElement) => void> = {}, id = '') => ({
   'data-row': id,
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
-    if (e.target !== e.currentTarget || !plainKey(e as unknown as globalThis.KeyboardEvent)) return
+    if (e.target !== e.currentTarget || e.repeat) return
     if (sheetsOpen() && !topmost()?.contains(e.currentTarget)) return
     // Enter works by itself on a button or a link.
-    const run = keys[e.key.toLowerCase()] ?? (e.key === 'Enter' && !e.currentTarget.matches('button, a') ? (el: HTMLElement) => el.click() : null)
+    const letter = letterFor(e.nativeEvent, 'lists', Object.keys(keys))
+    const run = letter
+      ? keys[letter]
+      : e.key === 'Enter' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey && !e.currentTarget.matches('button, a')
+        ? (el: HTMLElement) => el.click()
+        : null
     if (!run) return
     e.preventDefault()
     run(e.currentTarget)

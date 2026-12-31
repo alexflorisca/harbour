@@ -17,6 +17,7 @@ import { openRecord, recordDate, recordIcon, recordLabel, useFoundRecords } from
 import type { NewKind, SearchHit } from '../module'
 import { useModules } from '../modules'
 import { keys } from '../lib/keys'
+import { useHints } from '../lib/shortcuts'
 import { startMeeting } from '../lib/meetings'
 import PlusStar from './PlusStar'
 import { ItemRows, PlaceRows, RecordRows, TaskRows, ThisSearch, useSavedSearch } from './palette/results'
@@ -198,15 +199,16 @@ export default function CommandPalette({ open, from, onOpenChange, onNewNote, cr
 
   const search = useSavedSearch(q, results.data?.corrected, open)
 
+  const { hint, goHint } = useHints()
   const actions: { label: string; icon: ReactNode; fn: () => void; hint?: string }[] = [
-    { label: 'New note', icon: <Plus size={15} />, fn: onNewNote, hint: '⌥N' },
+    { label: 'New note', icon: <Plus size={15} />, fn: onNewNote, hint: hint('app.note') },
     ...creators.map((k) => ({ label: k.label, icon: <k.icon size={15} />, fn: k.run })),
     { label: 'Transcribe a meeting', icon: <Users size={15} />, fn: () => startMeeting() },
-    { label: 'New task', icon: <ListChecks size={15} />, fn: onAddTask, hint: '⌥T' },
-    { label: 'Add with AI', icon: <PlusStar size={15} />, fn: onType, hint: '⌥A' },
-    ...(onCommand ? [{ label: 'Speak', icon: <AudioLines size={15} />, fn: onCommand, hint: '⌥R' }] : []),
-    { label: 'Tasks', icon: <ListChecks size={15} />, fn: () => navigate('/tasks'), hint: 'G then T' },
-    { label: 'Shopping list', icon: <ShoppingCart size={15} />, fn: () => navigate('/shopping'), hint: 'G then Y' },
+    { label: 'New task', icon: <ListChecks size={15} />, fn: onAddTask, hint: hint('app.task') },
+    { label: 'Add with AI', icon: <PlusStar size={15} />, fn: onType, hint: hint('app.ai') },
+    ...(onCommand ? [{ label: 'Speak', icon: <AudioLines size={15} />, fn: onCommand, hint: hint('app.speak') }] : []),
+    { label: 'Tasks', icon: <ListChecks size={15} />, fn: () => navigate('/tasks'), hint: goHint('t') },
+    { label: 'Shopping list', icon: <ShoppingCart size={15} />, fn: () => navigate('/shopping'), hint: goHint('y') },
     ...(mobile
       ? []
       : split.url
@@ -215,10 +217,12 @@ export default function CommandPalette({ open, from, onOpenChange, onNewNote, cr
             { label: 'Open Tasks side by side', icon: <Columns2 size={15} />, fn: () => openBeside('/tasks') },
             { label: 'Open side by side', icon: <Columns2 size={15} />, fn: toggleBeside, hint: '⇧↵ on any result' },
           ]),
-    ...links.flatMap((l) => (l.palette && l.to ? [{ label: l.label, icon: <l.icon size={15} />, fn: () => navigate(l.to!), hint: l.key && `G then ${l.key.toUpperCase()}` }] : [])),
-    { label: 'Settings', icon: <Settings size={15} />, fn: () => navigate('/settings'), hint: 'G then S' },
-    ...(mobile ? [] : [{ label: 'Keyboard shortcuts', icon: <Keyboard size={15} />, fn: onShortcuts, hint: '⌘?' }]),
-    { label: 'Ask a question', icon: <Sparkles size={15} />, fn: () => navigate('/ask'), hint: 'G then A' },
+    ...links.flatMap((l) =>
+      l.palette && l.to ? [{ label: l.label, icon: <l.icon size={15} />, fn: () => navigate(l.to!), hint: l.key && goHint(l.key) }] : [],
+    ),
+    { label: 'Settings', icon: <Settings size={15} />, fn: () => navigate('/settings'), hint: goHint('s') },
+    ...(mobile ? [] : [{ label: 'Keyboard shortcuts', icon: <Keyboard size={15} />, fn: onShortcuts, hint: hint('app.shortcuts') }]),
+    { label: 'Ask a question', icon: <Sparkles size={15} />, fn: () => navigate('/ask'), hint: goHint('a') },
   ]
 
   return (

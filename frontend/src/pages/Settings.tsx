@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Database, LayoutGrid, Palette, Plug, Settings as SettingsIcon, Upload, Users } from 'lucide-react'
+import { Database, Keyboard, LayoutGrid, Palette, Plug, Settings as SettingsIcon, Upload, Users } from 'lucide-react'
 import { useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
@@ -7,6 +7,7 @@ import { api } from '../api'
 import PageHeader from '../components/PageHeader'
 import Tabs from '../components/Tabs'
 import { useScrolledHairline } from '../lib/scrolled'
+import { useIsMobile } from '../lib/useIsMobile'
 import { canNotify } from '../lib/notify'
 import { canChangeServer } from '../lib/serverAddress'
 import { AiCard } from './settings/Ai'
@@ -27,9 +28,11 @@ import { Modules } from './settings/Modules'
 import { MoveIn } from './settings/MoveIn'
 import { PhoneContacts } from './settings/PhoneContacts'
 import { PhoneRecordings } from './settings/PhoneRecordings'
+import { ShortcutsCard } from './settings/Shortcuts'
 
 const TABS = [
   { id: 'appearance', label: 'Appearance', icon: <Palette size={15} /> },
+  { id: 'keyboard', label: 'Keyboard', icon: <Keyboard size={15} /> },
   { id: 'modules', label: 'Modules', icon: <LayoutGrid size={15} /> },
   { id: 'import', label: 'Import', icon: <Upload size={15} /> },
   { id: 'connections', label: 'Connections', icon: <Plug size={15} /> },
@@ -41,9 +44,10 @@ type Tab = (typeof TABS)[number]['id']
 
 export default function SettingsPage() {
   const caps = useQuery({ queryKey: ['capabilities'], queryFn: api.capabilities })
+  const mobile = useIsMobile()
   const [params, setParams] = useSearchParams()
   const owner = !!caps.data?.account?.owner
-  const tabs = TABS.filter((t) => t.id !== 'people' || owner)
+  const tabs = TABS.filter((t) => (t.id !== 'people' || owner) && (t.id !== 'keyboard' || !mobile))
   const tab: Tab = tabs.find((t) => t.id === params.get('tab'))?.id ?? 'appearance'
   const { hairline, onScroll } = useScrolledHairline()
 
@@ -75,6 +79,7 @@ export default function SettingsPage() {
                 {canNotify && <Notifications />}
               </>
             )}
+            {tab === 'keyboard' && <ShortcutsCard />}
             {tab === 'modules' && <Modules off={caps.data?.modules_off} />}
             {tab === 'import' && (
               <>

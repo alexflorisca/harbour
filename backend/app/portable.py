@@ -534,7 +534,7 @@ _LIVE_ANYWHERE = "item_id IN (SELECT id FROM items WHERE trashed_at IS NULL)"
 # What the person can set on one: columns of `items`.
 MARKS = ("pinned", "icon", "notebook_id", "title")
 # What the person chose about the app itself. Nothing here signs in to anything.
-SETTINGS = ("sidebar_layout", "modules_off")
+SETTINGS = ("sidebar_layout", "modules_off", "shortcuts")
 
 
 def settings(*keys: str) -> Kept:

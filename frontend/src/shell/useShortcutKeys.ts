@@ -2,12 +2,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { arrowMenu, arrowRow, isArrow, LIST_SEARCH, stepRow } from '../lib/rows'
 import { dialogOpen, sheetsOpen, plainKey, takesText, useKeydown } from '../lib/useKeydown'
+import { appPressed, goAction, keysOf, letterFor, type AppAction } from '../lib/shortcuts'
 import type { Place } from './places'
 
 interface Actions {
   /** Leaves an item that fills the screen; false when none does. */
   leaveFocus: () => boolean
-  openShortcuts: () => void
   toggleShortcuts: () => void
   togglePalette: () => void
   newNote: () => void
@@ -32,7 +32,7 @@ export function useGoKeys(places: Place[], menuOpen: boolean) {
       until.current = 0
       if (!plainKey(e) || sheetsOpen(true) > (menuOpen ? 1 : 0)) return
       const key = e.key.toLowerCase()
-      const place = waiting && places.find((p) => p.key === key)
+      const place = waiting && places.find((p) => keysOf(goAction(p)).includes(key.toUpperCase()))
       if (place) place.run()
       else if (key === 'g') until.current = e.timeStamp + THEN_MS
       // A letter that goes nowhere does nothing, rather than what it does by itself on the page.
@@ -48,7 +48,6 @@ export function useGoKeys(places: Place[], menuOpen: boolean) {
 /** The keyboard shortcuts that work on every page. */
 export function useShortcutKeys({
   leaveFocus,
-  openShortcuts,
   toggleShortcuts,
   togglePalette,
   newNote,
@@ -57,34 +56,44 @@ export function useShortcutKeys({
   addByAi,
   addHere,
 }: Actions) {
-  const withAlt: Record<string, (() => void) | undefined> = { KeyN: newNote, KeyR: speak, KeyT: addTask, KeyA: addByAi }
+  const run: Partial<Record<AppAction, () => void>> = {
+    'app.search': togglePalette,
+    'app.here': addHere,
+    'app.note': newNote,
+    'app.task': addTask,
+    'app.ai': addByAi,
+    'app.speak': speak,
+    'app.find': () => document.querySelector<HTMLInputElement>(LIST_SEARCH)?.focus(),
+    'app.shortcuts': toggleShortcuts,
+  }
   useKeydown((e) => {
     if (e.key === 'Escape' && !dialogOpen() && leaveFocus()) return
-    const mod = e.metaKey || e.ctrlKey
+    // The Mac, Windows and Linux apps ask for a new note by sending ⌥N, whatever its keys are here.
+    if (!e.isTrusted && e.altKey && e.code === 'KeyN') return newNote()
     const typing = takesText(e.target)
-    const alt = withAlt[e.code]
-    const run = (action: () => void) => {
-      e.preventDefault()
-      action()
-    }
-    // ⌘? opens or closes the shortcuts, even while typing. So does ⌘/, for a browser that keeps ⌘? for its Help menu.
-    if (mod && !e.altKey && (e.key === '?' || e.key === '/' || (e.shiftKey && e.code === 'Slash'))) run(toggleShortcuts)
-    else if (mod && e.key.toLowerCase() === 'k') run(togglePalette)
-    // In a text field Option/AltGr types letters (ñ, ń), and AltGr reports as Ctrl+Alt.
-    else if (e.altKey && !typing && !mod && alt) run(alt)
+    const held = e.metaKey || e.ctrlKey || e.altKey
     // The arrows move through whatever is on top: a menu, a sheet's rows or the page's. Past either end they scroll it.
-    else if (isArrow(e.key) && !mod && !e.altKey && !e.shiftKey && !e.defaultPrevented && !e.isComposing) {
+    if (isArrow(e.key)) {
+      if (held || e.shiftKey || e.defaultPrevented || e.isComposing) return
       if (typing && !(e.key === 'ArrowDown' && (e.target as HTMLElement).matches(LIST_SEARCH))) return
       if (sheetsOpen(true) > sheetsOpen() ? arrowMenu(e.key) : arrowRow(e.key)) e.preventDefault()
-    } else if (!mod && !e.altKey && !typing && !dialogOpen()) {
-      if (e.key === '?') run(openShortcuts)
-      else if (e.key === '/') run(() => document.querySelector<HTMLInputElement>(LIST_SEARCH)?.focus())
-      else if (e.key === 'n' && !e.repeat && addHere) run(addHere)
-      else if (!e.defaultPrevented) {
-        const by = e.key === 'j' ? 1 : e.key === 'k' ? -1 : 0
-        if (by) run(() => void stepRow(by))
-      }
+      return
     }
+    const action = appPressed(e)
+    const act = action && run[action]
+    if (act) {
+      // With ⌘ held it works anywhere, even while typing. ⌥ types letters (ñ, ń), so not then, and a key by itself is
+      // for the page, so not with a sheet open either.
+      if (!e.metaKey && !e.ctrlKey && (typing || (!e.altKey && dialogOpen()))) return
+      e.preventDefault()
+      if (!e.repeat) act()
+      return
+    }
+    if (e.defaultPrevented || dialogOpen()) return
+    const letter = letterFor(e, 'lists', 'jk')
+    if (!letter) return
+    e.preventDefault()
+    stepRow(letter === 'j' ? 1 : -1)
   })
 }
 
