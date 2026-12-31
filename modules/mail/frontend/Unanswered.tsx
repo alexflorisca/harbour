@@ -28,7 +28,7 @@ export function Unanswered({ n, onOpen }: { n: NudgeRow; onOpen: (id: string) =>
             </span>
             <span className="block truncate text-sm text-muted">{n.subject}</span>
           </button>
-          <div className="absolute top-1/2 right-1 hidden -translate-y-1/2 gap-0.5 rounded-full bg-panel p-0.5 opacity-0 shadow-card transition group-hover:opacity-100 focus-within:opacity-100 md:flex">
+          <div className="reveals absolute top-1/2 right-1 hidden -translate-y-1/2 gap-0.5 rounded-full bg-panel p-0.5 opacity-0 shadow-card transition group-hover:opacity-100 group-has-[:focus-visible]:opacity-100 md:flex">
             <IconButton label="Remind me again later" onClick={(e) => open(e.currentTarget)}>
               <Clock size={15} />
             </IconButton>
