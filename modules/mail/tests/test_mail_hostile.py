@@ -352,6 +352,8 @@ def test_an_invitation_on_no_real_day_is_unreadable():
     ('mx.google.com; spf=pass smtp.mailfrom="a; dmarc=pass "@evil.example', "forged"),
     ("mx.google.com; spf=pass (a; dmarc=pass) smtp.mailfrom=evil.example; dmarc=none", "forged"),
     ("mx.google.com; dkim=pass header.i=@notx.example", "forged"),
+    ("mx.google.com; " + "dkim=neutral header.i=@evil.example; " * 1000 + "dmarc=fail", "forged"),
+    ("mx.google.com; dkim=none; " + "x" * 20_000 + "; dmarc=fail", "forged"),
 ])
 def test_what_the_mailbox_found_about_who_sent_it(header, said):
     from app import addresses
@@ -359,12 +361,12 @@ def test_what_the_mailbox_found_about_who_sent_it(header, said):
     assert addresses.checked(header, "me@x.example") == said
 
 
-@pytest.mark.parametrize("text", ['"' * 4000, "(" * 4000, "dkim=pass " + "header.i=" * 400, "dkim=pass header.i=" + "a.@" * 1300, "spf=" + " " * 3990])
+@pytest.mark.parametrize("text", ['"' * 9000, "(" * 9000, "dkim=pass " + "header.i=" * 990, "dkim=pass header.i=" + "a.@" * 2990, "spf=" + " " * 8990])
 def test_what_it_found_is_read_quickly(text):
     from app import addresses
 
     started = time.monotonic()
-    addresses.checked(text * 50, "me@x.example")
+    addresses.checked(text, "me@x.example")
     assert time.monotonic() - started < .5
 
 

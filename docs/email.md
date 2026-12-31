@@ -6,12 +6,13 @@ Gmail comes with [Google](google.md). Outlook.com, Hotmail, Live and Microsoft 3
 
 ## 1. Register Harbour with Microsoft, once
 
-Microsoft only lets in apps it knows. This is free and takes a few minutes. You need a Microsoft directory: a work account has one, and a personal account may have to create one first.
+Microsoft only lets in apps it knows, and an app has to belong to a Microsoft directory. A work account has one. A personal account gets one with a free Azure account; without it, Microsoft says that creating apps outside a directory "has been deprecated". Registering is free and Harbour uses nothing you pay for.
 
-1. Open [Microsoft Entra](https://entra.microsoft.com), then **App registrations**, then **New registration**.
-2. Call it Harbour. Under **Supported account types**, choose the one for any organisation's accounts **and personal Microsoft accounts**. Leave the redirect address empty.
-3. Click **Register**. Under **Authentication**, turn on **Allow public client flows** and save.
-4. Copy the **Application (client) ID** from the overview, and paste it in Harbour's Settings.
+1. With a personal account, [sign up for a free Azure account](https://azure.microsoft.com/pricing/purchase-options/azure-account) first. Microsoft asks for a card to check who you are. It makes a directory for you, called **Default Directory**.
+2. Open the [Microsoft Entra admin center](https://entra.microsoft.com) with that account, then **Entra ID**, **App registrations** and **New registration**. If you have several directories, the settings icon at the top switches between them.
+3. Call it Harbour. Under **Supported account types**, choose **Any Entra ID Tenant + Personal Microsoft accounts**. The one Microsoft suggests, a single tenant, keeps personal addresses out. Leave the redirect address empty.
+4. Click **Register**. Under **Manage**, open **Authentication**, then its **Settings** tab, turn on **Allow public client flows** and save.
+5. Copy the **Application (client) ID** from the **Overview**, and paste it in Harbour's Settings. It isn't a secret.
 
 No permissions need adding there: Harbour asks for them when you sign in. It asks to read and change your mail, to send it, and to read your name and address.
 
