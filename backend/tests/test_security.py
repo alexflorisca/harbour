@@ -382,3 +382,41 @@ def test_a_deeply_nested_note_can_still_be_exported():
     from app.markdown_io import to_markdown
 
     assert to_markdown("<div>" * 3000 + "Deep words" + "</div>" * 3000) == "Deep words"
+
+
+def test_an_email_too_deep_to_read_is_only_one_that_cant_be_read(monkeypatch):
+    from imapclient import IMAPClient, exceptions
+    from imapclient.response_parser import parse_fetch_response
+
+    from app.mailboxes import imap_server
+
+    deep = b"(" * 5000 + b'"TEXT" "PLAIN" NIL NIL NIL "7BIT" 5 1' + b' "MIXED")' * 5000
+    monkeypatch.setattr(IMAPClient, "fetch", lambda *a: parse_fetch_response([b"1 (UID 1 BODYSTRUCTURE " + deep + b")"]))
+    with pytest.raises(exceptions.IMAPClientError):
+        imap_server._Client.fetch(object.__new__(imap_server._Client), [1], ["BODYSTRUCTURE"])
+
+
+def test_an_endless_description_of_a_part_is_read_quickly():
+    import time
+
+    from app.mailboxes import rfc822
+
+    started = time.monotonic()
+    for header in (b"Content-Type: text/plain", b"Content-Disposition: attachment"):
+        _, part = rfc822.from_whole(b"Subject: Odd\r\n" + header + b";" * 600_000 + b"\r\n\r\nHello")
+        assert part.content == b"Hello"
+    assert time.monotonic() - started < 5
+    _, part = rfc822.from_whole(b'Content-Type: application/pdf; name="Bill.pdf"\r\n\r\nHello')
+    assert part.filename == "Bill.pdf"
+
+
+def test_only_a_calls_own_address_is_offered_to_join():
+    from app import gcal
+
+    for other in ("https://zoom.us.example.com/j/1", "https://zoom.us@example.com/j/1", "https://zoom.us:x@example.com/j/1",
+                  "https://zoom.us-calls.example.com/j/1", "https://zoom.usa.example.com/", "https://zoom.us\u3002example.com/j/1"):
+        assert not gcal.CALL_URL.search(f"Join: {other} today"), other
+    for real in ("https://us02web.zoom.us/j/123?pwd=abc", "https://meet.google.com/abc-defg-hij", "https://zoom.us:443/j/1",
+                 "https://app.slack.com/huddle/T1/C1", "https://teams.microsoft.com/l/meetup-join/19%3a@thread.v2/0"):
+        assert gcal.CALL_URL.search(f"Join: {real} today")[0] == real
+    assert gcal.CALL_URL.search("Join https://meet.google.com.")

@@ -319,7 +319,8 @@ def ask_quick(*, system: str, content: str, schema: dict, max_tokens: int) -> An
     said = text_of(client().messages.create(**_in_words(system, schema), max_tokens=max_tokens, messages=[{"role": "user", "content": content}]))
     try:
         found = json.loads(said[said.index("{"):said.rindex("}") + 1])
-        if set(schema["required"]) <= set(found):
+        # Required fields can be missing too, as those that don't apply are left out.
+        if any(found.get(field) for field in schema["properties"]):
             return found
     except ValueError:
         pass

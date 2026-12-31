@@ -33,11 +33,13 @@ export default function OrganisePage() {
 
   const chosen = (rows.data ?? []).filter((r) => r.notebook && picked[r.item.id])
   const apply = useMutation({
-    mutationFn: () => Promise.all(chosen.map((r) => api.update(r.item.id, { notebook_id: r.notebook!.id }))),
-    onSuccess: (done) => sayMoved(qc, `Organised ${plural(done.length, 'item')}`, done),
-    onError: showError,
-    // Some may have gone through even if one failed.
-    onSettled: () => {
+    mutationFn: () => Promise.allSettled(chosen.map((r) => api.update(r.item.id, { notebook_id: r.notebook!.id }))),
+    // Those that went through can be undone, even if another failed.
+    onSuccess: (all) => {
+      const done = all.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+      const failed = all.find((r) => r.status === 'rejected')
+      if (done.length) sayMoved(qc, `Organised ${plural(done.length, 'item')}`, done)
+      if (failed) showError(failed.reason)
       refresh(qc)
     },
   })
@@ -82,7 +84,7 @@ export default function OrganisePage() {
           )}
           {rows.data && rows.data.length > 0 && (
             <p className="mb-4 text-sm text-muted">
-              These items aren't in a notebook yet. Each suggestion comes from the items most like it; close matches are already picked.
+              These items aren’t in a notebook yet. Each suggestion comes from the items most like it; close matches are already picked.
             </p>
           )}
           {!!rows.data?.length && (
