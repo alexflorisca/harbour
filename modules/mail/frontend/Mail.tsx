@@ -12,7 +12,8 @@ import { plural, smartDate } from '@/lib/format'
 import { useScrolledHairline } from '@/lib/scrolled'
 import { showError } from '@/lib/showError'
 import { neighbour } from '@/lib/rows'
-import { dialogOpen, plainKey, useKeydown } from '@/lib/useKeydown'
+import { letterFor } from '@/lib/shortcuts'
+import { dialogOpen, useKeydown } from '@/lib/useKeydown'
 import { ACCOUNT_KEY, accountName, api, chosenAccount, onlyAccount } from './api'
 import { useReadAhead } from './ahead'
 import { KEY, useHideArchiving } from './archive'
@@ -104,7 +105,7 @@ export default function MailPage() {
 
   // C writes a new email, as in Gmail.
   useKeydown((e) => {
-    if (e.key !== 'c' || !plainKey(e) || dialogOpen()) return
+    if (e.repeat || dialogOpen() || !letterFor(e, 'mail', 'c')) return
     e.preventDefault()
     if (v?.can_act && !composing) compose('new')
   })

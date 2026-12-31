@@ -12,11 +12,13 @@ import { api } from '../api'
 import { useNav } from '../lib/nav'
 import { useModules } from '../modules'
 import { keys } from '../lib/keys'
+import { useHints } from '../lib/shortcuts'
 import { arrange, linkId, ordered, shownLinks, sidebarEntries, useSidebarLayout } from '../lib/sidebar'
 
 /** The sidebar reduced to its main places, shown on desktop when the sidebar is set to icons. */
 export default function Rail({ onExpand, adds, onSearch }: { onExpand: () => void; adds: Adds; onSearch: () => void }) {
   const nav = useNav()
+  const searchKeys = useHints().hint('app.search')
   const navigate = useSplitNavigate()
   const { pathname } = useLocation()
   const beside = useBesideMenu()
@@ -98,7 +100,12 @@ export default function Rail({ onExpand, adds, onSearch }: { onExpand: () => voi
         <PanelLeftOpen size={17} className="absolute text-muted opacity-0 transition-opacity group-hover:opacity-100" />
       </button>
       <RailAddButton adds={adds} />
-      <RailButton icon={<Search size={17} />} label={`Search (${keys('⌘K')})`} onClick={onSearch} place={false} />
+      <RailButton
+        icon={<Search size={17} />}
+        label={searchKeys ? `Search (${keys(searchKeys)})` : 'Search'}
+        onClick={onSearch}
+        place={false}
+      />
       <span className="my-2 h-px w-6 bg-line" />
       {places
         .filter((p) => !hidden.includes(p.id))

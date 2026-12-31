@@ -82,6 +82,7 @@ def get_capabilities():
         **modules.capabilities(),
         "modules_off": modules.off(),
         "sidebar": _sidebar_layout(),
+        "shortcuts": _shortcuts(),
         "units": measures.units(),
         "receipts_notebook": kv_get("receipts_notebook"),
         "gdrive_configured": gdrive.configured(),
@@ -167,6 +168,33 @@ def set_sidebar_layout(body: SidebarLayout):
     empty = not body.order and not body.show and not body.display and not body.group
     kv_set(SIDEBAR_KEY, None if empty else body.model_dump_json())
     return {"sidebar": _sidebar_layout()}
+
+
+SHORTCUTS_KEY = "shortcuts"
+
+
+class Shortcuts(BaseModel):
+    """The keyboard shortcuts that were changed: the keys for each, by its id ("app.note": ["⌘J"]). An empty list
+    leaves it without a key, and one not named keeps its usual keys."""
+
+    keys: dict[
+        Annotated[str, Field(max_length=80)],
+        Annotated[list[Annotated[str, Field(min_length=1, max_length=12)]], Field(max_length=6)],
+    ] = Field(default_factory=dict, max_length=300)
+
+
+def _shortcuts() -> dict | None:
+    try:
+        return Shortcuts.model_validate_json(kv_get(SHORTCUTS_KEY) or "").keys
+    except ValueError:
+        return None
+
+
+@routes.put("/api/settings/shortcuts")
+def set_shortcuts(body: Shortcuts):
+    """Change keyboard shortcuts. Kept with the library, so they're the same on every computer."""
+    kv_set(SHORTCUTS_KEY, body.model_dump_json() if body.keys else None)
+    return {"shortcuts": _shortcuts()}
 
 
 def _claude_code() -> dict:

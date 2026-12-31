@@ -164,7 +164,8 @@ export interface AppModule {
   NewEvent?: ComponentType<NewEventProps>
   /** What of the module's can be searched by itself. */
   search?: SearchPlace | SearchPlace[]
-  /** Keys that work on the module's pages, for the shortcuts menu. */
+  /** Keys that work on the module's pages, for the shortcuts menu. Those that are a letter can be changed in Settings,
+   * so the module asks `letterFor(e, <its name>, …)` (lib/shortcuts.ts) what was pressed. */
   shortcuts?: { title: string; keys: Shortcut[] }
   /** On every page, for work that goes on whichever is open. */
   Overlay?: ComponentType
