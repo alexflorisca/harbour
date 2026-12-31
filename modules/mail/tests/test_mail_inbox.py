@@ -1101,7 +1101,7 @@ def test_a_long_email_of_unfinished_links_is_still_quick():
 
     began = time.monotonic()
     for piece in ("<a ", "<a href=x>", "<a href=x><table>", "<table>", "<!--", "<!---->"):
-        render.BUTTON.sub("", render._set_aside(piece * (400_000 // len(piece)))[0])
+        render._name_buttons(render._set_aside(piece * (400_000 // len(piece)))[0])
     assert time.monotonic() - began < 3
 
 

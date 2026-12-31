@@ -3,9 +3,9 @@
 import re
 from email.headerregistry import Address
 from email.message import EmailMessage
-from email.utils import getaddresses, parseaddr
 
 from app import gmail_attachments, gmail_index, mailboxes
+from app.addresses import getaddresses, parseaddr
 from app.db import kv_get
 from app.importers import gdrive
 
@@ -90,7 +90,7 @@ def read(thread_id: str) -> dict:
             "at": gmail_index.sent_at(msg).isoformat(timespec="seconds"),
             **_body(payload, msg.get("snippet", ""), msg["id"]),
             "calendar": _calendar(payload, msg["id"]),
-            "mine": "SENT" in labels or address.lower() in me,
+            "mine": gmail_index.is_mine(msg, me),
             "unread": "UNREAD" in labels,
             "answer": _answer(h, me),
         })
@@ -147,14 +147,15 @@ def reply(thread_id: str, text: str, everyone: bool = False, message_id: str | N
     (name, type, bytes). With `nudge_at`, it comes back then if nobody has answered."""
     inbox._check()
     thread = mailboxes.current().conversation(
-        thread_id, ["From", "To", "Cc", "Subject", "Reply-To", "Message-ID", "References"])
+        thread_id, ["From", "To", "Cc", "Subject", "Reply-To", "Message-ID", "References",
+                    "Authentication-Results"])
     me = nudges.me()
     msgs = [m for m in thread if "DRAFT" not in (m.get("labelIds") or [])]
     if message_id:
         msgs = [m for m in msgs if m["id"] == message_id]
     if not msgs:
         raise LookupError(message_id or thread_id)
-    theirs = [m for m in msgs if parseaddr(_headers(m["payload"]).get("from", ""))[1].lower() not in me]
+    theirs = [m for m in msgs if not gmail_index.is_mine(m, me)]
     last = _headers((theirs or msgs)[-1]["payload"])
     answer = _answer(last, me)
     if to is None:
