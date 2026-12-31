@@ -1,12 +1,20 @@
 import { Square } from 'lucide-react'
+import { useState } from 'react'
+import { useGiveBack } from '../../lib/giveBack'
+import { useKeepFocus } from '../../lib/keepFocus'
 import type { Recording } from './useRecorder'
 
 /** Just the recording, filling the screen: for a voice memo. */
 export default function FullScreen({ recording, saveLabel, hint }: { recording: Recording; saveLabel: string; hint: string }) {
   const { state, slowPermission, silent, levels, time, stop } = recording
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
+  useGiveBack(panel)
+  useKeepFocus(panel)
   return (
     <div
+      ref={setPanel}
       role="dialog"
+      aria-modal
       aria-label="Voice memo"
       className="fixed inset-0 z-[61] flex animate-fade flex-col items-center justify-center bg-bg px-6 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
     >

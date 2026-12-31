@@ -145,7 +145,10 @@ export function NoGmail() {
       <Mail size={13} className="shrink-0 text-faint" />
       <span>
         Your email isn’t connected, so it wasn’t searched.{' '}
-        <Link to="/settings?tab=connections" className="font-medium text-accent hover:underline">
+        <Link
+          to="/settings?tab=connections"
+          className="font-medium text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+        >
           Connect it
         </Link>
       </span>

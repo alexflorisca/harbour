@@ -32,14 +32,22 @@ export function ClaudeApp() {
         <>
           <ol className="list-decimal space-y-3 pl-5 text-sm text-muted marker:text-faint">
             <li>
-              <button onClick={() => void saveFile(claudePluginUrl)} className="text-accent hover:underline">
+              <button
+                onClick={() => void saveFile(claudePluginUrl)}
+                className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+              >
                 Download the plugin
               </button>{' '}
               on a computer.
             </li>
             <li>
               In Claude, open{' '}
-              <a href="https://claude.ai/customize/plugins" target="_blank" rel="noreferrer" className="text-accent hover:underline">
+              <a
+                href="https://claude.ai/customize/plugins"
+                target="_blank"
+                rel="noreferrer"
+                className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+              >
                 Customize → Plugins
               </a>
               , then Add → Upload plugin.
@@ -54,7 +62,12 @@ export function ClaudeApp() {
       ) : (
         <p className="text-sm text-muted">
           Claude’s apps connect over the internet, and this Harbour isn’t open to them.{' '}
-          <a href={GUIDE} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+          <a
+            href={GUIDE}
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+          >
             How to open it to Claude and nobody else
           </a>
         </p>

@@ -197,7 +197,7 @@ function Pill({
       {shared && <Users size={12} aria-label={shared} className="mr-1.5 inline-block align-[-0.1em]" />}
       {shopping && !shared && <ShoppingCart size={12} aria-hidden className="mr-1.5 inline-block align-[-0.1em]" />}
       {label}
-      {!!count && <span className="ml-1.5 tabular-nums opacity-60">{count}</span>}
+      {!!count && <span className="ml-1.5 tabular-nums">{count}</span>}
     </button>
   )
 }

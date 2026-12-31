@@ -10,7 +10,7 @@ const SHADES: Record<Level, string> = {
   0: 'bg-raised/70 text-muted',
   1: 'bg-accent-soft text-ink',
   2: 'bg-accent/35 text-ink',
-  3: 'bg-accent/60 text-white',
+  3: 'bg-accent/60 text-ink',
 }
 
 /** Six weeks of days, each shaded by how full it is. */
@@ -37,41 +37,48 @@ export function Weeks({
           {l}
         </span>
       ))}
-      {Array.from({ length: WEEKS * 7 }, (_, n) => {
-        const date = addDays(first, n)
-        const key = iso(date)
-        const d = byDay.get(key)
-        const past = key < today
-        const clearDay = d?.clear.includes('day')
-        const label = `${format(date, 'EEEE d MMMM')}${d ? `: ${describe(d)}` : ''}`
-        return (
-          <button
-            key={key}
-            {...row()}
-            role="gridcell"
-            aria-label={label}
-            aria-selected={key === selected}
-            onClick={() => onPick(key)}
-            style={{ animationDelay: `${Math.floor(n / 7) * 30}ms` }}
-            className={clsx(
-              'press row-card flex aspect-square animate-fade md:aspect-[3/2] flex-col items-center justify-center rounded-xl text-xs tabular-nums transition',
-              loading || !d ? 'bg-raised/50 text-faint' : clearDay ? 'border border-dashed border-accent/60 text-muted' : SHADES[level(d)],
-              past && 'opacity-45',
-              key === today && key !== selected && 'outline-1 -outline-offset-4 outline-current',
-              key === selected && 'ring-2 ring-accent ring-offset-2 ring-offset-panel',
-            )}
-          >
-            {date.getDate() === 1 && (
-              <span className="absolute top-0.5 text-[0.5625rem] font-semibold tracking-wide uppercase opacity-80">
-                {format(date, 'MMM')}
-              </span>
-            )}
-            <span className={clsx(key === today && 'font-bold')}>{date.getDate()}</span>
-            {d && things(d) > 0 && <span aria-hidden className="absolute bottom-1 size-1 rounded-full bg-current opacity-75" />}
-            {d?.clear.includes('evening') && !clearDay && <Moon size={9} className="absolute top-1 right-1 opacity-70" />}
-          </button>
-        )
-      })}
+      {Array.from({ length: WEEKS }, (_, w) => (
+        <div key={w} role="row" className="contents">
+          {Array.from({ length: 7 }, (_, d7) => {
+            const n = w * 7 + d7
+            const date = addDays(first, n)
+            const key = iso(date)
+            const d = byDay.get(key)
+            const past = key < today
+            const clearDay = d?.clear.includes('day')
+            const label = `${key === today ? 'Today, ' : ''}${format(date, 'EEEE d MMMM')}${d ? `: ${describe(d)}` : ''}`
+            return (
+              <button
+                key={key}
+                {...row()}
+                role="gridcell"
+                aria-label={label}
+                aria-selected={key === selected}
+                onClick={() => onPick(key)}
+                style={{ animationDelay: `${Math.floor(n / 7) * 30}ms` }}
+                className={clsx(
+                  'press row-card flex aspect-square animate-fade md:aspect-[3/2] flex-col items-center justify-center rounded-xl text-xs tabular-nums transition',
+                  loading || !d
+                    ? 'bg-raised/50 text-faint'
+                    : clearDay
+                      ? 'border border-dashed border-accent/60 text-muted'
+                      : SHADES[level(d)],
+                  past && 'past',
+                  key === today && key !== selected && 'outline-1 -outline-offset-4 outline-current',
+                  key === selected && 'ring-2 ring-accent ring-offset-2 ring-offset-panel',
+                )}
+              >
+                {date.getDate() === 1 && (
+                  <span className="absolute top-0.5 text-[0.5625rem] font-semibold tracking-wide uppercase">{format(date, 'MMM')}</span>
+                )}
+                <span className={clsx(key === today && 'font-bold')}>{date.getDate()}</span>
+                {d && things(d) > 0 && <span aria-hidden className="absolute bottom-1 size-1 rounded-full bg-current opacity-75" />}
+                {d?.clear.includes('evening') && !clearDay && <Moon size={9} className="absolute top-1 right-1 opacity-70" />}
+              </button>
+            )
+          })}
+        </div>
+      ))}
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import { useGiveBack } from '@/lib/giveBack'
+import { useKeepFocus } from '@/lib/keepFocus'
 import { Check, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useClockOnBlack } from '@/lib/clock'
@@ -81,8 +83,17 @@ export default function Camera({ onDone, onUnavailable }: { onDone: (files: File
       return s.filter((x) => x.id !== id)
     })
 
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
+  useGiveBack(panel)
+  useKeepFocus(panel)
   return (
-    <div className="fixed inset-0 z-50 flex animate-fade flex-col bg-black text-white" role="dialog" aria-label="Camera">
+    <div
+      ref={setPanel}
+      aria-modal
+      className="fixed inset-0 z-50 flex animate-fade flex-col bg-black text-white"
+      role="dialog"
+      aria-label="Camera"
+    >
       <div className="relative min-h-0 flex-1">
         <video ref={video} playsInline muted className="absolute inset-0 size-full object-cover" />
         <div ref={flash} className="pointer-events-none absolute inset-0 bg-white opacity-0" />

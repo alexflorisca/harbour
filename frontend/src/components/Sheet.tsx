@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { isOnTop, sheetHost } from '../lib/leaving'
 import { useSheetSwipe, type SwipeSides } from '../lib/useSheetSwipe'
 import { useGiveBack } from '../lib/giveBack'
+import { useKeepFocus } from '../lib/keepFocus'
 import { trashPressed } from '../lib/shortcuts'
 import { useEscape, useKeydown } from '../lib/useKeydown'
 
@@ -52,6 +53,7 @@ export default function Sheet({
     onTrash()
   })
   useGiveBack(panel)
+  useKeepFocus(panel)
   useSheetSwipe(panel, panel?.parentElement ?? null, swipeToClose, onClose, sideways)
   const props = {
     ref: setPanel,
@@ -99,13 +101,15 @@ export default function Sheet({
       )}
       onMouseDown={() => (swipeToClose || !onSubmit) && onClose()}
     >
-      {onSubmit ? (
-        <form {...props} onSubmit={onSubmit}>
-          {body}
-        </form>
-      ) : (
-        <div {...props}>{body}</div>
-      )}
+      <div {...props}>
+        {onSubmit ? (
+          <form onSubmit={onSubmit} className="contents">
+            {body}
+          </form>
+        ) : (
+          body
+        )}
+      </div>
       {/* After the panel, which has to come first (lib/leaving.ts), and drawn under it. */}
       {sideways && <SideHints sides={sideways} />}
     </div>,

@@ -210,6 +210,8 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
     <section
       data-selecting={choosing || undefined}
       data-page={wide || undefined}
+      role={wide || mobile ? 'main' : undefined}
+      aria-label={pageTitle ?? title}
       data-part
       onDrop={(e) => {
         // Files dropped on a Drive folder go in it, rather than into Harbour's own library.

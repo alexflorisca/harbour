@@ -3,6 +3,7 @@ import { addDays, addMonths, format, isValid, parseISO, startOfMonth, startOfWee
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { tabStops } from '../lib/keepFocus'
 import { useLatest } from '../lib/useLatest'
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd')
@@ -78,6 +79,13 @@ export default function DatePicker({
         e.stopPropagation()
         e.preventDefault()
         move.current(e.key)
+      } else if (e.key === 'Tab' && box.current) {
+        // It stands at the end of the page, a long way from the button that opened it.
+        const stops = tabStops(box.current)
+        const at = stops.indexOf(document.activeElement as HTMLElement)
+        e.stopPropagation()
+        e.preventDefault()
+        stops.at(at < 0 ? (e.shiftKey ? -1 : 0) : (at + (e.shiftKey ? -1 : 1)) % stops.length)?.focus()
       } else if (e.key === 'Backspace' && !e.metaKey && !e.ctrlKey && !e.altKey) {
         // The buttons under the days are for Tab, as the arrows never leave the days.
         e.stopPropagation()
@@ -117,7 +125,9 @@ export default function DatePicker({
       className="fixed z-[70] origin-top-left animate-pop popover p-3"
     >
       <div className="mb-2 flex items-center gap-1">
-        <span className="flex-1 pl-1 font-semibold">{format(month, 'MMMM yyyy')}</span>
+        <span aria-live="polite" className="flex-1 pl-1 font-semibold">
+          {format(month, 'MMMM yyyy')}
+        </span>
         <button
           type="button"
           onClick={() => setMonth((m) => addMonths(m, -1))}
@@ -135,40 +145,47 @@ export default function DatePicker({
           <ChevronRight size={18} />
         </button>
       </div>
-      <div role="grid" className="grid grid-cols-7 gap-1">
+      <div role="grid" aria-label={format(month, 'MMMM yyyy')} className="grid grid-cols-7 gap-1">
         {['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l, n) => (
           <span key={n} aria-hidden className="pb-1 text-center text-2xs font-medium text-faint">
             {l}
           </span>
         ))}
-        {Array.from({ length: 42 }, (_, n) => {
-          const date = addDays(first, n)
-          const key = iso(date)
-          const inMonth = date.getMonth() === month.getMonth()
-          const selected = chosen && key === iso(chosen)
-          return (
-            <button
-              key={key}
-              data-day={key}
-              type="button"
-              role="gridcell"
-              aria-selected={!!selected}
-              aria-label={format(date, 'EEEE d MMMM yyyy')}
-              onClick={() => pick(key)}
-              className={clsx(
-                'press grid aspect-square place-items-center rounded-xl text-sm tabular-nums transition',
-                selected
-                  ? 'bg-accent font-semibold text-white'
-                  : inMonth
-                    ? 'bg-raised/70 text-ink hover:bg-accent-soft'
-                    : 'text-faint hover:bg-raised',
-                key === today && !selected && 'font-bold outline-1 -outline-offset-4 outline-current',
-              )}
-            >
-              {date.getDate()}
-            </button>
-          )
-        })}
+        {Array.from({ length: 6 }, (_, w) => (
+          <div key={w} role="row" className="contents">
+            {Array.from({ length: 7 }, (_, n) => {
+              const date = addDays(first, w * 7 + n)
+              const key = iso(date)
+              const inMonth = date.getMonth() === month.getMonth()
+              const selected = chosen && key === iso(chosen)
+              return (
+                <button
+                  key={key}
+                  data-day={key}
+                  type="button"
+                  role="gridcell"
+                  // One stop for Tab; the arrows go through the days.
+                  tabIndex={key === (day ?? iso(chosen ?? new Date())) ? 0 : -1}
+                  aria-selected={!!selected}
+                  aria-current={key === today ? 'date' : undefined}
+                  aria-label={format(date, 'EEEE d MMMM yyyy')}
+                  onClick={() => pick(key)}
+                  className={clsx(
+                    'press grid aspect-square place-items-center rounded-xl text-sm tabular-nums transition',
+                    selected
+                      ? 'bg-accent font-semibold text-white'
+                      : inMonth
+                        ? 'bg-raised/70 text-ink hover:bg-accent-soft'
+                        : 'text-faint hover:bg-raised',
+                    key === today && !selected && 'font-bold outline-1 -outline-offset-4 outline-current',
+                  )}
+                >
+                  {date.getDate()}
+                </button>
+              )
+            })}
+          </div>
+        ))}
       </div>
       <div className="mt-3 flex items-center gap-2 text-sm">
         <button type="button" onClick={() => pick(today)} className="press rounded-full bg-raised px-3 py-1.5 text-muted hover:text-ink">

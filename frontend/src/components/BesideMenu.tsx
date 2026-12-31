@@ -40,6 +40,7 @@ export function useBesideMenu() {
       <div className="fixed inset-0 z-50" onClick={() => setAt(null)} onContextMenu={(e) => (e.preventDefault(), setAt(null))} />
       <div
         role="menu"
+        aria-label="Open"
         style={{ left: Math.min(at.x, window.innerWidth - 230), top: Math.min(at.y, window.innerHeight - 60) }}
         className="fixed z-50 w-56 origin-top-left animate-pop popover p-1"
       >

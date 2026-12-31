@@ -82,7 +82,7 @@ function Notebooks() {
         />
         <button
           onClick={() => folders.toggle('notebooks')}
-          className="tap absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-1.5 hover:bg-raised md:p-1"
+          className="tap absolute top-1/2 right-1 -translate-y-1/2 rounded-lg p-1.5 hover:bg-raised md:p-1.25"
           aria-label={open ? 'Hide notebooks' : 'Show notebooks'}
           aria-expanded={open}
         >

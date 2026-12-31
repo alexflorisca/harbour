@@ -294,7 +294,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
                     className="tap relative flex items-center gap-1 px-2 hover:text-ink"
                   >
                     <ChevronRight size={13} className={clsx('transition', showWaiting && 'rotate-90')} /> Waiting for someone
-                    <span className="tabular-nums opacity-60">{waiting.length}</span>
+                    <span className="tabular-nums">{waiting.length}</span>
                   </button>
                   {showWaiting && (
                     <ul className="mt-1">

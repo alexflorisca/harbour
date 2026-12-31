@@ -104,7 +104,7 @@ export default function CapturePage() {
           className="btn-primary btn-small ml-auto flex"
         >
           {save.isPending && <Loader2 size={13} className="animate-spin" />}
-          Save <kbd className="text-2xs opacity-70 touch:hidden">{keys('⌘↵')}</kbd>
+          Save <kbd className="text-2xs touch:hidden">{keys('⌘↵')}</kbd>
         </button>
       </div>
     </main>

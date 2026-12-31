@@ -95,7 +95,13 @@ const ADDRESS = /(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"])/
 function WithLinks({ text }: { text: string }) {
   return text.split(ADDRESS).map((part, i) =>
     i % 2 ? (
-      <a key={i} href={part} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+      <a
+        key={i}
+        href={part}
+        target="_blank"
+        rel="noreferrer"
+        className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+      >
         {part}
       </a>
     ) : (

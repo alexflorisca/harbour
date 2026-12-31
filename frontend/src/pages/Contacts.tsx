@@ -1,3 +1,4 @@
+import { LINK } from '../components/TextLinks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { ChevronRight, Loader2, Plus, RefreshCw, Users } from 'lucide-react'
@@ -167,7 +168,7 @@ function Row({ contact: c, photos, recent }: { contact: Contact; photos: boolean
                 {(i > 0 || recent) && ' · '}
                 <a
                   href={v.includes('@') ? `mailto:${v}` : phoneHref(v)}
-                  className={`relative z-[1] hover:underline ${v.includes('@') ? 'hover:text-ink' : 'text-accent'}`}
+                  className={`relative z-[1] hover:underline ${v.includes('@') ? 'hover:text-ink' : LINK}`}
                 >
                   {v}
                 </a>

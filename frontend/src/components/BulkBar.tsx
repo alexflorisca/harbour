@@ -142,6 +142,7 @@ export default function BulkBar({
                 value={tag}
                 onChange={(e) => setTag(e.target.value)}
                 enterKeyHint="done"
+                aria-label="Tag name"
                 placeholder="Tag name, then Enter"
                 className="w-full rounded-lg bg-transparent px-2.5 py-1.5 text-sm outline-none"
               />

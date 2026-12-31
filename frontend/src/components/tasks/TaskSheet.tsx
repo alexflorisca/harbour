@@ -10,7 +10,7 @@ import { RelatedEmails, RelatedFiles, RelatedPeople, sameEmail } from '../Relate
 import SheetHeader from '../SheetHeader'
 import Sheet from '../Sheet'
 import { TaskLinks } from '../TaskText'
-import { DueDate, PriorityChoice, RepeatChoice, TimeChoice } from './choices'
+import { DueDate, ListChoice, PriorityChoice, RepeatChoice, TimeChoice } from './choices'
 import { PRIORITY_RING, TaskRow } from './TaskRow'
 import { useTask } from './useTask'
 import { TaskAsks, WaitChoice } from './Waiting'
@@ -96,13 +96,19 @@ export function TaskSheet({ task, subtasks, onClose }: { task: Task; subtasks: T
           ) : (
             // A name opens what it names and a number calls it; the words around them are changed with a tap.
             <h2
-              role="button"
-              tabIndex={0}
               title="Change the words"
               onClick={edit}
-              onKeyDown={(e) => e.target === e.currentTarget && e.key === 'Enter' && (e.preventDefault(), edit())}
-              className={clsx('cursor-text text-lg leading-snug font-semibold break-words', ticked && 'text-faint line-through')}
+              className={clsx(
+                'under-links cursor-text text-lg leading-snug font-semibold break-words',
+                ticked && 'text-faint line-through',
+              )}
             >
+              <button
+                type="button"
+                aria-label="Change the words"
+                onClick={(e) => (e.stopPropagation(), edit())}
+                className="absolute inset-0 cursor-text"
+              />
               <TaskLinks task={task} />
             </h2>
           )
@@ -118,6 +124,7 @@ export function TaskSheet({ task, subtasks, onClose }: { task: Task; subtasks: T
             <>
               <RepeatChoice task={task} onChange={change} shown />
               <PriorityChoice task={task} onChange={change} shown />
+              {!task.parent_id && !task.shared_by && <ListChoice task={task} />}
               {!task.parent_id && !task.shared_by && <WaitChoice task={task} onChange={change} shown />}
             </>
           )}

@@ -238,9 +238,9 @@ it('says which calendar a new event goes to, and lets it be changed', async () =
     wrapper: page().wrapper,
   })
   await pass(50)
-  await press('Calendar: Home')
+  await press('Adds to Home')
   await act(async () => fireEvent.click(screen.getByRole('menuitemradio', { name: 'Work' })))
-  expect(screen.getByRole('button', { name: 'Calendar: Work' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Adds to Work' })).toBeTruthy()
   await press('Add event')
   expect(add.mock.calls[0][3]).toBe('g-work')
 })

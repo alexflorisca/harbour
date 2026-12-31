@@ -472,7 +472,7 @@ export default function EventForm({
             <button
               type="button"
               aria-haspopup="menu"
-              aria-label={`Calendar: ${calendar.name}`}
+              aria-label={`Adds to ${calendar.name}`}
               onClick={(e) => which.choose(e.currentTarget, setPicked, calendar.id)}
               className="press tap relative mr-auto flex min-w-0 items-center gap-1 text-left text-xs text-muted hover:text-ink"
             >

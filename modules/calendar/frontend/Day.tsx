@@ -183,7 +183,7 @@ function MomentRow({ moment: m, dim, onAdd }: { moment: Moment; dim: boolean; on
   const start = parseISO(e.start)
   const end = parseISO(e.end)
   return (
-    <li className={clsx('transition-opacity', (m.past || dim) && 'opacity-50')}>
+    <li className={clsx((m.past || dim) && 'past')}>
       <EventLink event={e} className="flex gap-3 rounded-xl py-2 pr-3 hover:bg-raised">
         <span
           className={clsx(
@@ -261,7 +261,7 @@ export function Tickable({
         <button
           aria-label={`Done: ${text}`}
           onClick={tick}
-          className="press grid size-5 place-items-center rounded-full border-2 border-line transition hover:border-accent"
+          className="press grid size-5 place-items-center rounded-full border-[1.5px] border-faint transition hover:border-accent"
         />
       </span>
       <div className={clsx('under-links flex min-w-0 flex-1 items-center gap-3 hover:text-accent', snug ? 'py-1.5' : 'py-2')}>

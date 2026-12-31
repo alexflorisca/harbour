@@ -49,7 +49,7 @@ export function SmallThings({ source, things, day }: { source: Source; things: S
           aria-label={`Mark “${t.text}” done`}
           className="group press tap flex max-w-full items-center gap-2 rounded-full bg-panel py-2 pr-3.5 pl-2.5 text-[0.9375rem] shadow-card transition hover:shadow-lift"
         >
-          <span className="size-4 shrink-0 rounded-full border-[1.5px] border-accent/50 transition group-hover:border-accent" />
+          <span className="size-4 shrink-0 rounded-full border-[1.5px] border-accent/80 transition group-hover:border-accent" />
           <span className="truncate">{t.text}</span>
         </button>
       ))}

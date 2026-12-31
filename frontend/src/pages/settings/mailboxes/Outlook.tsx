@@ -58,11 +58,21 @@ export function OutlookSetup({
       <ol className="list-decimal space-y-1.5 pl-5">
         <li>
           Open{' '}
-          <a href={ENTRA} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+          <a
+            href={ENTRA}
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+          >
             App registrations
           </a>{' '}
           in Microsoft Entra and choose {b('New registration')}. A personal account needs a{' '}
-          <a href={AZURE} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+          <a
+            href={AZURE}
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+          >
             free Azure account
           </a>{' '}
           first.

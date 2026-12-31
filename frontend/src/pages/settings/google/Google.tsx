@@ -17,7 +17,12 @@ const APIS = 'drive.googleapis.com,gmail.googleapis.com,calendar-json.googleapis
 
 function ConsoleLink({ to, children }: { to: string; children: ReactNode }) {
   return (
-    <a href={`https://console.cloud.google.com/${to}`} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+    <a
+      href={`https://console.cloud.google.com/${to}`}
+      target="_blank"
+      rel="noreferrer"
+      className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+    >
       {children}
     </a>
   )
@@ -71,7 +76,12 @@ function SetupSteps({ address, onSaved }: { address: string; onSaved: () => void
         <li>Paste the client ID and secret it shows here. Google shows the secret only once.</li>
         <li>
           Once you’re connected,{' '}
-          <a href={INSTANT_EMAIL_GUIDE} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+          <a
+            href={INSTANT_EMAIL_GUIDE}
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+          >
             run one command
           </a>{' '}
           so Gmail tells Harbour the moment an email arrives.

@@ -25,6 +25,7 @@ export default function Sidebar({ onNewNote, adds, onSearch, onCollapse }: Props
   return (
     <SidebarContext.Provider value={state}>
       <aside
+        aria-label="Sidebar"
         {...beside.handlers}
         className="flex w-full shrink-0 flex-col border-r border-line bg-bg pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] md:w-60 md:pt-0 md:pb-0 md:pl-0 short:overflow-y-auto"
       >

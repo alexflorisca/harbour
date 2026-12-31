@@ -26,7 +26,7 @@ export function AutoTags({ item, onOpen }: { item: Item; onOpen: (name: string) 
       </button>
       <button
         onClick={() => takeOff.mutate(t)}
-        className="tap ml-0.5 rounded-lg p-1 opacity-50 hover:opacity-100 md:p-0"
+        className="tap ml-0.5 rounded-lg p-1 opacity-80 hover:opacity-100 md:p-0"
         aria-label={`Remove ${t}`}
       >
         <X size={12} />

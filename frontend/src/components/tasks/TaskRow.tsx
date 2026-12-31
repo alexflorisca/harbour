@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { Swipe, snoozeDates } from '../Swipe'
 import { Check, CornerDownRight, Mail, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { Task } from '../../api'
 import { daysUntil, sinceLabel } from '../../lib/tasks'
 import { itemIcon } from '../../lib/format'
@@ -17,7 +17,7 @@ import { useOpenTask } from './useOpenTask'
 import { useTask } from './useTask'
 import { TaskAsks, WaitChoice } from './Waiting'
 
-export const PRIORITY_RING = ['border-faint', 'border-accent border-2', 'border-accent/60 border-2', 'border-accent/35 border-2']
+export const PRIORITY_RING = ['border-faint', 'border-accent border-2', 'border-accent/75 border-2', 'border-accent/75']
 const WORDS = 'block w-full min-w-0 text-left text-[0.9375rem] break-words md:w-auto md:text-sm'
 
 export function TaskRow({
@@ -43,6 +43,7 @@ export function TaskRow({
   useEffect(() => {
     if (focused) rowRef.current?.scrollIntoView({ block: 'center' })
   }, [focused])
+  const words = useId()
   const [addingSub, setAddingSub] = useState(false)
   const open = () => openTask(task.id)
   const linked = !!task.mentions?.length || hasLinks(task.text)
@@ -79,6 +80,7 @@ export function TaskRow({
       >
         <button
           onClick={toggle}
+          aria-describedby={words}
           aria-label={ticked ? 'Mark not done' : `Mark done${task.priority ? `, priority ${task.priority}` : ''}`}
           className={clsx(
             'tap relative mt-0.5 grid size-[18px] shrink-0 place-items-center rounded-full border transition',
@@ -92,16 +94,17 @@ export function TaskRow({
             {linked ? (
               // A name opens what it names and a phone number calls it; the words around them open the task.
               <div
-                {...row(byKey, task.id)}
-                tabIndex={-1}
+                id={words}
                 onMouseDown={keepsStill}
                 onClick={open}
-                className={clsx(WORDS, ticked && 'text-faint line-through')}
+                className={clsx('under-links', WORDS, ticked && 'text-faint line-through')}
               >
+                <button {...row(byKey, task.id)} aria-label={task.text} className="absolute inset-x-0 -inset-y-0.5" />
                 <TaskLinks task={task} />
               </div>
             ) : (
               <button
+                id={words}
                 {...row(byKey, task.id)}
                 onMouseDown={keepsStill}
                 onClick={open}
@@ -178,6 +181,7 @@ export function TaskRow({
         <button
           onClick={() => drop('Task deleted')}
           aria-label="Delete task"
+          aria-describedby={words}
           className="reveals tap relative rounded-lg p-1 text-faint invisible opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 hover:text-ink"
         >
           <Trash2 size={14} />
@@ -194,6 +198,7 @@ export function TaskRow({
             autoFocus
             enterKeyHint="done"
             placeholder="Subtask"
+            aria-label="Subtask"
             onKeyDown={(e) => {
               const text = e.currentTarget.value.trim()
               if (e.key === 'Enter' && text) {

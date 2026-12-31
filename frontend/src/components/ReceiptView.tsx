@@ -136,6 +136,7 @@ export default function ReceiptView({ item, receipt, onTitle }: { item: Item; re
               onBlur={saveTitle}
               enterKeyHint="done"
               onKeyDown={enterLeaves}
+              data-note-title
               placeholder="Receipt"
               aria-label="Title"
               className={clsx(

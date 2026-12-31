@@ -106,6 +106,7 @@ export function TitleInput({ item, onSave }: { item: Item; onSave: (title: strin
       placeholder="Untitled"
       aria-label="Title"
       enterKeyHint="next"
+      data-note-title
       className="w-full resize-none bg-transparent text-2xl leading-tight font-bold tracking-tight outline-none [field-sizing:content] placeholder:text-faint md:text-3xl"
     />
   )

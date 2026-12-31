@@ -71,6 +71,19 @@ export default function SidePage({
         aria-orientation="vertical"
         aria-label="Resize the side page"
         title="Drag to resize"
+        tabIndex={0}
+        aria-valuenow={Math.round(width)}
+        aria-valuemin={SPLIT_MIN}
+        aria-valuemax={Math.round(maxWidth())}
+        onKeyDown={(e) => {
+          const by = { ArrowLeft: 40, ArrowRight: -40 }[e.key]
+          if (!by) return
+          e.preventDefault()
+          e.stopPropagation()
+          const to = Math.min(maxWidth(), Math.max(SPLIT_MIN, width + by))
+          setWidth(to)
+          setSplitWidth(to)
+        }}
         onPointerDown={startDrag}
         onDoubleClick={() => {
           setWidth(SPLIT_MIN + 120)

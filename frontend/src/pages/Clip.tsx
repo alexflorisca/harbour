@@ -221,6 +221,7 @@ export default function ClipPage() {
               value={manualUrl}
               onChange={(e) => setManualUrl(e.target.value)}
               type="url"
+              aria-label="The page’s address"
               placeholder="https://"
               autoFocus
               className="field"

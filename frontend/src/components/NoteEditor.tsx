@@ -78,7 +78,12 @@ export default function NoteEditor({
     extensions: extensions(qc),
     content,
     editorProps: {
-      attributes: { class: 'prose prose-zinc dark:prose-invert max-w-none prose-p:my-2 prose-headings:tracking-tight' },
+      attributes: {
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': 'Note',
+        class: 'prose prose-zinc dark:prose-invert max-w-none prose-p:my-2 prose-headings:tracking-tight',
+      },
       handleClick: (_view, _pos, event) => {
         const link = (event.target as HTMLElement).closest('a')
         const href = link?.getAttribute('href') ?? ''

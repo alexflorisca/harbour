@@ -138,7 +138,12 @@ export function PasswordForm({
         <p className="rounded-xl bg-raised px-3 py-2.5 text-sm text-muted">
           {provider.how}{' '}
           {provider.link && (
-            <a href={provider.link} target="_blank" rel="noopener noreferrer" className="whitespace-nowrap text-accent hover:underline">
+            <a
+              href={provider.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="whitespace-nowrap text-accent underline decoration-accent/40 underline-offset-2 hover:decoration-accent"
+            >
               How to do that
             </a>
           )}

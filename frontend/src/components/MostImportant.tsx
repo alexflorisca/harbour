@@ -250,7 +250,7 @@ function Row({
             className={clsx(
               'press tap relative grid shrink-0 place-items-center rounded-full border-2 transition',
               big ? 'size-6' : 'size-5',
-              big ? 'border-accent/50 hover:border-accent' : 'border-line hover:border-accent',
+              big ? 'border-accent/80 hover:border-accent' : 'border-faint hover:border-accent',
             )}
           />
           <div className="under-links flex min-w-0 flex-1 items-center gap-2 hover:text-accent">

@@ -49,7 +49,7 @@ export function Tick({ on }: { on: boolean }) {
     <span
       className={clsx(
         'mt-[0.1em] grid size-[1.3em] shrink-0 place-items-center rounded-full border-2 transition',
-        on ? 'scale-105 border-accent bg-accent text-white' : 'border-faint/60',
+        on ? 'scale-105 border-accent bg-accent text-white' : 'border-faint',
       )}
     >
       {on && <Check size={13} strokeWidth={3} className="animate-tick" />}

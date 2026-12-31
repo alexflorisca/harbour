@@ -47,6 +47,7 @@ import { Drawer } from './Drawer'
 import { PageRoutes, type RouteProps } from './PageRoutes'
 import { Stage } from './Stage'
 import { Overlays } from './Overlays'
+import { PageName, SkipToPage } from './PageName'
 import { capitalised, useCreate } from './useCreate'
 import { addressOf, useGoTo, useQuickActions } from './useQuickActions'
 import { closeMenu } from '../lib/openMenu'
@@ -245,6 +246,8 @@ export function Shell() {
     <SearchContext.Provider value={openSearch}>
       <DrawerContext.Provider value={() => setDrawerKey(location.key)}>
         <DropZone onFiles={upload}>
+          <SkipToPage />
+          <PageName />
           <div className="flex h-full overflow-hidden">
             {mobile ? (
               <Drawer open={drawerOpen} onClose={() => setDrawerKey(null)}>

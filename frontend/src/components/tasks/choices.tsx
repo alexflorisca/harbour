@@ -1,9 +1,11 @@
 import clsx from 'clsx'
-import { Clock, Flag, Repeat, X } from 'lucide-react'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Clock, Flag, List, Repeat, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import Choose from '../Choose'
 import { api, type Task } from '../../api'
 import DatePicker from '../DatePicker'
+import { moveTask } from './moveTask'
 import { openPicker } from '../../lib/ios'
 import { daysUntil, dueLabel, REPEAT_CHOICES, repeatLabel } from '../../lib/tasks'
 
@@ -117,6 +119,29 @@ export function PriorityChoice({ task, onChange, shown }: Props) {
       className={clsx('tap items-center gap-1 hover:text-ink', shown ? 'flex' : WAITS)}
     >
       <Flag size={11} /> {task.priority ? PRIORITY_LABEL[task.priority] : 'Priority'}
+    </Choose>
+  )
+}
+
+/** Which list a task is on: the way to move it without dragging. Someone else's list is in their library, so it isn't offered. */
+export function ListChoice({ task }: Pick<Props, 'task'>) {
+  const qc = useQueryClient()
+  const lists = useQuery({ queryKey: ['tasks', 'lists'], queryFn: api.taskLists }).data?.filter((l) => !l.shared_by) ?? []
+  const now = task.list ?? ''
+  const same = (name: string) => name.toLowerCase() === now.toLowerCase()
+  if (!lists.some((l) => !same(l.name))) return null
+  return (
+    <Choose
+      label="List"
+      value={now}
+      options={[
+        ...(lists.some((l) => same(l.name)) ? [] : [{ value: now, label: now || 'No list' }]),
+        ...lists.map((l) => ({ value: same(l.name) ? now : l.name, label: l.name })),
+      ]}
+      onChange={(to) => void moveTask(qc, task, to)}
+      className="tap flex items-center gap-1 hover:text-ink"
+    >
+      <List size={11} /> {now || 'List'}
     </Choose>
   )
 }

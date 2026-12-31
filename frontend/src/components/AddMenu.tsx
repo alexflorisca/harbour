@@ -5,6 +5,7 @@ import type { AddHere } from '../lib/addHere'
 import type { Add, Adds } from '../lib/adds'
 import * as haptics from '../lib/haptics'
 import { useHasCamera } from '../lib/useHasCamera'
+import { useKeepFocus } from '../lib/keepFocus'
 import { useTyping } from '../lib/useTyping'
 import { useSheetSwipe } from '../lib/useSheetSwipe'
 import { useEscape } from '../lib/useKeydown'
@@ -25,6 +26,7 @@ export default function AddMenu({ open, onOpenChange, busy, adds, here }: Props)
   const [scrim, setScrim] = useState<HTMLElement | null>(null)
   useSheetSwipe(panel, scrim, open, close)
   useEscape(close, open)
+  useKeepFocus(panel, open, true)
   const camera = useRef<HTMLInputElement>(null)
   const photos = useRef<HTMLInputElement>(null)
   const files = useRef<HTMLInputElement>(null)
@@ -104,6 +106,7 @@ export default function AddMenu({ open, onOpenChange, busy, adds, here }: Props)
       <div
         ref={setPanel}
         role="dialog"
+        aria-modal={open || undefined}
         aria-label="New"
         inert={!open}
         className={clsx(

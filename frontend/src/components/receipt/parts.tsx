@@ -6,7 +6,7 @@ import { when } from './draft'
 
 /** A field that reads as the text it holds, with a soft background on hover and while typing. */
 export const FIELD =
-  '-mx-1 rounded-lg bg-transparent px-1 outline-none transition-colors placeholder:text-faint hover:bg-raised/70 focus:bg-raised'
+  '-mx-1 min-h-6 rounded-lg bg-transparent px-1 outline-none transition-colors placeholder:text-faint hover:bg-raised/70 focus:bg-raised'
 
 /** Enter leaves a one-line field, which saves it. */
 export function enterLeaves(e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) {

@@ -43,6 +43,7 @@ export function Invites({ me }: { me: string }) {
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
+          aria-label="Email address to invite"
           placeholder="friend@gmail.com"
           className="field flex-1"
         />
