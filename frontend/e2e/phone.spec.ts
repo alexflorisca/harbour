@@ -26,6 +26,8 @@ test('the menu and search stay in reach however far down Home is scrolled', asyn
   const phone = await page.context().newCDPSession(page)
   await phone.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: status } })
   await page.setViewportSize({ width: 412, height: 600 })
+  // Late in the day the tasks would be folded into one line.
+  await page.clock.setSystemTime(new Date(new Date().setHours(10, 0, 0, 0)))
   await page.goto('/home')
   await page.getByRole('button', { name: /^Show \d+ more/ }).tap()
   const menu = page.getByRole('button', { name: 'Open menu' })
@@ -33,13 +35,15 @@ test('the menu and search stay in reach however far down Home is scrolled', asyn
   const before = [await menu.boundingBox(), await search.boundingBox()]
   expect(before[0]!.y).toBeGreaterThanOrEqual(status)
 
-  const scrolled = await menu.evaluate((el) => {
-    let box = el.parentElement!
-    while (getComputedStyle(box).overflowY !== 'auto') box = box.parentElement!
-    box.scrollTop = box.scrollHeight
-    return box.scrollTop
-  })
-  expect(scrolled).toBeGreaterThan(300)
+  const scroll = () =>
+    menu.evaluate((el) => {
+      let box = el.parentElement!
+      while (getComputedStyle(box).overflowY !== 'auto') box = box.parentElement!
+      box.scrollTop = box.scrollHeight
+      return box.scrollTop
+    })
+  // The page grows as the rest of the tasks unfold.
+  await expect.poll(scroll).toBeGreaterThan(300)
   expect([await menu.boundingBox(), await search.boundingBox()]).toEqual(before)
   await search.tap()
   await expect(page.getByRole('dialog')).toBeVisible()

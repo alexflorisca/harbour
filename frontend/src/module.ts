@@ -115,6 +115,30 @@ export interface HomeLine {
   text: string
   rest: string
   to: string
+  /** Whether it also reads after "with", as in "A clear day, with risotto for dinner". */
+  with?: boolean
+}
+
+/** Something small that is done once, or once at a time of day. */
+export interface SmallThing {
+  id: string
+  text: string
+}
+
+/** A module's small things for today, ticked off on Home without opening the module. */
+export interface SmallThings {
+  /** The query they come from, on a day (yyyy-MM-dd). */
+  key: (day: string) => QueryKey
+  load: (day: string) => Promise<unknown>
+  /** What this part of the day is for and isn't done yet. Nothing about what was missed earlier. */
+  toDo: (data: unknown, now: Date) => SmallThing[]
+  /** What was done on the day. */
+  done: (data: unknown, day: string) => SmallThing[]
+  /** Ticks one of `toDo`, or takes that back: shows it at once, and resolves when saved. */
+  tick: (qc: QueryClient, id: string, day: string, done: boolean) => Promise<unknown>
+  /** What they are called, and the page they're all on. */
+  label: string
+  to: string
 }
 
 export interface AppModule {
@@ -141,6 +165,8 @@ export interface AppModule {
   /** A sentence for Home about today, or null for nothing to say. Home stays short, so only for something the day
    * turns on (tonight's dinner), never a count or a summary of the module. */
   homeLine?: (brief: Brief) => HomeLine | null
+  /** Small things to tick off on Home, such as habits. */
+  today?: SmallThings
   /** What the clipper says after saving a page the module took, or null for one it didn't. */
   clipLabel?: (saved: ClipResult) => string | null
   /** All of someone's email, by any of their addresses, for under their details when they're opened. With `few`, only

@@ -97,6 +97,8 @@ test('home and duplicates pages load', async ({ page }) => {
 test('home shows today’s things and leads to the rest of the app', async ({ page, request }) => {
   const today = new Date().toLocaleDateString('en-CA')
   await request.post('/api/tasks', { data: { text: 'Post the parcel', due: today } })
+  // Late in the day it would be in “1 task can wait.”
+  await page.clock.setSystemTime(new Date(`${today}T10:00:00`))
   await page.goto('/home')
   const important = page.getByRole('region', { name: 'Most important today' })
   await expect(important.getByText('Post the parcel')).toBeVisible()

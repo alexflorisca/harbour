@@ -49,7 +49,7 @@ export function room(events: Hours[], now: Date): number {
 }
 
 /** Whether it belongs to today, so it's never offered for another day. */
-const isFixed = (e: Effort, today: string) => !!(e.reminder || e.repeat || e.priority === 1 || e.shared_by || (e.time && e.due === today))
+export const isFixed = (e: Effort, today: string) => !!(e.reminder || e.repeat || e.priority === 1 || e.shared_by || (e.time && e.due === today))
 
 export interface Plan<T> {
   /** Everything, with what to do today first. */

@@ -105,6 +105,15 @@ def test_why_a_booking_was_not_added_is_said_in_words(calendar, client, monkeypa
     assert not client.get("/api/reminders").json()[0]["calendar_link"]
 
 
+def test_tomorrow_has_its_own_events_and_bookings(calendar, client):
+    tomorrow = date.today() + timedelta(days=1)
+    _reminder(client, "r3", tomorrow.isoformat(), "Appointment with Clinic · 2:45pm")
+    body = client.get("/api/calendar/tomorrow").json()
+    assert body["connected"] and "Appointment with Clinic" in [e["title"].split(" · ")[0] for e in body["events"]]
+    assert len(calendar) == 1 and tomorrow.isoformat() in str(calendar[0][2])
+    assert all("Clinic" not in e["title"] for e in client.get("/api/calendar/today").json()["events"])
+
+
 def test_without_calendar_today_still_loads(client, monkeypatch):
     monkeypatch.setattr(gcal, "accounts", lambda: [])
     today = client.get("/api/calendar/today").json()

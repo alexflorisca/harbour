@@ -1,6 +1,6 @@
 import type { Query, QueryClient, QueryKey } from '@tanstack/react-query'
 import type { Brief, Capabilities, ListParams, Task } from '../api'
-import { EVERYONE } from '../lib/people'
+import { BIRTHDAYS, EVERYONE } from '../lib/people'
 import { modules } from '../modules'
 import { readAll, savedFor, saveFor, wipe, write } from './store'
 
@@ -25,6 +25,7 @@ const kept = (): QueryKey[] =>
     ['calendar'],
     // Everyone, but not who each search found.
     [...EVERYONE, ''],
+    BIRTHDAYS,
     ['meetings', 'today'],
     ['item'],
     ...modules.flatMap((m) => m.offline?.keep ?? []),

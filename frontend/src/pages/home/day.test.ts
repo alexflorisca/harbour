@@ -4,7 +4,19 @@ import type { CalendarEvent, Reminder, Task } from '../../api'
 import { inChosenOrder } from '../../components/MostImportant'
 import { eventPage } from '../../lib/events'
 import { along } from '../../lib/light'
-import { daySentences, forToday, moveLabel, stillToCome, suggestedOrder, type Piece } from './day'
+import {
+  besideEvent,
+  daySentences,
+  doneThings,
+  doneWords,
+  firstTomorrow,
+  forToday,
+  moveLabel,
+  startOf,
+  stillToCome,
+  suggestedOrder,
+  type Piece,
+} from './day'
 
 const day = (n: number) => format(addDays(new Date(), n), 'yyyy-MM-dd')
 const task = (id: string, due: number, more: Partial<Task> = {}) => ({ id, due: day(due), priority: 0, parent_id: null, ...more }) as Task
@@ -18,7 +30,7 @@ const holiday = event('Bank holiday', '00:00', '00:00', { all_day: true })
 
 const read = (pieces: Piece[][]) => pieces.map((s) => s.map((p) => (typeof p === 'string' ? p : p.text)).join(''))
 const say = (now: string, more: Partial<Parameters<typeof daySentences>[0]> = {}) =>
-  read(daySentences({ now: at(now), events: [], calendar: true, due: 0, done: 0, lines: [], ...more }))
+  read(daySentences({ now: at(now), events: [], calendar: true, due: 0, done: [], lines: [], ...more }))
 
 describe('Home', () => {
   it('mentions a call there is time for, as part of the day', () => {
@@ -66,49 +78,131 @@ describe('the day in a few sentences', () => {
   const lunch = event('Lunch with Sam', '13:00', '14:00')
   const dentist = event('Dentist', '15:20', '16:00')
   const choir = event('Choir', '19:00', '21:00')
+  const run = event('School run', '08:30', '08:50')
+  const dinner = { text: 'Mushroom risotto', rest: ' for dinner', to: '/?item=r', with: true }
+  const trip = { text: 'Lisbon', rest: ' until Monday', to: '/trip' }
+  const done = (...texts: string[]) => texts.map((text) => ({ text, to: '/tasks' }))
 
-  it('names what is next and counts the rest, whatever order they come in', () => {
-    expect(say('10:00', { events: [choir, dentist, lunch] })).toEqual(['Lunch with Sam at 13:00, and 2 more after that.'])
-    expect(say('10:00', { events: [lunch] })).toEqual(['Lunch with Sam at 13:00.'])
+  it('says how long a busy day lasts, and leaves the names to the list', () => {
+    expect(say('08:00', { events: [dentist, run, lunch] })).toEqual(['Busy until 16:00, then the rest of the day is yours.'])
+    // One that ends late leaves no rest of the day.
+    expect(say('10:00', { events: [choir, dentist, lunch] })).toEqual(['3 things on today.'])
   })
 
-  it('counts down the last hour', () => {
-    expect(say('12:01', { events: [lunch] })).toEqual(['Lunch with Sam in 59 minutes.'])
-    expect(say('12:59', { events: [lunch] })).toEqual(['Lunch with Sam in 1 minute.'])
-    expect(say('12:00', { events: [lunch] })).toEqual(['Lunch with Sam at 13:00.'])
+  it('counts a few, and says once some are over', () => {
+    expect(say('08:00', { events: [lunch, dentist] })).toEqual(['2 things on today, and free from 16:00.'])
+    expect(say('08:00', { events: [lunch] })).toEqual(['One thing on today.'])
+    expect(say('14:30', { events: [lunch, dentist] })).toEqual(['One thing left on today.'])
+    const late = event('Night train', '16:00', '23:00', { end: '2026-12-23T07:00:00' })
+    expect(say('14:30', { events: [dentist, late] })).toEqual(['2 things on today.'])
   })
 
-  it('says when what is on ends, then what follows', () => {
-    expect(say('13:00', { events: [lunch, dentist] })).toEqual(['Lunch with Sam until 14:00.', 'Then Dentist at 15:20.'])
-    const late = event('Night train', '22:00', '23:00', { end: '2026-12-23T07:00:00' })
-    expect(say('22:30', { events: [late] })).toEqual(['Night train until tomorrow.'])
-  })
-
-  it('leaves out what has ended', () => {
-    expect(say('16:00', { events: [lunch, dentist], due: 1 })).toEqual(['Nothing else in the calendar today.'])
+  it('calls a day with little to do clear', () => {
+    expect(say('10:00')).toEqual(['A clear day.'])
+    expect(say('10:00', { due: 3 })).toEqual(['A clear day.'])
+    expect(say('10:00', { due: 4 })).toEqual(['Nothing in the calendar today.'])
+    expect(say('16:30', { events: [lunch] })).toEqual(['The rest of the day is yours.'])
+    expect(say('16:30', { events: [lunch], due: 4 })).toEqual(['Nothing else in the calendar today.'])
   })
 
   it('leaves all-day events out', () => {
     expect(say('10:00', { events: [holiday] })).toEqual(['A clear day.'])
-    expect(say('10:00', { events: [holiday, dentist] })).toEqual(['Dentist at 15:20.'])
+    expect(say('10:00', { events: [holiday, dentist] })).toEqual(['One thing on today.'])
     // Nor does it say the calendar is empty, which it isn't.
     expect(say('10:00', { events: [holiday], due: 1 })).toEqual([])
   })
 
-  it('calls a day clear only with nothing in it at all', () => {
-    expect(say('10:00')).toEqual(['A clear day.'])
-    expect(say('18:00', { events: [lunch], done: 2 })).toEqual(['A clear evening.', '2 things done today.'])
-    expect(say('18:00', { events: [lunch], shop: true })).toEqual(['A clear evening.', 'Food shop done.'])
-    expect(say('10:00', { due: 2 })).toEqual(['Nothing in the calendar today.'])
-  })
-
-  it('doesn’t call the calendar empty when it couldn’t be asked', () => {
+  it('doesn’t call the day empty when the calendar couldn’t be asked', () => {
     expect(say('10:00', { due: 2, calendar: false })).toEqual([])
+    expect(say('19:00', { due: 2, calendar: false })).toEqual([])
   })
 
-  it('ends with what modules have to say', () => {
-    const lines = [{ text: 'Mushroom risotto', rest: ' for dinner', to: '/?item=r' }]
-    expect(say('10:00', { events: [dentist], lines })).toEqual(['Dentist at 15:20.', 'Mushroom risotto for dinner.'])
+  it('says what’s for dinner, as part of a clear day', () => {
+    expect(say('10:00', { events: [dentist], lines: [dinner] })).toEqual(['One thing on today.', 'Mushroom risotto for dinner.'])
+    expect(say('10:00', { lines: [dinner] })).toEqual(['A clear day, with mushroom risotto for dinner.'])
+    expect(say('17:30', { lines: [dinner] })).toEqual(['The evening is yours, with mushroom risotto for dinner.'])
+    expect(say('19:30', { lines: [dinner] })).toEqual(['The evening is yours.'])
+  })
+
+  it.each(['Thai green curry', 'Beef Wellington', 'Nana’s stew', 'BBQ ribs'])('keeps the capital of %s', (text) => {
+    expect(say('10:00', { lines: [{ ...dinner, text }] })).toEqual([`A clear day, with ${text} for dinner.`])
+  })
+
+  it('has no clear days on a trip', () => {
+    expect(say('10:00', { lines: [trip] })).toEqual(['Nothing in the calendar today.', 'Lisbon until Monday.'])
+  })
+
+  it('looks back on what was done in the evening', () => {
+    expect(say('19:00', { done: done('Stretch') })).toEqual(['Stretch done, and the evening is yours.'])
+    expect(say('16:00', { done: done('Stretch') })).toEqual(['A clear day.'])
+    expect(say('19:00', { done: done('Food shop', 'Ring the plumber', 'Stretch', 'Read'), due: 9 })).toEqual([
+      'That was a good day.',
+      'Food shop, Ring the plumber and 2 more done.',
+    ])
+  })
+
+  it('says nothing about little or nothing being done', () => {
+    expect(say('19:00', { due: 6 })).toEqual(['The evening is yours.'])
+  })
+
+  it('doesn’t give away an evening with something on', () => {
+    const events = [lunch, choir]
+    expect(say('18:00', { events, done: done('Stretch') })).toEqual(['Stretch done.', 'One thing left on today.'])
+    expect(say('18:00', { events, done: done('a', 'b', 'c', 'd') })[0]).toBe('A good day so far.')
+  })
+
+  it('says good night', () => {
+    expect(say('22:30')).toEqual(['Sleep well.'])
+    expect(say('22:30', { done: done('Stretch') })).toEqual(['Stretch done.', 'Sleep well.'])
+  })
+})
+
+describe('what was done', () => {
+  const words = (...texts: string[]) => read([doneWords(texts.map((text) => ({ text, to: '/' })))])[0]
+
+  it('names up to three, or two and how many more', () => {
+    expect(words('A')).toBe('A done')
+    expect(words('A', 'B')).toBe('A and B done')
+    expect(words('A', 'B', 'C')).toBe('A, B and C done')
+    expect(words('A', 'B', 'C', 'D')).toBe('A, B and 2 more done')
+  })
+
+  it('reads as words, and not at length', () => {
+    expect(words('Call @Sam Reed.')).toBe('Call Sam Reed done')
+    expect(words('Write to the council about the bins on the corner')).toBe('Write to the council about the bins on… done')
+  })
+
+  it('takes tasks and habits by turns after the food shop, without the steps of a task', () => {
+    const tasks = [
+      task('a', 0, { text: 'A' }),
+      task('step', 0, { text: 'Step', parent_id: 'a' }),
+      task('b', 0, { text: 'B', parent_id: 'open' }),
+    ]
+    const small = [{ text: 'Stretch', to: '/habits' }]
+    expect(doneThings(tasks, true, small).map((d) => d.text)).toEqual(['Food shop', 'A', 'Stretch', 'B'])
+  })
+})
+
+describe('the list of what is still to come', () => {
+  const lunch = event('Lunch with Sam', '13:00', '14:00', { location: 'Corner Café, 1 High Street' })
+
+  it('says when, and what helps beside it', () => {
+    const says = (now: string, e = lunch) => [startOf(e, at(now)), besideEvent(e, at(now))]
+    expect(says('10:00')).toEqual(['13:00', 'Corner Café'])
+    expect(says('12:40')).toEqual(['13:00', 'in 20 minutes'])
+    expect(says('12:59')).toEqual(['13:00', 'in 1 minute'])
+    expect(says('13:00')).toEqual(['Now', 'until 14:00'])
+    expect(says('10:00', { ...lunch, location: 'https://call.example.com/x' })).toEqual(['13:00', ''])
+    expect(says('10:00', { ...lunch, location: null })).toEqual(['13:00', ''])
+    expect(says('13:30', { ...lunch, end: '2026-12-23T07:00:00' })).toEqual(['Now', 'until tomorrow'])
+  })
+
+  it('finds what tomorrow starts with', () => {
+    const on = (title: string, start: string) =>
+      event(title, '09:00', '10:00', { start: `2026-12-${start}:00`, end: '2026-12-23T23:00:00' })
+    const events = [holiday, on('Night train', '22T22:00'), on('Later', '23T11:00'), on('School run', '23T08:30')]
+    expect(firstTomorrow(events, at('19:00'))?.title).toBe('School run')
+    expect(firstTomorrow([holiday], at('19:00'))).toBeUndefined()
   })
 
   it('opens everything over the calendar, a booking from an email too', () => {
