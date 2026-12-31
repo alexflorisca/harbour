@@ -91,14 +91,16 @@ export function BoatsAtSides({ main, near }: { main: HTMLElement | null; near: B
     <Afloat main={main} aria-label="People you emailed lately">
       {(v) =>
         near.map((b, i) => {
+          // Where there's less room they are smaller and further apart in depth, but a name can still be read.
           const [x, down, size] = AT_SIDES[i](v)
+          const room = Math.min(1, v.side / 270)
           return (
             <Link
               key={b.person.id}
               to={contactPage(b.person.id)}
               aria-label={b.person.name ?? b.name}
               className="press boat-behind absolute h-[76px] w-[84px] origin-[50%_74%]"
-              style={{ left: x - 42, top: v.horizon + down - 56, scale: String(size * Math.min(1, v.side / 330)), zIndex: 5 - i }}
+              style={{ left: x - 42, top: v.horizon + down * (2 - room) - 56, scale: String(Math.max(0.75, size * room)), zIndex: 5 - i }}
             >
               <Sailing name={b.name} />
             </Link>
