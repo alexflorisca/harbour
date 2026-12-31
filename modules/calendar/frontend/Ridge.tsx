@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { format, parseISO } from 'date-fns'
-import { Backdrop } from '@/components/Backdrop'
+import { Backdrop, type View } from '@/components/Backdrop'
 import { plural } from '@/lib/format'
 import type { Day } from './api'
 import { dayName } from './dates'
@@ -84,18 +84,20 @@ export function Ridge({
 const LEFT = 4
 
 /** The same hills behind the whole page, on a wide window: four days on the left and the rest on the right, so that none
- * is behind the list. */
+ * is behind the list. In a band across the top there's nothing between them. */
 export function RidgeBehind({ main, days }: { main: HTMLElement | null; days: Day[] }) {
-  const sides = [
-    { from: 0, days: days.slice(0, LEFT), fade: 'to right, #000 55%, transparent' },
-    { from: LEFT, days: days.slice(LEFT), fade: 'to left, #000 55%, transparent' },
-  ].filter((s) => s.days.length)
+  const all = [{ from: 0, days, fade: undefined }]
+  const split = [
+    { from: 0, days: days.slice(0, LEFT), fade: 'linear-gradient(to right, #000 55%, transparent)' },
+    { from: LEFT, days: days.slice(LEFT), fade: 'linear-gradient(to left, #000 55%, transparent)' },
+  ]
+  const parts = (v: View) => (v.top ? all : split).filter((s) => s.days.length)
   return (
     <Backdrop
       main={main}
       horizon={0.84}
       behind={(v) =>
-        sides.map((s) => (
+        parts(v).map((s) => (
           <svg
             key={s.from}
             viewBox={`${s.from * 100} 0 ${s.days.length * 100} 100`}
@@ -103,10 +105,10 @@ export function RidgeBehind({ main, days }: { main: HTMLElement | null; days: Da
             className="absolute"
             style={{
               left: s.from ? v.right : 0,
-              width: v.side,
-              height: v.h * 0.2,
+              width: v.top ? v.w : v.side,
+              height: v.top ? 96 : v.h * 0.2,
               bottom: v.h - v.horizon - 1,
-              maskImage: `linear-gradient(${s.fade})`,
+              maskImage: s.fade,
             }}
           >
             <path className="backdrop-day-far" d={far(days)} />
@@ -116,11 +118,11 @@ export function RidgeBehind({ main, days }: { main: HTMLElement | null; days: Da
       }
     >
       {(v) =>
-        sides.map((s) => (
+        parts(v).map((s) => (
           <div
             key={s.from}
             className="absolute flex text-center text-xs text-muted"
-            style={{ left: s.from ? v.right : 0, width: v.side, top: v.horizon + 14 }}
+            style={{ left: s.from ? v.right : 0, width: v.top ? v.w : v.side, top: v.horizon + 14 }}
           >
             {s.days.map((d) => (
               <span key={d.day} className="flex-1">

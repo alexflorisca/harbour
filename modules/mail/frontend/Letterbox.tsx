@@ -82,12 +82,12 @@ export function LetterboxBehind({ main, v }: { main: HTMLElement | null; v?: Inb
     <Backdrop main={main} hills={1} sun={(p) => ({ x: p.side * 0.5 })}>
       {(p) => {
         // Closer to the edge of a narrow side, but never cut off by it.
-        const size = Math.min(3.4, p.side / 90)
+        const size = Math.min(3.4 * p.grow, p.side / 90)
         return (
           <Drawing>
             <Quay v={p} on="right" />
             {v && (
-              <g transform={`translate(${p.right + p.side * 0.36} ${p.horizon + QUAY - 42 * size}) scale(${size})`}>
+              <g transform={`translate(${p.right + p.side * (p.top ? 0.45 : 0.36)} ${p.horizon + QUAY - 42 * size}) scale(${size})`}>
                 <Box full={envelopes(v)} />
               </g>
             )}
