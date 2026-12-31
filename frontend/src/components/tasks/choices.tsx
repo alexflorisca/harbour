@@ -24,7 +24,14 @@ interface Props {
 export const WAITS =
   'reveals hidden group-focus-within:flex group-hover:flex md:invisible md:order-last md:flex md:group-focus-within:visible md:group-hover:visible'
 
+/** Its icon: beside its words on a phone, and big enough to stand alone on desktop. */
+export const WAITS_ICON = 'size-[11px] md:size-[13px]'
+
 const PRIORITY_LABEL = ['No priority', 'Priority 1', 'Priority 2', 'Priority 3']
+
+/** The words of something that waits: beside its icon on a phone. In a row on desktop the icon says it, with the words on hover,
+ * so that all of them fit beside a task of ordinary length rather than leaving an empty line under it. */
+export const Waits = ({ children }: { children: string }) => <span className="md:sr-only">{children}</span>
 
 /** When a task is due, opening the date picker. `quiet` when something else on the page says it. */
 export function DueDate({ task, onChange, quiet, shown }: Props & { quiet?: boolean }) {
@@ -66,14 +73,14 @@ export function TimeChoice({ task, onChange, shown }: Props) {
   if (task.done && !task.time) return null
   return (
     <span className={clsx('relative items-center gap-1', task.time || shown ? 'flex' : WAITS)}>
-      <button onClick={open} className="tap flex items-center gap-1 hover:text-ink">
-        {!task.time && <Clock size={11} />} {task.time ?? 'Time'}
+      <button onClick={open} title={task.time || shown ? undefined : 'Time'} className="tap flex items-center gap-1 hover:text-ink">
+        {!task.time && <Clock className={shown ? 'size-[11px]' : WAITS_ICON} />} {task.time ?? (shown ? 'Time' : <Waits>Time</Waits>)}
       </button>
       {task.time && !task.done && (
         <button
           onClick={() => onChange({ time: null })}
           aria-label="Remove time"
-          className={clsx('tap relative hover:text-ink', !shown && WAITS)}
+          className={clsx('tap relative hover:text-ink', !shown && WAITS, !shown && 'md:absolute md:left-full')}
         >
           <X size={11} />
         </button>
@@ -99,9 +106,11 @@ export function RepeatChoice({ task, onChange, shown }: Props) {
       value={task.repeat ?? ''}
       options={[{ value: '', label: 'Doesn’t repeat' }, ...choices.map((r) => ({ value: r, label: repeatLabel(r) }))]}
       onChange={(repeat) => onChange({ repeat: repeat || null })}
+      title={task.repeat || shown ? undefined : 'Repeat'}
       className={clsx('tap items-center gap-1 hover:text-ink', task.repeat || shown ? 'flex' : WAITS)}
     >
-      <Repeat size={11} /> {task.repeat ? repeatLabel(task.repeat) : 'Repeat'}
+      <Repeat className={task.repeat || shown ? 'size-[11px]' : WAITS_ICON} />{' '}
+      {task.repeat ? repeatLabel(task.repeat) : shown ? 'Repeat' : <Waits>Repeat</Waits>}
     </Choose>
   )
 }
@@ -114,9 +123,11 @@ export function PriorityChoice({ task, onChange, shown }: Props) {
       value={task.priority}
       options={PRIORITY_LABEL.map((label, p) => ({ value: p, label }))}
       onChange={(priority) => onChange({ priority })}
+      title={shown ? undefined : PRIORITY_LABEL[task.priority]}
       className={clsx('tap items-center gap-1 hover:text-ink', shown ? 'flex' : WAITS)}
     >
-      <Flag size={11} /> {task.priority ? PRIORITY_LABEL[task.priority] : 'Priority'}
+      <Flag className={shown ? 'size-[11px]' : WAITS_ICON} />{' '}
+      {shown ? (task.priority ? PRIORITY_LABEL[task.priority] : 'Priority') : <Waits>{task.priority ? PRIORITY_LABEL[task.priority] : 'Priority'}</Waits>}
     </Choose>
   )
 }

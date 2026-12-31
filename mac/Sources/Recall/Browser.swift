@@ -18,7 +18,7 @@ final class Browser: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDel
             config.userContentController.add(messages, name: "recall")
             // Tells the page what this app can do that a browser can't, so an older app is never asked for more.
             config.userContentController.addUserScript(WKUserScript(
-                source: "window.harbourMac = {meetings: 1}", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+                source: "window.harbourMac = {meetings: 2}", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()

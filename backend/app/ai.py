@@ -122,6 +122,18 @@ def model(p: Provider | None = None) -> str:
     return os.environ.get(f"HARBOUR_AI_MODEL_{p.id.upper()}") or p.default_model
 
 
+# Reads a short request as well as the default does, in a third of the time (scripts/quick_add_check.py).
+QUICK_CLAUDE = "claude-sonnet-5-6"
+
+
+def quick_model() -> str:
+    """The model for something short that someone is waiting for. One they chose themselves is used for that too."""
+    p = provider()
+    if p.kind not in ("anthropic", "claude_code") or kv_get(f"ai_model:{p.id}") or "ai_model" in get_settings().model_fields_set:
+        return model(p)
+    return QUICK_CLAUDE
+
+
 def set_model(pid: str, name: str | None) -> None:
     kv_set(f"ai_model:{pid}", (name or "").strip() or None)
 
@@ -275,14 +287,53 @@ def _client():
 FALLBACK = {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
 
 
+def _around(system: str, schema: dict) -> dict:
+    return {"model": model(), "system": system, "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": schema}}}
+
+
+def _in_words(system: str, schema: dict) -> dict:
+    """The same with the schema in the instructions. Claude Code follows a schema by taking a second turn, which is slower,
+    and may leave out fields that don't apply here, which there would be no telling a provider with a schema of its own."""
+    def loose(part):
+        if isinstance(part, list):
+            return [loose(x) for x in part]
+        return {k: loose(v) for k, v in part.items() if k != "required"} if isinstance(part, dict) else part
+
+    return {"model": quick_model(), "output_config": {"effort": "low"}, "system": (
+        f"{system}\n\nAnswer with JSON alone, with nothing before or after it, that follows this schema. Leave out every field "
+        f"that doesn't apply.\n{json.dumps(loose(schema))}")}
+
+
+def expect_quick(*, system: str, schema: dict) -> None:
+    """Gets the AI ready for an `ask_quick` with the same system and schema, where that saves time: only Claude Code has to start."""
+    if provider().kind == "claude_code" and available():
+        from . import claude_code
+
+        claude_code.prepare(**_in_words(system, schema))
+
+
+def ask_quick(*, system: str, content: str, schema: dict, max_tokens: int) -> Any:
+    """`ask_json` for something short that someone is waiting for. Fields that don't apply may be left out of the answer."""
+    if provider().kind != "claude_code":
+        return ask_json(system=system, content=content, schema=schema, max_tokens=max_tokens, quick=True)
+    said = text_of(client().messages.create(**_in_words(system, schema), max_tokens=max_tokens, messages=[{"role": "user", "content": content}]))
+    try:
+        found = json.loads(said[said.index("{"):said.rindex("}") + 1])
+        if set(schema["required"]) <= set(found):
+            return found
+    except ValueError:
+        pass
+    log.warning("the AI's quick answer wasn't what was asked for, so it is asked again with a schema")
+    return ask_json(system=system, content=content, schema=schema, max_tokens=max_tokens)
+
+
 def ask_json(*, system: str, content: str | list[dict], schema: dict, max_tokens: int, fallback: bool = True,
-             read_cut_off: bool = False) -> Any:
+             read_cut_off: bool = False, quick: bool = False) -> Any:
     """The AI's answer as JSON that follows a schema. None when it declined or ran out of room, unless
-    `read_cut_off`: then whatever it said is read, which raises ValueError when that isn't whole."""
-    request = {
-        "model": model(), "max_tokens": max_tokens, "system": system, "messages": [{"role": "user", "content": content}],
-        "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": schema}},
-    }
+    `read_cut_off`: then whatever it said is read, which raises ValueError when that isn't whole. `quick` uses `quick_model`."""
+    request = {**_around(system, schema), "max_tokens": max_tokens, "messages": [{"role": "user", "content": content}]}
+    if quick:
+        request["model"] = quick_model()
     response = (client().beta.messages.create(**request, **FALLBACK) if fallback else client().messages.create(**request))
     if not read_cut_off and response.stop_reason in ("refusal", "max_tokens"):
         log.warning("the AI stopped early: %s", response.stop_reason)

@@ -23,7 +23,7 @@ export function Month({ o, behind }: { o: Overview; behind?: boolean }) {
     try {
       await api.skip(u.id, u.day)
       refresh()
-      toast(`${u.name} left out this time`, { action: { label: 'Undo', onClick: () => api.skip(u.id, u.day, false).then(refresh) } })
+      toast(`${u.name} left out this time`, { action: { label: 'Undo', onClick: () => void api.skip(u.id, u.day, false).then(refresh, showError) } })
     } catch (e) {
       showError(e)
     }
@@ -48,12 +48,12 @@ export function Month({ o, behind }: { o: Overview; behind?: boolean }) {
         {o.pace && <p className="mt-0.5 text-sm text-muted">{PACE[o.pace]}</p>}
         {tide && <Tide {...tide} />}
         {o.basis === 'balance' && (
-          <AddsUp>
+          <AddsUp apart={!tide}>
             <FromBalance o={o} />
           </AddsUp>
         )}
         {o.basis === 'income' && o.income > 0 && (
-          <AddsUp>
+          <AddsUp apart={!tide}>
             <div className="mt-2 flex h-2 overflow-hidden rounded-full bg-raised" aria-hidden>
               {parts.map((p) => (
                 <span
@@ -173,14 +173,14 @@ export function Month({ o, behind }: { o: Overview; behind?: boolean }) {
 }
 
 /** Where the figure comes from, a tap away: the page leads with the one number. */
-function AddsUp({ children }: { children: ReactNode }) {
+function AddsUp({ apart, children }: { apart: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   return (
     <>
       <button
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="tap relative flex items-center gap-1 text-xs text-muted transition hover:text-ink"
+        className={clsx('tap relative flex items-center gap-1 text-xs text-muted transition hover:text-ink', apart && 'mt-3')}
       >
         How it adds up
         <ChevronRight size={13} className={clsx('transition-transform duration-300 ease-spring', open && 'rotate-90')} />

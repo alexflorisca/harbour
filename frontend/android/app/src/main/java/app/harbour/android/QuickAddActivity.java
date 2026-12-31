@@ -101,6 +101,9 @@ public class QuickAddActivity extends CommandActivity {
             else read();
         });
         setStage(Stage.IDLE);
+        // So the AI has started by the time there is something to ask it.
+        Context app = getApplicationContext();
+        new Thread(() -> RecallServer.postJson(app, "/api/typed/ready", new JSONObject(), 10000)).start();
         if (Dictation.available(this)) {
             speak();
         } else {

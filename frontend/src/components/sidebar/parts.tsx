@@ -8,6 +8,7 @@ export function NavItem({
   label,
   count,
   active,
+  expanded,
   trailing,
   beside,
   onClick,
@@ -16,6 +17,8 @@ export function NavItem({
   label: string
   count?: number
   active?: boolean
+  /** For one that opens and closes what's under it. */
+  expanded?: boolean
   trailing?: ReactNode
   /** Can open side by side (Shift-click, right-click): notes and pages, never notebooks or other lists. */
   beside?: boolean
@@ -26,6 +29,7 @@ export function NavItem({
       onClick={onClick}
       data-nav={beside ? '' : undefined}
       aria-current={active ? 'page' : undefined}
+      aria-expanded={expanded}
       className={clsx(
         'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[0.9375rem] transition md:gap-2.5 md:rounded-lg md:py-1.5 md:text-sm',
         active ? 'bg-accent-soft font-medium text-accent' : 'text-muted hover:bg-raised hover:text-ink',
@@ -97,7 +101,15 @@ export function Folder({
 }) {
   return (
     <div>
-      <NavItem icon={icon} label={label} active={!open && active} count={open ? undefined : count} trailing={<Chevron open={open} />} onClick={onToggle} />
+      <NavItem
+        icon={icon}
+        label={label}
+        expanded={open}
+        active={!open && active}
+        count={open ? undefined : count}
+        trailing={<Chevron open={open} />}
+        onClick={onToggle}
+      />
       <Collapse open={open} className={className}>
         {children}
       </Collapse>

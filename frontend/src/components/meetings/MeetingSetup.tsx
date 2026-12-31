@@ -3,7 +3,7 @@ import { Mic, MonitorSpeaker, Upload } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { api, type CalendarEvent } from '../../api'
+import { api, ApiError, type CalendarEvent } from '../../api'
 import { canRecordCall, mac } from '../../lib/meetings'
 import { describeError } from '../../lib/recording'
 import SheetHeader from '../SheetHeader'
@@ -15,11 +15,13 @@ import { macRecordsCall, micAndCall, shareCall, type Session } from './recording
 export function MeetingSetup({
   event,
   now,
+  byItself = false,
   onClose,
   onStarted,
 }: {
   event: CalendarEvent | null
   now: boolean
+  byItself?: boolean
   onClose: () => void
   onStarted: (s: Session) => void
 }) {
@@ -32,7 +34,7 @@ export function MeetingSetup({
   const fileInput = useRef<HTMLInputElement>(null)
 
   const makeNote = async () => {
-    const note = await api.newMeeting({ title: title.trim(), event })
+    const note = await api.newMeeting({ title: title.trim(), event, by_itself: byItself })
     qc.setQueryData(['item', note.id], note)
     qc.invalidateQueries({ queryKey: ['items'] })
     qc.invalidateQueries({ queryKey: ['meetings'] })
@@ -71,6 +73,8 @@ export function MeetingSetup({
     } catch (e) {
       streams.forEach((s) => s.getTracks().forEach((t) => t.stop()))
       setBusy(false)
+      // Another Mac was quicker.
+      if (byItself && e instanceof ApiError && e.status === 409) return onClose()
       // Choosing Cancel in the screen picker isn't an error.
       if (e instanceof Error && e.name === 'NotAllowedError' && withCall && !streams.length) return
       setError(describeError(e))

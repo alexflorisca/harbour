@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, format, parseISO } from 'date-fns'
 import type { Task } from '../api'
+import { saysYear } from './year'
 
 /** Days from today to a YYYY-MM-DD date: negative when overdue. */
 export const daysUntil = (due: string) => differenceInCalendarDays(parseISO(due), new Date())
@@ -7,7 +8,7 @@ export const daysUntil = (due: string) => differenceInCalendarDays(parseISO(due)
 /** Whether two names are the same list. */
 export const sameName = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
-/** "Today", "Tomorrow", "Fri", "14 Dec" or "14 Dec 2027": as short as is still clear. */
+/** "Today", "Tomorrow", "Fri", "14 Dec" or "14 Oct 2027" when that is far off: as short as is still clear. */
 export function dueLabel(due: string): string {
   const days = daysUntil(due)
   const d = parseISO(due)
@@ -15,12 +16,12 @@ export function dueLabel(due: string): string {
   if (days === 1) return 'Tomorrow'
   if (days === -1) return 'Yesterday'
   if (days > 1 && days < 7) return format(d, 'EEE')
-  return format(d, d.getFullYear() === new Date().getFullYear() ? 'd MMM' : 'd MMM yyyy')
+  return format(d, saysYear(d) ? 'd MMM yyyy' : 'd MMM')
 }
 
-/** "14 October", or "October 2025" for another year. */
+/** "14 October", or "October 2025" once that is long ago. */
 export const sinceLabel = (day: string) =>
-  format(parseISO(day), parseISO(day).getFullYear() === new Date().getFullYear() ? 'd MMMM' : 'MMMM yyyy')
+  format(parseISO(day), saysYear(parseISO(day)) ? 'MMMM yyyy' : 'd MMMM')
 
 /** When a task is for: "Today, 15:00", or only the day when it has no time. */
 export const whenLabel = (t: { due: string | null; time?: string | null }) =>

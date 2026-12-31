@@ -132,8 +132,9 @@ function waits(el: HTMLElement) {
 }
 
 function isStop(el: HTMLElement) {
-  if (el.matches(':disabled, [role="dialog"], [aria-hidden="true"]') || (el.tabIndex < 0 && !el.matches('[data-row]')) || !seen(el))
-    return false
+  // The sidebar's entries are marked as rows too, for dragging, but what takes the focus is the button in one.
+  const takesFocus = el.tabIndex >= 0 || el.matches('[data-row][tabindex]')
+  if (!takesFocus || el.matches(':disabled, [role="dialog"], [aria-hidden="true"]') || !seen(el)) return false
   const { width, height } = el.getBoundingClientRect()
   // Files are chosen by a button that stands for their box, which is a dot or can't be seen.
   return width > 3 && height > 3 && (el.checkVisibility?.({ visibilityProperty: true }) ?? true) && !waits(el)
@@ -150,7 +151,11 @@ const stopsIn = (place: Element) => {
 
 // A button pressed with the mouse keeps the focus without showing it, so to anyone looking nothing is picked.
 let clicked: Element | null = null
-if (typeof window !== 'undefined') window.addEventListener('click', (e) => e.detail > 0 && (clicked = document.activeElement), true)
+if (typeof window !== 'undefined') {
+  window.addEventListener('click', (e) => e.detail > 0 && (clicked = document.activeElement), true)
+  // Once the focus has gone on from it, coming back by the keys picks it like anything else.
+  window.addEventListener('focusin', () => (clicked = null), true)
+}
 
 /** The things on one line in the order they're read, for a row with buttons that show once it's picked (`reveals`).
  * They can be under its words, so ← and → go through them all. Null past the ends, and undefined for any other row. */
@@ -176,7 +181,9 @@ function tickOf(el: HTMLElement): HTMLElement | null {
 export function onStop(): HTMLElement | null {
   const el = document.activeElement as HTMLElement | null
   if (!el || el === document.body || !el.matches(STOPS) || el.matches('[role="dialog"]')) return null
-  if (el === clicked && !takesText(el) && !el.matches('[data-row]')) return null
+  // In the sidebar only what opened a page hands the keys to it: a folder opened with the mouse is gone on from.
+  const stays = takesText(el) || el.matches('[data-row], aside :is(:not([aria-current]), [aria-expanded])')
+  if (el === clicked && !stays) return null
   const over = topmost()
   return over ? (over.contains(el) ? el : null) : el.closest(PARTS) ? el : null
 }

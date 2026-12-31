@@ -65,6 +65,10 @@ Ask the AI only through `ai.ask_json` or `ai.client()`, which cut private detail
 
 With `HARBOUR_OPEN_TO_CLAUDE` on, Harbour's address is open to the internet for Claude's apps, and `backend/app/door.py` is all that stands in front of the app. It answers every request from outside itself and passes none on. Keep it that way: don't add a path to it without a security review, and run `backend/tests/test_door.py`, which tries every route from outside. The Claude plugin is in `extension/claude`; a tool its skill names has to exist.
 
+## Keys for small apps
+
+The Raycast extension (`extension/raycast`) signs in with a key that may make only the requests in `MAY` in `backend/app/app_keys.py`. Renaming or changing one of those routes means changing the extension too. Don't add one that deletes, sends, changes settings, or reads the journal or Money.
+
 ## UI design
 
 Follow `docs/design-system/README.md` for colours, type, depth and motion when changing the frontend: one accent hue, `danger` only for not saved, destructive or recording, three shadows (`shadow-card`, `shadow-lift`, `shadow-float`), one scrim, and motion on `ease-sheet` with `ease-spring` only for confirming a tap. Build pages, core or module, from the shared parts: `PageHeader` and `HeaderButton`, `Card`, `Sheet`, `EmptyState`, `Tabs`, `Loading`, `PlaceholderRows`; see "Building a page" in that README. Update that folder when the tokens in `frontend/src/index.css` or those components change.

@@ -77,7 +77,7 @@ The frontend half is built into the web app by `pnpm build`. It imports the app'
 | --- | --- |
 | `optional` | How Settings offers it, for a module that can be turned off: icon, label and a sentence |
 | `pages` | Pages, by path |
-| `links` | Links in the sidebar, and optionally the rail and command palette. Links with the same `group` ("Daily" or "Life", or one of your own) fold under one sidebar entry. People can reorder, hide or move these under More, and move single links between groups or out of them; entries are named `link:<label>` or `group:<group>`, so renaming a link or group resets its place. `home` says where its button is on Home, lowest first (`home: false` for none) |
+| `links` | Links in the sidebar, and optionally the rail and command palette. Links with the same `group` ("Daily" or "Life", or one of your own) fold under one sidebar entry. People can reorder, hide or move these under More, and move single links between groups or out of them; entries are named `link:<label>` or `group:<group>`, so renaming a link or group resets its place. `home` is where its button usually is on Home, lowest first (`home: false` to only offer it there) |
 | `search` | A kind of thing that can be searched by itself (`SearchPlace`, or several): which pages are about it and how to find some. Search opened from those pages lists it first, and it gets a pill in every search. `private: true` keeps it to its own page, as the Journal does |
 | `newKinds` | A kind of note to make, offered in the add menu and the command palette |
 | `addLinks` | Something added often enough to be a tile in the add menu, beside a note and a task: icon, label and the address that starts one (`/journal?write=1`) |

@@ -26,7 +26,7 @@ None of this applies when the AI runs on the same computer (Ollama, or another s
 | Steps of a task | When Break it down is tapped: the task's words and those of its subtasks | Sends nothing for a task with a secret; cuts details otherwise |
 | Meeting write-ups | After a meeting | Leaves out what was said in those turns |
 | Ask | When asked | Leaves out items with secrets and lists them under the answer; cuts details from the rest |
-| Quick add | When asked: the words typed or said, with the titles of notes that could be meant, open tasks that share words with them, and the names of lists, habits and plants | Sends nothing when the words have a secret or detail, and goes by its own rules here instead; leaves out titles with any. What is said to be for the journal stays here, and so does anything said aloud that asks for nothing |
+| Quick add | When asked, unless it is plain enough to read here: the words typed or said, with the titles of notes that could be meant, open tasks that share words with them, and the names of lists, habits and plants | Sends nothing when the words have a secret or detail, and goes by its own rules here instead; leaves out titles with any. What is said to be for the journal stays here, and so does anything said aloud that asks for nothing |
 | Summarise | When asked | Refuses for an item with a secret; cuts details otherwise |
 | Journal patterns | When its button is tapped | Leaves out the entries |
 | Scan a list | When asked | Reads the photo here first and doesn't send it if it shows any. Without Tesseract, or in handwriting it can't read, there is nothing to go by |
@@ -39,6 +39,10 @@ None of this applies when the AI runs on the same computer (Ollama, or another s
 An agent may pass on what it reads, so the rules always apply. Items with a secret come without their text, details are cut, photos and pages of such items, or ones not yet read, aren't shown, and a note with anything hidden can be added to but not renamed or rewritten.
 
 **Claude's own apps**, once [Harbour is opened to them](claude.md) and the person has allowed it: what Claude looks up goes to Anthropic, as anything said to Claude does. The Journal isn't there to be read. Harbour keeps when each Claude was connected and last used, and only fingerprints of its keys.
+
+## To your own small apps
+
+A key made in **Settings → Connections**, such as the [Raycast extension](../extension/raycast/README.md)'s, lets an app on the person's own computer read and add things as they would. It is them looking, not an AI, so nothing is cut. It can only make the requests listed in `backend/app/app_keys.py`: never the journal's entries, the Money page, settings, deleting or sending. A search can still find a payment, as it does in the app. Harbour keeps only a fingerprint of the key.
 
 ## Elsewhere
 

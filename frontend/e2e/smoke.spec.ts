@@ -206,6 +206,26 @@ test('tidy up page loads', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Tidy up' })).toBeVisible()
 })
 
+test('a note trashed from Tidy up leaves it at once', async ({ page, request }) => {
+  const made = await request.post('/api/items', { data: { title: 'Boat varnish', body_html: '<p>Two coats, sanded between.</p>' } })
+  const { id } = await made.json()
+  const item = (await (await request.get('/api/items')).json()).items.find((i: { id: string }) => i.id === id)
+  // The server is slow to work the suggestions out again, so what it says next never arrives.
+  let asked = 0
+  await page.route('**/api/suggestions', (route) => {
+    if (!asked++) return route.fulfill({ json: [{ item, notebook: { id: 'b', name: 'Boat', sure: true } }] })
+  })
+  await page.goto('/tidy')
+  const row = page.getByRole('listitem').filter({ hasText: 'Boat varnish' })
+  await row.getByRole('button', { name: 'Boat varnish' }).click()
+  await page.getByRole('button', { name: 'More', exact: true }).last().click()
+  await page.getByRole('menuitem', { name: 'Move to trash' }).click()
+  await expect(page.getByText('Moved to trash')).toBeVisible()
+  await expect(row).toHaveCount(0)
+  await expect(page.getByText('Nothing to tidy')).toBeVisible()
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 test('open Tasks side by side while writing a note', async ({ page, request }) => {
   await request.post('/api/tasks', { data: { text: 'Renew passport' } })
   await page.goto('/')

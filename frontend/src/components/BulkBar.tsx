@@ -8,6 +8,7 @@ import { showError } from '../lib/showError'
 import { plural } from '../lib/format'
 import PopMenu, { PopMenuItem } from './PopMenu'
 import { MoveSheet } from './drive/MoveSheet'
+import { dropFromTidy } from '../lib/tidy'
 import { sayDone } from '../lib/undo'
 
 /** Actions for the items selected in the list. */
@@ -41,6 +42,7 @@ export default function BulkBar({
       const refresh = () => {
         for (const key of ['items', 'stats', 'notebooks', 'tags', 'item', 'duplicates']) qc.invalidateQueries({ queryKey: [key] })
       }
+      if (body.action === 'trash') dropFromTidy(qc, ids)
       refresh()
       const n = plural(r.count, 'item')
       const message: Record<BulkAction, string> = {

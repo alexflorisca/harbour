@@ -49,6 +49,7 @@ frontend/ios/     iPhone and iPad app (Capacitor)
 mac/              Mac app (Swift, AppKit + WebKit)
 desktop/          Windows and Linux app (Rust, Tauri)
 extension/chrome/ Chrome extension
+extension/raycast/ Raycast extension
 site/             the website
 ```
 

@@ -102,13 +102,15 @@ def _meetings() -> Iterator[Alert]:
         return
     found = [e for e in gcal.events_to_alert() if e.get("meeting") and not e["all_day"]]
     recorded = meetings.recorded_for([meetings._ref(e) for e in found])
+    plans = meetings.planned()
     for e in found:
         if meetings._ref(e) in recorded:
             continue
         start = datetime.fromisoformat(e["start"])
         key = f"{e['id']}@{e['start']}"
         people = ", ".join((e.get("attendees") or [])[:4])
-        yield Alert(f"meeting:{key}", e["title"], "Starts at {time}" + (f" with {people}" if people else "") + ". Transcribe it?",
+        yield Alert(f"meeting:{key}", e["title"], "Starts at {time}" + (f" with {people}" if people else "") 
+                    + (". Harbour on your Mac transcribes it, or you can here." if e["id"] in plans else ". Transcribe it?"),
                     start - timedelta(minutes=MEETING_MINUTES), "/home?" + urlencode({"meeting": key}),
                     kind="meeting", starts=start, meeting=key)
 

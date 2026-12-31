@@ -24,3 +24,17 @@ def test_sidebar_layout_is_kept_with_the_library(client):
 def test_sidebar_layout_rejects_unknown_choices(client):
     assert client.put("/api/settings/sidebar", json={"show": {"home": "sideways"}}).status_code == 422
     assert client.put("/api/settings/sidebar", json={"display": {"tags": "grid"}}).status_code == 422
+
+
+def test_home_buttons_are_kept_with_the_library(client):
+    assert client.get("/api/settings").json()["home_buttons"] is None
+
+    chosen = {"shown": ["notes", "link:Tasks"], "hidden": ["link:Email"]}
+    assert client.put("/api/settings/home-buttons", json=chosen).json() == {"home_buttons": chosen}
+    assert client.get("/api/settings").json()["home_buttons"] == chosen
+
+    # Taking every one off isn't the same as never having chosen.
+    none = {"shown": [], "hidden": ["notes"]}
+    assert client.put("/api/settings/home-buttons", json=none).json() == {"home_buttons": none}
+
+    assert client.put("/api/settings/home-buttons", json={}).json() == {"home_buttons": None}

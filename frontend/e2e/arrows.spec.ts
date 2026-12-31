@@ -171,3 +171,32 @@ test('the arrows go to whatever is nearest: a row, its buttons, a box, the sideb
   await page.keyboard.press('ArrowRight')
   await expect(box).not.toBeFocused()
 })
+
+test('↓ and ↑ go through everything in the sidebar, one after another', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('sidebar', 'expanded'))
+  await page.setViewportSize({ width: 1280, height: 1100 })
+  await page.goto('/home')
+  const side = page.locator('aside:visible')
+  const button = (name: string) => side.getByRole('button', { name, exact: true })
+  // A folder opened with the mouse is gone on from.
+  await expect(button('Life')).toHaveAttribute('aria-expanded', 'false')
+  await button('Life').click()
+  await press(page, 'ArrowDown')
+  await expect(side.locator(':focus')).toHaveCount(1)
+  await expect(button('Life')).not.toBeFocused()
+
+  await button('New note').focus()
+  const names = async (key: string, last: string) => {
+    const all: string[] = []
+    while (all.length < 40 && all.at(-1) !== last) {
+      await press(page, key)
+      all.push(await side.locator(':focus').evaluate((el: HTMLElement) => (el.ariaLabel || el.innerText).split('\n')[0].trim()))
+    }
+    return all
+  }
+  const down = await names('ArrowDown', 'Settings')
+  expect(down.slice(0, 2)).toEqual(['Search', 'Home'])
+  for (const name of ['Life', 'Plants', 'Library', 'Trash']) expect(down.filter((n) => n === name)).toHaveLength(1)
+  expect(down.indexOf('Plants')).toBeGreaterThan(down.indexOf('Life'))
+  expect(await names('ArrowUp', 'New note')).toEqual([...down.slice(0, -1).reverse(), 'New note'])
+})

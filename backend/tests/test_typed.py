@@ -18,7 +18,7 @@ class Reader:
     def __init__(self):
         self.sent, self.says, self.question = [], [], False
 
-    def ask_json(self, **asked):
+    def ask_quick(self, **asked):
         self.sent.append(asked)
         if isinstance(self.says, Exception):
             raise self.says
@@ -34,7 +34,7 @@ class Reader:
 def reader(client, monkeypatch):  # noqa: F811
     contacts.forget()  # Those of the test before are kept in memory.
     r = Reader()
-    monkeypatch.setattr(ai, "ask_json", r.ask_json)
+    monkeypatch.setattr(ai, "ask_quick", r.ask_quick)
     monkeypatch.setattr(ai, "available", lambda: True)
     monkeypatch.setattr(ai, "elsewhere", lambda: True)
     return r
@@ -232,7 +232,7 @@ def test_only_the_rest_of_a_request_with_a_journal_entry_in_it_is_sent(client, r
 
 
 def test_private_details_are_read_here(client, reader):  # noqa: F811
-    planned = ask(client, "make a note that the wifi password is hunter22x")
+    planned = ask(client, "put with my notes that the wifi password is hunter22x")
     assert reader.sent == []
     assert "private" in planned["by_rules"]
     assert "hunter22x" in planned["actions"][0]["text"]
@@ -247,10 +247,10 @@ def test_a_note_named_as_private_is_not_listed(client, reader):  # noqa: F811
 
 def test_without_the_ai_it_is_read_as_speech_is_and_says_so(client, reader, monkeypatch):  # noqa: F811
     reader.says = RuntimeError("down")
-    planned = ask(client, "remind me to call the plumber tomorrow")
-    assert planned["actions"][0]["text"] == "Call the plumber" and planned["by_rules"]
+    planned = ask(client, "can we call the plumber and the vet tomorrow")
+    assert planned["actions"][0]["text"] .startswith("Call the plumber") and planned["by_rules"]
     monkeypatch.setattr(ai, "available", lambda: False)
-    planned = ask(client, "remind me to call the plumber tomorrow")
+    planned = ask(client, "can we call the plumber and the vet tomorrow")
     assert planned["actions"][0]["due"] == (TODAY + timedelta(days=1)).isoformat() and "No AI" in planned["by_rules"]
 
 
