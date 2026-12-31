@@ -1,9 +1,10 @@
 import clsx from 'clsx'
-import { ChevronDown, Plus, Upload } from 'lucide-react'
+import { ChevronDown, Plus, ScanLine, Upload } from 'lucide-react'
 import { useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom'
 import { keys } from '../../lib/keys'
 import type { Add, Adds } from '../../lib/adds'
+import { useHasCamera } from '../../lib/useHasCamera'
 import { useEscape } from '../../lib/useKeydown'
 
 /** New note, with everything else that can be added in a menu beside it. */
@@ -79,6 +80,7 @@ function Menu({
   style?: CSSProperties
 }) {
   const files = useRef<HTMLInputElement>(null)
+  const hasCamera = useHasCamera()
   useEscape(onClose, open)
   const row = (a: Add) => (
     <button
@@ -103,7 +105,11 @@ function Menu({
           <div role="menu" aria-label="New" className={clsx('animate-pop popover p-1', className)} style={style}>
             {adds.main.map(row)}
             <hr className="mx-2.5 my-1 border-line" />
-            {row({ icon: Upload, label: 'Scan or upload', run: () => files.current?.click() })}
+            {/* In a tablet's browser the file picker offers the camera as well as saved photos and files. In the apps the
+                floating + has those. */}
+            {hasCamera
+              ? row({ icon: ScanLine, label: 'Scan', run: adds.onScan ?? (() => files.current?.click()) })
+              : row({ icon: Upload, label: 'Upload', run: () => files.current?.click() })}
             {adds.more.length > 0 && <hr className="mx-2.5 my-1 border-line" />}
             {adds.more.map(row)}
           </div>

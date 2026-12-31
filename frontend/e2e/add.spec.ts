@@ -19,7 +19,7 @@ async function uploadPhoto(page: Page, name: string) {
   await page.goto('/home')
   await page.getByRole('button', { name: 'New', exact: true }).click()
   const choosing = page.waitForEvent('filechooser')
-  await page.getByRole('region', { name: 'Scan or upload' }).getByRole('button', { name: 'Photos' }).click()
+  await page.getByRole('region', { name: 'Scan' }).getByRole('button', { name: 'Photos' }).click()
   await (await choosing).setFiles({ name, mimeType: 'image/png', buffer: PIXEL })
 }
 
@@ -85,6 +85,18 @@ test('other notes with things to do only offer them', async ({ page }) => {
   await expect(page).toHaveURL(/item=/)
 })
 
+test.describe('on a tablet', () => {
+  test.use({ viewport: { width: 1180, height: 820 } })
+
+  test('the menu says Scan, as there is a camera', async ({ page }) => {
+    await page.goto('/home')
+    await page.getByRole('button', { name: /^(New|More ways to add)$/ }).click()
+    const menu = page.getByRole('menu', { name: 'New' })
+    await expect(menu.getByRole('menuitem', { name: 'Scan' })).toBeVisible()
+    await expect(menu.getByRole('menuitem', { name: 'Upload' })).toHaveCount(0)
+  })
+})
+
 test.describe('on a computer', () => {
   test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false })
 
@@ -93,9 +105,16 @@ test.describe('on a computer', () => {
     await page.goto('/home')
     await page.getByRole('button', { name: 'New', exact: true }).click()
     const menu = page.getByRole('menu', { name: 'New' })
-    await expect(menu.getByRole('menuitem')).toContainText([/Note/, /Task/, /Journal/, /Scan or upload/, /New recipe/, /Record meeting/])
+    await expect(menu.getByRole('menuitem')).toContainText([/Note/, /Task/, /Journal/, /^Upload$/, /New recipe/, /Record meeting/])
     await page.keyboard.press('Escape')
     await expect(menu).toHaveCount(0)
+    // A narrow window gets the phone's sheet, but still has no camera.
+    await page.setViewportSize({ width: 600, height: 800 })
+    await page.getByRole('button', { name: 'New', exact: true }).click()
+    const upload = page.getByRole('region', { name: 'Upload' })
+    await expect(upload.getByRole('button')).toHaveText(['Photos', 'Files'])
+    await page.keyboard.press('Escape')
+    await page.setViewportSize({ width: 1280, height: 800 })
     // Pages keep their own button, as nothing floats over them here.
     await page.goto('/notebooks')
     await expect(page.getByRole('button', { name: 'New notebook' })).toHaveCount(1)
