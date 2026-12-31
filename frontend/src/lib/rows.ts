@@ -163,6 +163,15 @@ function alongRow(from: HTMLElement, way: Way): HTMLElement | null | undefined {
   return all[all.findIndex((o) => o.el === from) + (way === 'ArrowRight' ? 1 : -1)]?.el ?? null
 }
 
+/** The row whose tick this is, or whatever else stands before a row's name. */
+function tickOf(el: HTMLElement): HTMLElement | null {
+  const name = el.matches('[data-row]') ? null : el.closest('.group, li')?.querySelector<HTMLElement>('[data-row]')
+  if (!name || !seen(name) || !(el.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING) || el.contains(name)) return null
+  const { top, bottom } = el.getBoundingClientRect()
+  const r = name.getBoundingClientRect()
+  return gap(top, bottom, r.top, r.bottom) ? null : name
+}
+
 /** What has the focus, when the arrows can go on from it. */
 export function onStop(): HTMLElement | null {
   const el = document.activeElement as HTMLElement | null
@@ -306,8 +315,10 @@ export function arrowRow(way: Way, level = false): HTMLElement | null {
     const shown = lasting.filter((s) => s !== from && inSight(s) && scrollerOf(s) === scroller)
     return goTo(toward<Boxed>(way, view, shown) as HTMLElement | null, way)
   }
-  const next = toward(way, from, lasting)
-  if (!next) return null
+  const near = toward(way, from, lasting)
+  if (!near) return null
+  // Come to from a heading or a box, a row is picked by its name. Only from one tick do they go on to the next.
+  const next = tickOf(from) ? near : (tickOf(near) ?? near)
   const words = place.querySelector<HTMLElement>('[data-reads]')
   if (words && canScroll(words, way) && !(words.contains(next) && inSight(next))) return null
   const to = next.getBoundingClientRect()
