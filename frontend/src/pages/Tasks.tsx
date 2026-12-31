@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { Camera, ChevronRight, ListChecks, ShoppingCart, UserPlus, Users } from 'lucide-react'
+import { Camera, ChevronRight, ListChecks, ShoppingCart, Upload, UserPlus, Users } from 'lucide-react'
 import { startTransition, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { ask } from '../lib/ask'
 import { api, type Task } from '../api'
 import QuickAdd from '../components/QuickAdd'
 import { useAddHere } from '../lib/addHere'
+import { useHasCamera } from '../lib/useHasCamera'
 import { shoppingName } from '../lib/shop'
 import { daysUntil, sameName, subtasksOf } from '../lib/tasks'
 import { Middle, OVER_BACKDROP, useBackdrop } from '../components/Backdrop'
@@ -100,6 +101,7 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
   const qc = useQueryClient()
   const [params, setParams] = useSearchParams()
   const { id: focus } = useOpenTask()
+  const hasCamera = useHasCamera()
   const [showDone, setShowDone] = useState(false)
   const [showWaiting, setShowWaiting] = useState(false)
   // Text for the add box, from a search that found nothing. `at` starts the box over for each one, and it leaves the
@@ -239,11 +241,11 @@ export default function TasksPage({ onScanList, shopping }: { onScanList?: () =>
                 {onScanList && (
                   <button
                     onClick={onScanList}
-                    aria-label="Scan a to-do list"
+                    aria-label={hasCamera ? 'Scan a to-do list' : 'Upload a to-do list'}
                     title="Turn a photo of a handwritten list into tasks"
                     className="press grid size-11 shrink-0 place-items-center rounded-xl bg-raised text-muted transition hover:text-ink"
                   >
-                    <Camera size={18} />
+                    {hasCamera ? <Camera size={18} /> : <Upload size={18} />}
                   </button>
                 )}
               </div>

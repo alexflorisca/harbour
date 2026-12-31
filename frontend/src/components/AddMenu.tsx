@@ -4,6 +4,7 @@ import { useRef, useState } from 'react'
 import type { AddHere } from '../lib/addHere'
 import type { Add, Adds } from '../lib/adds'
 import * as haptics from '../lib/haptics'
+import { useHasCamera } from '../lib/useHasCamera'
 import { useTyping } from '../lib/useTyping'
 import { useSheetSwipe } from '../lib/useSheetSwipe'
 import { useEscape } from '../lib/useKeydown'
@@ -37,6 +38,8 @@ export default function AddMenu({ open, onOpenChange, busy, adds, here }: Props)
   }
   // It would sit just above the keyboard, where it gets pressed instead of what saves the words.
   const typing = useTyping()
+  const hasCamera = useHasCamera()
+  const scanOrUpload = hasCamera ? 'Scan' : 'Upload'
   const plus = busy ? <Loader2 size={20} className="animate-spin" /> : <Plus size={here ? 20 : 22} />
 
   return (
@@ -115,11 +118,13 @@ export default function AddMenu({ open, onOpenChange, busy, adds, here }: Props)
           ))}
         </div>
 
-        <section aria-label="Scan or upload" className="mt-4 rounded-2xl bg-raised p-3.5">
-          <h2 className="section-title">Scan or upload</h2>
+        <section aria-label={scanOrUpload} className="mt-4 rounded-2xl bg-raised p-3.5">
+          <h2 className="section-title">{scanOrUpload}</h2>
           <p className="text-[0.8125rem] text-muted">Letters, receipts, recordings, to-do lists</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            <Source icon={Camera} label="Camera" onClick={adds.onScan ? pick(adds.onScan) : () => camera.current?.click()} />
+          <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2">
+            {hasCamera && (
+              <Source icon={Camera} label="Camera" onClick={adds.onScan ? pick(adds.onScan) : () => camera.current?.click()} />
+            )}
             <Source icon={Image} label="Photos" onClick={() => photos.current?.click()} />
             <Source icon={FolderOpen} label="Files" onClick={() => files.current?.click()} />
           </div>
