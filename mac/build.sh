@@ -19,7 +19,8 @@ if [[ -f $DUP && -f /Library/Developer/CommandLineTools/usr/include/swift/bridgi
 YAML
   FLAGS=(-vfsoverlay build/overlay.yaml -Xcc -ivfsoverlay -Xcc build/overlay.yaml)
 fi
-swiftc_() { swiftc -swift-version 5 "${FLAGS[@]}" "$@"; }
+# The bash that comes with macOS takes an empty list for an unset variable.
+swiftc_() { swiftc -swift-version 5 ${FLAGS[@]+"${FLAGS[@]}"} "$@"; }
 
 echo "Compiling…"
 swiftc_ -O -target arm64-apple-macos13 -o build/Harbour-arm64 Sources/Recall/*.swift -framework WebKit -framework Carbon -framework ScreenCaptureKit -framework AVFoundation -framework CoreMedia -framework UserNotifications
