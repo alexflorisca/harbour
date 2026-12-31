@@ -3,6 +3,7 @@ summary of what came in and one tap to archive everything that's been dealt with
 
 from typing import TYPE_CHECKING
 
+from app.mailboxes import LOOK_IN_SENT
 from app.modules import Module
 
 from . import drafts, exported, inbox, nudges, offers, unsubscribe, waiting
@@ -189,9 +190,27 @@ def forget_unsent(conn: "sqlite3.Connection") -> None:
     """Emails on their way become drafts to check, and archives and unsubscribes under way are dropped."""
     conn.execute("DELETE FROM jobs WHERE type IN ('mail_send', 'mail_unsubscribe')")
     conn.execute("UPDATE mail_drafts SET status = 'failed', error = ? WHERE status IN ('waiting', 'sending')",
-                 ("It was being sent when this backup was made. Check Sent before sending it again.",))
+                 ("It was being sent when this backup was made. " + LOOK_IN_SENT,))
     conn.execute("UPDATE mail_unsubscribed SET pending = ''")
     conn.execute("DELETE FROM kv WHERE key = ?", (inbox.UNDER_WAY_KEY,))
+
+
+def joined(c: "sqlite3.Connection", thread: str, into: str) -> None:
+    """A conversation turned out to be part of another: what is kept about it goes there."""
+    for table in ("mail_messages", "mail_inbox", "mail_older"):
+        c.execute(f"UPDATE {table} SET thread_id = ? WHERE thread_id = ?", (into, thread))
+    # Kept for later if either was.
+    c.execute("""INSERT INTO mail_threads (thread_id, later, later_at, until)
+                 SELECT ?, later, later_at, until FROM mail_threads WHERE thread_id = ?
+                 ON CONFLICT(thread_id) DO UPDATE SET later = 1, later_at = excluded.later_at, until = excluded.until
+                 WHERE excluded.later = 1 AND mail_threads.later = 0""", (into, thread))
+    c.execute("DELETE FROM mail_threads WHERE thread_id = ?", (thread,))
+    # A reminder still to come isn't lost to one that's over.
+    c.execute("""DELETE FROM mail_nudges WHERE thread_id = ? AND state = 'done'
+                 AND EXISTS (SELECT 1 FROM mail_nudges WHERE thread_id = ? AND state != 'done')""", (into, thread))
+    for table in ("mail_nudges", "mail_waiting", "mail_offers"):
+        c.execute(f"UPDATE OR IGNORE {table} SET thread_id = ? WHERE thread_id = ?", (into, thread))
+        c.execute(f"DELETE FROM {table} WHERE thread_id = ?", (thread,))
 
 
 module = Module(
@@ -215,6 +234,7 @@ module = Module(
     watch=inbox.watch,
     new_mail=inbox.new_mail,
     forget_unsent=forget_unsent,
+    mail_joined=joined,
     alerts=alerts,
     exports=exported.part,
     typed=typed,

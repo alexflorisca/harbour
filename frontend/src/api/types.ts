@@ -809,15 +809,42 @@ export interface GoogleAccount {
 /** A connected mailbox that isn't Google's. */
 export interface MailAccount {
   id: string
-  /** "outlook". */
+  /** "outlook", or "imap" for one connected with a password. */
   kind: string
   email: string
+  /** Whose account it is; for "imap", what its provider is called. */
   name: string
   label: string
   /** Whether Harbour reads it. */
   on: boolean
   error: string | null
   can_act: boolean
+}
+
+/** An email provider Harbour knows the servers of. */
+export interface MailProvider {
+  id: string
+  name: string
+  domains: string[]
+  /** What to do there first, and where that's explained. */
+  how: string
+  link: string
+  imap: [host: string, port: number]
+  smtp: [host: string, port: number]
+  /** The servers for addresses on a domain of the person's own, where they are others. */
+  own: [imap: string, smtp: string] | null
+}
+
+/** An email account to connect with a password. */
+export interface ImapAccount {
+  email: string
+  password: string
+  provider?: string
+  imap?: { host: string; port: number }
+  smtp?: { host: string; port: number }
+  user?: string
+  /** The certificate the person said to trust. */
+  certificate?: string
 }
 
 /** Signing in to Microsoft: a code to type at the address, or, without one, an address to go to. */

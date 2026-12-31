@@ -11,7 +11,7 @@ export function Connect({ caps, onLeave }: { caps: Capabilities; onLeave: (to: s
   const google = useGoogleConnect(() => api.googleConnect(`/home?${WELCOME}=${CONNECT}`))
   const mail = !caps.modules_off.includes('mail')
   const boxes = useQuery({ queryKey: ['mailboxes'], queryFn: api.mailboxes, enabled: mail }).data
-  const outlook = boxes?.accounts.some((a) => a.kind === 'outlook')
+  const other = boxes?.accounts.length
   const connections = () => onLeave('/settings?tab=connections')
 
   return (
@@ -29,9 +29,9 @@ export function Connect({ caps, onLeave }: { caps: Capabilities; onLeave: (to: s
             ? 'Gmail, Calendar and Drive.'
             : 'Gmail, Calendar and Drive. Takes ten minutes, once.'}
         </Row>
-        {mail && boxes && (outlook || boxes.outlook.configured || boxes.outlook.can_set_up) && (
-          <Row icon={AtSign} title="Outlook" done={outlook && 'Connected'} button="Set up" onClick={connections}>
-            Hotmail and Microsoft 365.
+        {mail && boxes && (
+          <Row icon={AtSign} title="Other email" done={!!other && 'Connected'} button="Set up" onClick={connections}>
+            Outlook, iCloud, Yahoo, Fastmail and others.
           </Row>
         )}
         <Row icon={Sparkles} title="An AI" done={caps.ai && (caps.ai_name ?? 'Ready')} button="Choose" onClick={connections}>

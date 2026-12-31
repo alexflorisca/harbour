@@ -111,6 +111,10 @@ class Module:
     """Fields added to GET /api/settings, which the web app reads on opening."""
     units_changed: Callable[[], None] | None = None
     """Called when the person has chosen metric or imperial, to say again what the module has written with amounts in it."""
+    mail_joined: "Callable[[sqlite3.Connection, str, str], None] | None" = None
+    """Called with (connection, conversation, the one it turned out to be part of) while both are being joined in the
+    database, to move what is kept about the first to the second. Only mailboxes whose server doesn't keep conversations
+    need this."""
     brief: Callable[[date], dict] | None = None
     """Fields added to the morning brief for a day."""
     clip_page: Callable[..., dict | None] | None = None
@@ -231,6 +235,12 @@ def on() -> list[Module]:
     """The modules this library uses: every one, less the optional ones turned off."""
     names_off = off()
     return [m for m in load() if m.name not in names_off]
+
+
+def mail_joined(conn: "sqlite3.Connection", thread: str, into: str) -> None:
+    for m in load():
+        if m.mail_joined:
+            m.mail_joined(conn, thread, into)
 
 
 def units_changed() -> None:

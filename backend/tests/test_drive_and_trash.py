@@ -1018,7 +1018,7 @@ def test_backups_leave_out_what_was_on_its_way_to_google(drive, client, install)
         "drive_push", "mail_send", "mail_unsubscribe", "organise"} == {"organise"}
     # The email isn't lost: it waits to be looked at and sent by hand.
     [draft] = client.get("/api/mail/drafts").json()["drafts"]
-    assert draft["status"] == "failed" and "Check Sent" in draft["error"] and kv_get("mail_archiving") is None
+    assert draft["status"] == "failed" and "Look in Sent" in draft["error"] and kv_get("mail_archiving") is None
 
 
 def test_deleted_files_are_flagged_missing_and_their_copies_expire_after_30_days(drive, client):

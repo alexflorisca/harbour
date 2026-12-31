@@ -17,13 +17,14 @@ archived, the list is remembered as left, and `left` keeps later mail from it ou
 """
 
 import logging
+import re
 from email.message import EmailMessage
 from urllib.parse import parse_qs, unquote, urlencode, urljoin, urlsplit
 
 import httpx
 
 from app import contacts, gmail_index, mailboxes
-from app.addresses import getaddresses, parseaddr
+from app.addresses import getaddresses
 from app.db import connect, kv_get
 from app.importers import gdrive
 from app.public import NotPublic, PublicTransport, resolve
@@ -234,8 +235,10 @@ def _page(link: str, email: str) -> bool:
 def _send_mail(mailto: str) -> None:
     inbox._check()
     parts = urlsplit(mailto)
-    to = unquote(parts.path)
-    if "@" not in parseaddr(to)[1]:
+    # To one address, and nobody else the list may have added: it goes out in the person's name.
+    found = getaddresses([unquote(parts.path)])
+    to = found[0][1] if len(found) == 1 else ""
+    if not re.fullmatch(r"[^\s<>()\",;:@]{1,64}@[^\s<>()\",;:@]{1,253}", to):
         raise Refused("not an email address")
     query = parse_qs(parts.query)
     message = EmailMessage()

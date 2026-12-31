@@ -25,7 +25,7 @@ from uuid import uuid4
 import requests
 
 from app import contacts, gmail_index, mailboxes, tenant
-from app.addresses import getaddresses, parseaddr
+from app.addresses import getaddresses, parseaddr, sender_within
 from app.db import connect, kv_get, kv_set, now, placeholders, transaction
 from app.importers import gdrive
 
@@ -128,7 +128,7 @@ def _k(name: str) -> str:
 
 def _row(msg: dict, me: set[str], account: str) -> tuple:
     h = {x["name"].lower(): x["value"] for x in (msg.get("payload") or {}).get("headers") or []}
-    name, address = parseaddr(h.get("from", "")[:1000])  # as long as the sender likes, and searched below
+    name, address = parseaddr(sender_within(h.get("from", ""), 1000))  # as long as the sender likes, and searched below
     address = address.lower()
     sent = gmail_index.sent_at(msg).isoformat(timespec="seconds")
     labels = msg.get("labelIds") or []
@@ -877,6 +877,10 @@ def undo(batch: str | None = None) -> int:
                 _check()
                 restored = mailboxes.current().put_back(moved, PLACES.get(last.get("label"), last.get("label")), ids,
                                                         (last.get("was") or {}).get(account, {}))
+        except mailboxes.PartlyMoved as e:
+            # What did come back shows again.
+            failed[account] = e.why
+            restored = set(e.was)
         except Exception as e:
             # The other accounts' mail comes back all the same, and this one's can be asked for again.
             failed[account] = e
@@ -885,7 +889,7 @@ def undo(batch: str | None = None) -> int:
         here = ids if restored is None else [i for i in ids if i in restored]
         back.update(here)
         count += len(here) or len(moved if restored is None else [i for i in moved if i in restored])
-    if len(failed) == len(last["by_account"]) and failed:
+    if failed and len(failed) == len(last["by_account"]) and not back:
         raise next(iter(failed.values()))
     # Only what was really archived: with several accounts, one may have failed.
     rows = {**last["rows"], **{k: [r for r in last["rows"][k] if r[0] in back] for k in ("inbox", "older", "attached")}}

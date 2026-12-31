@@ -43,6 +43,10 @@ class TooOld(Exception):
     """The mailbox no longer knows what changed since a marker: read it all again."""
 
 
+# Not every provider puts what it was handed in Sent by itself, so its not being there doesn't say it hasn't gone.
+LOOK_IN_SENT = "Look in Sent, and if it isn't there, ask whoever it's for before sending it again."
+
+
 class MaybeSent(Exception):
     """The connection was lost once an email had been handed over, so it may have gone. Never send it again."""
 
@@ -203,7 +207,8 @@ class Mailbox(ABC):
     def put_back(self, moved: list[str], away: str | None, inbox: list[str], was: dict[str, str]) -> set[str] | None:
         """Undo a move: `moved` went to `away` ("trash", "spam" or, from `label`, a folder), `inbox` are those that had been
         in the inbox, and `was` is what `move` or `label` returned. One that `was` "" goes to the inbox.
-        Returns those that are back, where some may have been left alone because they had been moved again since."""
+        Returns those that are back, where some may have been left alone because they had been moved again since. Raises
+        PartlyMoved when it stops part way, whose `was` has those that are back."""
 
     @abstractmethod
     def to_inbox(self, messages: list[dict]) -> list[str]:

@@ -10,13 +10,14 @@ import AccountLabel from '../AccountLabel'
 import { Problem } from '../google/Problem'
 import { Card, Switch } from '../parts'
 import { OutlookSetup, useOutlookSignIn } from './Outlook'
-
-const KIND: Record<string, string> = { outlook: 'Outlook' }
+import { PasswordForm } from './Password'
 
 export function Mailboxes() {
   const qc = useQueryClient()
   const list = useQuery({ queryKey: ['mailboxes'], queryFn: api.mailboxes })
   const [settingUp, setSettingUp] = useState(false)
+  // The account whose password is being typed: a new one, or one that is there already.
+  const [typing, setTyping] = useState<MailAccount | 'new' | null>(null)
   const refresh = () => {
     for (const key of ['mailboxes', 'capabilities', 'gmail', 'mail', 'mail-labels', 'mail-find', 'items', 'stats'])
       qc.invalidateQueries({ queryKey: [key] })
@@ -33,12 +34,12 @@ export function Mailboxes() {
     <Card
       icon={<AtSign size={18} />}
       title="Other email accounts"
-      description="Read and answer mail from Outlook, Hotmail and Microsoft 365 on the Email page, beside Gmail or without it."
+      description="Read and answer mail from Outlook, iCloud, Yahoo, Fastmail and others on the Email page, beside Gmail or without it."
     >
       {accounts.length > 0 && (
         <ul className="space-y-2">
           {accounts.map((a) => (
-            <Row key={a.id} account={a} onChanged={refresh} onSignIn={outlook.start} />
+            <Row key={a.id} account={a} onChanged={refresh} onSignIn={() => (a.kind === 'imap' ? setTyping(a) : outlook.start())} />
           ))}
         </ul>
       )}
@@ -56,13 +57,16 @@ export function Mailboxes() {
       {outlook.code}
       {can && !outlook.waiting && !settingUp && (
         <>
-          {can.configured || can.can_set_up ? (
-            <button onClick={add} disabled={outlook.starting} className="btn-outline flex">
-              {outlook.starting ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />} Add an Outlook account
+          <div className="flex flex-wrap gap-2">
+            {(can.configured || can.can_set_up) && (
+              <button onClick={add} disabled={outlook.starting} className="btn-outline flex">
+                {outlook.starting ? <Loader2 size={15} className="animate-spin" /> : <Plus size={15} />} Add an Outlook account
+              </button>
+            )}
+            <button onClick={() => setTyping('new')} className="btn-outline flex">
+              <Plus size={15} /> Add another provider
             </button>
-          ) : (
-            <p className="text-sm text-muted">Whoever runs this Harbour hasn’t set Outlook up yet.</p>
-          )}
+          </div>
           <p className="text-xs text-faint">
             Work and school accounts may need an administrator to allow Harbour first. Nothing is ever deleted for good, and nothing is sent
             unless you send it.
@@ -74,13 +78,25 @@ export function Mailboxes() {
           )}
         </>
       )}
+      {typing && (
+        <PasswordForm
+          providers={list.data?.providers ?? []}
+          again={typing === 'new' ? undefined : typing}
+          onConnected={() => {
+            setTyping(null)
+            refresh()
+          }}
+          onClose={() => setTyping(null)}
+        />
+      )}
       {list.isError && <p className="text-sm text-muted">Couldn’t load your email accounts. {(list.error as Error).message}</p>}
     </Card>
   )
 }
 
 function Row({ account, onChanged, onSignIn }: { account: MailAccount; onChanged: () => void; onSignIn: () => void }) {
-  const kind = KIND[account.kind] ?? 'Email'
+  const byPassword = account.kind === 'imap'
+  const kind = byPassword ? account.name : 'Outlook'
   const turn = useMutation({
     mutationFn: (on: boolean) => api.mailboxOn(account.id, on),
     onSuccess: (a) => {
@@ -146,10 +162,11 @@ function Row({ account, onChanged, onSignIn }: { account: MailAccount; onChanged
           </Problem>
         </div>
       )}
+      {byPassword && account.on && !account.error && <Lacking account={account} />}
       <div className="flex flex-wrap gap-2 pt-1 pl-8">
         {!account.error && (
           <button onClick={onSignIn} aria-label={`Sign in again to ${account.email}`} className="btn-outline btn-small">
-            Sign in again
+            {byPassword ? 'Change password' : 'Sign in again'}
           </button>
         )}
         <button
@@ -162,5 +179,37 @@ function Row({ account, onChanged, onSignIn }: { account: MailAccount; onChanged
         </button>
       </div>
     </li>
+  )
+}
+
+/** What a mailbox hasn't got that Harbour needs, and the way to put it right where there is one. */
+function Lacking({ account }: { account: MailAccount }) {
+  const qc = useQueryClient()
+  const key = ['mailbox-folders', account.id]
+  const missing = useQuery({ queryKey: key, queryFn: () => api.mailboxFolders(account.id), enabled: account.can_act }).data?.missing ?? []
+  const make = useMutation({
+    mutationFn: () => api.mailboxMakeFolders(account.id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+    onError: showError,
+  })
+  if (!account.can_act)
+    return (
+      <p className="ml-8 text-xs text-muted">
+        Read and answer only: this mail server has no safe way to move an email, so archiving and the trash stay off.
+      </p>
+    )
+  if (!missing.length) return null
+  const names = new Intl.ListFormat('en-GB').format(missing)
+  return (
+    <div className="ml-8">
+      <Problem>
+        <span className="min-w-0 flex-1">
+          {account.name} has no folder called {names}, which Harbour needs to put mail there.
+        </span>
+        <button onClick={() => make.mutate()} disabled={make.isPending} className="btn-fix ml-auto shrink-0">
+          {missing.length > 1 ? 'Make them' : 'Make it'}
+        </button>
+      </Problem>
+    </div>
   )
 }

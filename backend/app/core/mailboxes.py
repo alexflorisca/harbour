@@ -1,6 +1,8 @@
 """Connecting mailboxes that aren't Google's, and what Harbour does with each."""
 
 import logging
+import re
+import threading
 
 from fastapi import HTTPException
 from fastapi.responses import RedirectResponse
@@ -9,7 +11,7 @@ from pydantic import BaseModel, Field
 from .. import accounts, gmail_index, mailboxes, tenant
 from ..db import kv_set
 from ..importers import gdrive
-from ..mailboxes import connected, microsoft
+from ..mailboxes import connected, imap, imap_server, microsoft
 from ..modules import Module, Routes
 from ..scheduler import queue_once
 from ..worker import worker
@@ -40,7 +42,11 @@ def list_mailboxes():
     ours = microsoft.client()
     return {"accounts": [_info(a) for a in mailboxes.others()],
             "outlook": {"configured": ours is not None, "can_set_up": tenant.is_owner() and not microsoft.client_from_environment(),
-                        "own": microsoft.client_from_environment() or microsoft.own_client(), "redirect_uri": microsoft.redirect_uri()}}
+                        "own": microsoft.client_from_environment() or microsoft.own_client(), "redirect_uri": microsoft.redirect_uri()},
+            # Proton's app has to be on the same computer as Harbour, which can only be whoever runs it.
+            "providers": [{"id": p.id, "name": p.name, "domains": p.domains, "how": p.how, "link": p.link, "imap": [p.imap, p.imap_port],
+                           "smtp": [p.smtp, p.smtp_port],
+                           "own": p.own} for p in imap_server.PROVIDERS if p.id != "proton" or not accounts.enabled()]}
 
 
 class MicrosoftClient(BaseModel):
@@ -128,6 +134,92 @@ def outlook_callback(state: str = "", code: str | None = None, error: str | None
     return RedirectResponse(back + ("&" if "?" in back else "?") + "outlook=added")
 
 
+class ServerIn(BaseModel):
+    host: str = Field(max_length=253)
+    port: int = Field(ge=1, le=65535)
+
+
+class ImapIn(BaseModel):
+    # What is wrong with these is said by hand, as a refusal from here would repeat everything sent, the password too.
+    email: str = ""
+    password: str = ""
+    provider: str | None = Field(default=None, max_length=20)
+    imap: ServerIn | None = None
+    smtp: ServerIn | None = None
+    user: str | None = Field(default=None, max_length=254)
+    certificate: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+
+
+ADDRESS = re.compile(r"[^@\s<>,;:\"\\()\[\]]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9.-]{0,251}[A-Za-z0-9])?")
+
+
+def _as_before(email: str) -> imap_server.Way | None:
+    """How an account already connected is reached, so that signing in again takes only its password."""
+    account = connected.account_id(imap_server.KIND, email.lower())
+    if account not in mailboxes.others():
+        return None
+    with gdrive.using(account):
+        return imap_server.way()
+
+
+@routes.post("/api/mailboxes/imap")
+def imap_connect(body: ImapIn):
+    """Connect a mailbox by its address and a password, once both reading and sending have been tried. `certificate` is
+    asked for when a mail app on this computer has one of its own: the person says whether it is to be trusted."""
+    email, password = body.email.strip(), body.password.strip()
+    if len(email) > 254 or not ADDRESS.fullmatch(email):
+        raise HTTPException(400, "That isn’t a whole email address")
+
+    if len(password) > 500:
+        raise HTTPException(400, "That password is too long")
+
+    def server(given: ServerIn | None) -> tuple[str, int] | None:
+        return (given.host.strip(), given.port) if given and given.host.strip() else None
+
+    try:
+        way = _as_before(email) if not (body.provider or body.imap or body.smtp) else None
+        if not way:
+            way = imap_server.sort_out(email, body.provider, server(body.imap), server(body.smtp), body.user)
+        way.certificate = body.certificate or way.certificate
+        if way.name in ("Yahoo", "AOL", "iCloud"):
+            # They show these with spaces in between, to be easier to read.
+            password = password.replace(" ", "")
+        # Each try waits on a server someone chose, for minutes if it's slow on purpose.
+        trying = tenant.state("imap_connecting", lambda: threading.BoundedSemaphore(2))
+        if not trying.acquire(blocking=False):
+            raise HTTPException(429, "Harbour is still trying the last one. Wait a moment")
+        try:
+            account = imap.connect_account(email, password, way)
+        finally:
+            trying.release()
+    except imap_server.UnknownCertificate as e:
+        return {"account": None, "certificate": e.fingerprint}
+    except imap_server.CantConnect as e:
+        raise HTTPException(400, str(e)) from e
+    return {"account": _begin(account), "certificate": None}
+
+
+@routes.get("/api/mailboxes/{account}/folders")
+def mailbox_folders(account: str):
+    """Which of the folders Harbour puts mail in this mailbox hasn't got, by name."""
+    account = _account(account)
+    with gdrive.using(account):
+        if mailboxes.of(account) is not imap.mailbox or gdrive.last_error() or not gdrive.service_on("gmail"):
+            return {"missing": []}
+        with mailboxes.first():
+            return {"missing": imap.missing()}
+
+
+@routes.post("/api/mailboxes/{account}/folders", status_code=204)
+def make_folders(account: str):
+    """Make those folders."""
+    account = _account(account)
+    if mailboxes.of(account) is not imap.mailbox:
+        raise HTTPException(404, "this account has all the folders it needs")
+    with gdrive.using(account), mailboxes.first():
+        imap.make_missing()
+
+
 class OnIn(BaseModel):
     on: bool
 
@@ -141,6 +233,7 @@ def mailbox_on(account: str, body: OnIn):
         if body.on:
             return _begin(account)
         gmail_index.forget()
+        mailboxes.let_go()
         # The Email page follows on its next look; asking it now saves waiting for that.
         queue_once("mail_refresh")
         info = _info(account)
