@@ -18,7 +18,7 @@ class Reader:
     def __init__(self):
         self.sent, self.says, self.question = [], [], False
 
-    def ask_json(self, **asked):
+    def ask_quick(self, **asked):
         self.sent.append(asked)
         if isinstance(self.says, Exception):
             raise self.says
@@ -34,7 +34,7 @@ class Reader:
 def reader(client, monkeypatch):  # noqa: F811
     contacts.forget()  # Those of the test before are kept in memory.
     r = Reader()
-    monkeypatch.setattr(ai, "ask_json", r.ask_json)
+    monkeypatch.setattr(ai, "ask_quick", r.ask_quick)
     monkeypatch.setattr(ai, "available", lambda: True)
     monkeypatch.setattr(ai, "elsewhere", lambda: True)
     return r

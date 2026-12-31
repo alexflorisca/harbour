@@ -57,6 +57,12 @@ class TypedText(BaseModel):
     spoken: bool = False
 
 
+@routes.post("/api/typed/ready", status_code=204)
+def typed_ready():
+    """Called when Quick add opens, so that the AI has started by the time there is something to ask."""
+    typed.expect()
+
+
 @routes.post("/api/typed/plan")
 def typed_plan(body: TypedText):
     """What is asked for in plain words, read by the AI, to check and then save with /api/voice/apply."""

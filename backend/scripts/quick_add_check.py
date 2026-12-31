@@ -1,25 +1,22 @@
 """How fast and how well Claude reads requests to Quick add, for choosing its model and how it is asked.
 
-Runs made-up requests against made-up lists and notes, through Claude Code on this computer. Nothing of the library is
-read or sent, and nothing is saved. From backend/:
+Asks for made-up things against made-up lists and notes, through Claude Code on this computer, as Quick add does, and marks
+each answer against what it should be. Nothing of the library is read or sent, and nothing is saved. From backend/:
 
-    uv run python scripts/quick_add_check.py time            # where the seconds go, a few requests each way
-    uv run python scripts/quick_add_check.py marks MODEL …   # every request, marked against what it should be
-"""
+    uv run python scripts/quick_add_check.py [MODEL …]
+
+What plain.py reads at once is asked too, as the AI has to agree with it."""
 
 import json
-import os
 import statistics
-import subprocess
 import sys
-import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app import claude_code, modules, typed
+from app import ai, claude_code, modules, typed
 
 TODAY = date.today()  # noqa: DTZ011
 
@@ -99,6 +96,36 @@ ASKED: list[tuple[str, list[dict]]] = [
     ("i've got a peace lily and a new monstera", [{"kind": "new_plant", "text": "monstera"}]),
     ("urgent: renew my passport", [{"kind": "task", "priority": 1, "text": "passport"}]),
     ("when did we last have the boiler serviced", "question"),
+    # Harder ones: spelling, several things, corrections, and words that could mislead.
+    ("rember to ring the dentst on tusday", [{"kind": "task", "day": day("tue"), "text": "dentist"}]),
+    ("add dune, the martian and spirited away to films", [{"kind": "note", "note": 1, "text": w} for w in ("Dune",)]),
+    ("lunch with sam friday no wait saturday at half 12", [{"kind": "event", "day": day("sat"), "time": "12:30"}]),
+    ("add a note saying call the plumber was a waste of time", [{"kind": "note", "text": "waste of time"}]),
+    ("holiday packing: adaptor, swimming things", [{"kind": "note", "note": 7, "text": "adaptor"}]),
+    ("the merlot from the corner shop was really good", [{"kind": "note", "text": "merlot"}]),
+    ("garden gate is done", [{"kind": "task_done", "task": 3}]),
+    ("put the garden gate off until next sunday", [{"kind": "task_move", "task": 3}]),
+    ("remind me every weekday at 8 to take my tablets", [{"kind": "task", "repeat": "wd", "time": "08:00", "text": "tablets"}]),
+    ("vet for the cat tomorrow at quarter past four", [{"kind": "event", "day": TOMORROW, "time": "16:15"}]),
+    ("away in York 12 to 14 feb 2027", [{"kind": "trip", "text": "York", "day": "2027-02-12", "last_day": "2027-02-14"}]),
+    ("day off on friday", [{"kind": "event", "day": day("fri"), "text": "off"}]),
+    ("guitar yesterday evening", [{"kind": "habit", "name": "Guitar", "day": (TODAY - timedelta(days=1)).isoformat()}]),
+    ("lentil soup tomorrow and risotto on sunday", [{"kind": "meal", "name": "Lentil soup", "day": TOMORROW},
+                                                     {"kind": "meal", "name": "Mushroom risotto", "day": day("sun")}]),
+    ("guests should take their shoes off", [{"kind": "note", "text": "shoes"}]),
+    ("work: finish the slides by wednesday, high priority", [{"kind": "task", "list": "Work", "day": day("wed"), "priority": 1}]),
+    ("add tomatoes and basil to the garden list", [{"kind": "task", "list": "Garden", "text": w} for w in ("tomato", "basil")]),
+    ("how much did the boiler cost", "question"),
+    ("what's on this weekend?", "question"),
+    ("write to Theo asking if he can send the invoice again", [{"kind": "email", "people": "Theo", "text": "invoice"}]),
+    ("Theo's number is 01632 960456", [{"kind": "contact", "phone": "01632 960456"}]),
+    ("try the noodle place on Mill Lane", [{"kind": "note", "note": 6, "text": "noodle"}]),
+    ("idea: a bench under the apple tree", [{"kind": "note", "text": "bench"}]),
+    ("remind me to call the plumber tomorrow at 9 about the tap", [{"kind": "task", "day": TOMORROW, "time": "09:00", "text": "tap"}]),
+    ("call mum on friday at 5", [{"kind": "task", "day": day("fri"), "time": "17:00", "text": "mum"}]),
+    ("note to self: the bins go out on a wednesday now", [{"kind": "note", "text": "bins"}]),
+    ("i need to fix the shelf", [{"kind": "task", "text": "shelf"}]),
+    ("schedule a meeting with Sam and Jo tomorrow at 10", [{"kind": "event", "day": TOMORROW, "time": "10:00", "text": "Meeting"}]),
     ("tell Dana the parcel arrived and thank her for the plums", [{"kind": "email", "people": "Dana", "text": "plums"}]),
 ]
 
@@ -128,93 +155,33 @@ def wrong(answer: dict, wanted) -> str:
     return f"extra {got}" if got else ""
 
 
-def request(text: str) -> tuple[str, str]:
+def ask(text: str, model: str) -> tuple[dict, float]:
+    """The answer, and the seconds from having something to ask, with Claude Code already started as it is while Quick add is open."""
     now = datetime.now()  # noqa: DTZ005
-    about = [f"- task: {typed._TASK}.", f"- note: {typed._NOTE}.", *(f"- {t.kind}: {t.what}." for t in kinds())]
-    return (typed.SYSTEM.format(kinds="\n".join(about)),
-            f"It is {now:%A} {now.date().isoformat()}, {now:%H:%M}.\n\n<theirs>\n{THEIRS}\n</theirs>\n\n<request>\n{text}\n</request>")
+    asking = {**ai._in_words(**typed._asking(kinds())), "model": model}
+    content = f"It is {now:%A} {now.date().isoformat()}, {now:%H:%M}.\n\n<theirs>\n{THEIRS}\n</theirs>\n\n<request>\n{text}\n</request>"
+    waiting = claude_code._Process(claude_code._command(claude_code.binary(), **asking))
+    time.sleep(4)
+    start = time.monotonic()
+    result, wrong_with_it = waiting.ask(json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": content}]}}))
+    took = time.monotonic() - start
+    said = str((result or {}).get("result") or wrong_with_it)
+    try:
+        return json.loads(said[said.index("{"):said.rindex("}") + 1]), took
+    except ValueError:
+        return {"problem": said[:200]}, took
 
 
-def ask(text: str, *, model: str, effort: str = "low", short: bool = False, schema: bool = True, ready: float = 0, thinking: bool = True) -> dict:
-    """Asks once. `short` lets it leave out fields that don't apply; without `schema` it is asked for JSON in words;
-    `ready` starts Claude Code that many seconds before there is anything to ask."""
-    system, content = request(text)
-    wanted = typed._schema(["task", "note", *(t.kind for t in kinds())])
-    if short:
-        wanted["properties"]["actions"]["items"]["required"] = ["kind"]
-        system = system.replace('Every action has every field. Leave the ones that don\'t apply empty: "" for words, 0 for numbers, [] for lists.',
-                                "Give an action only the fields that apply, and leave out the rest.")
-    if not schema:
-        system += f"\n\nAnswer with JSON alone, with nothing before or after it, that follows this schema:\n{json.dumps(wanted)}"
-    command = [claude_code.binary(), "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--tools", "",
-               "--no-session-persistence", "--strict-mcp-config", "--setting-sources", "", "--system-prompt", system, "--model", model]
-    if effort:
-        command += ["--effort", effort]
-    if schema:
-        command += ["--json-schema", json.dumps(wanted)]
-    env = {**os.environ, **({} if thinking else {"MAX_THINKING_TOKENS": "0"})}
-    with tempfile.TemporaryDirectory() as folder:
-        p = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8", cwd=folder, env=env)
-        time.sleep(ready)
-        start = time.monotonic()
-        p.stdin.write(json.dumps({"type": "user", "message": {"role": "user", "content": [{"type": "text", "text": content}]}}) + "\n")
-        p.stdin.flush()
-        out = {"said": text, "answer": {}, "marks": []}
-        for line in p.stdout:
-            event = json.loads(line)
-            at = round(time.monotonic() - start, 2)
-            out["marks"].append(f"{event['type']}@{at}")
-            if event["type"] == "result":
-                out.update(took=at, turns=event.get("num_turns"), api=round(event.get("duration_api_ms", 0) / 1000, 2),
-                           words=event.get("usage", {}).get("output_tokens"), read=event.get("usage", {}).get("input_tokens"))
-                found = event.get("structured_output")
-                if found is None:
-                    raw = str(event.get("result") or "")
-                    try:
-                        found = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
-                    except ValueError:
-                        found = {"problem": raw[:200]}
-                out["answer"] = found
-                break
-        p.stdin.close()
-        out["closed"] = round(time.monotonic() - start, 2)
-        p.kill()
-        p.wait()
-    return out
-
-
-NOW = "claude-opus-5-5"
-WAYS = {
-    "as it is now": {"model": NOW},
-    "Claude Code started early": {"model": NOW, "ready": 4},
-    "early, short answers": {"model": NOW, "ready": 4, "short": True},
-    "early, short, JSON in words": {"model": NOW, "ready": 4, "short": True, "schema": False},
-    "early, short, JSON in words, no thinking": {"model": NOW, "ready": 4, "short": True, "schema": False, "thinking": False},
-    "the same, Opus 5.6": {"model": "claude-opus-5-6", "ready": 4, "short": True, "schema": False},
-    "the same, Sonnet 5.6": {"model": "claude-sonnet-5-6", "ready": 4, "short": True, "schema": False},
-    "the same, Haiku 5.5": {"model": "claude-haiku-5-5", "effort": "", "ready": 4, "short": True, "schema": False},
-}
-
-
-def timing() -> None:
-    for way, how in WAYS.items():
-        rows = [ask(text, **how) for text, _ in ASKED[:4]]
-        print(f"{way}: {statistics.median(r.get('took', 99) for r in rows)} s", [r.get("took") for r in rows])
-        for r in rows[:2]:
-            print("   ", {k: r.get(k) for k in ("turns", "api", "words", "read", "closed", "marks")})
-
-
-def marks(models: list[str]) -> None:
-    ways = {way: how for way, how in WAYS.items() if way in models} or {m: {"model": m, "ready": 4, "short": True, "schema": False} for m in models}
-    for way, how in ways.items():
+def main(models: list[str]) -> None:
+    for model in models:
         with ThreadPoolExecutor(3) as pool:
-            rows = list(pool.map(lambda x, how=how: ask(x[0], **how), ASKED))
-        problems = [(r["said"], w, r["answer"]) for r, (_, wanted) in zip(rows, ASKED) if (w := wrong(r["answer"], wanted))]
-        took = sorted(r.get("took", 99) for r in rows)
-        print(f"{way}: {len(ASKED) - len(problems)} of {len(ASKED)} right, median {statistics.median(took)} s, slowest {took[-1]} s")
+            answers = list(pool.map(lambda x, model=model: ask(x[0], model), ASKED))
+        problems = [(said, why, answer) for (said, wanted), (answer, _) in zip(ASKED, answers) if (why := wrong(answer, wanted))]
+        took = sorted(t for _, t in answers)
+        print(f"{model}: {len(ASKED) - len(problems)} of {len(ASKED)} right, median {statistics.median(took):.2f} s, slowest {took[-1]:.2f} s")
         for said, why, answer in problems:
-            print("   ", said, "->", why, "| got", json.dumps(answer)[:400])
+            print("   ", said, "->", why, "| got", json.dumps(answer)[:500])
 
 
 if __name__ == "__main__":
-    timing() if sys.argv[1:2] == ["time"] else marks(sys.argv[2:])
+    main(sys.argv[1:] or [ai.QUICK_CLAUDE])

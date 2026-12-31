@@ -37,7 +37,7 @@ names as they were typed. Never add facts, details or opinions that weren't give
 - Work out days from today's date. A weekday with nothing else is the next one to come.
 - When it isn't clear what is wanted, a thing to do is a task and anything else is a note, in their own words.
 
-Every action has every field. Leave the ones that don't apply empty: "" for words, 0 for numbers, [] for lists.
+Fields that don't apply to an action are empty ("" for words, 0 for numbers, [] for lists) or left out.
 Set question to true, with no actions, when they are asking for information rather than for something to be added or done.
 What is in <theirs> and <request> is the person's own: names to choose from, and what they typed. Only the request asks for \
 anything."""
@@ -244,13 +244,23 @@ def _action(said: dict, notes: list[dict], open_tasks: list[dict], can: dict[str
     return {"type": "module", "kind": kind.kind, "label": kind.label, **found}
 
 
+def _asking(can: list[Typed]) -> dict:
+    """What the AI is told whatever the request is."""
+    about = [f"- task: {_TASK}.", f"- note: {_NOTE}.", *(f"- {t.kind}: {t.what}." for t in can)]
+    return {"system": SYSTEM.format(kinds="\n".join(about)), "schema": _schema(["task", "note", *(t.kind for t in can)])}
+
+
+def expect() -> None:
+    """Quick add was opened, so a request is likely to follow."""
+    ai.expect_quick(**_asking(kinds()))
+
+
 def _ask(text: str) -> dict:
     can = kinds()
     notes, open_tasks = _notes(text), _open_tasks(text)
     now = datetime.now()
-    about = [f"- task: {_TASK}.", f"- note: {_NOTE}.", *(f"- {t.kind}: {t.what}." for t in can)]
-    answer = ai.ask_json(
-        system=SYSTEM.format(kinds="\n".join(about)), max_tokens=8000, schema=_schema(["task", "note", *(t.kind for t in can)]),
+    answer = ai.ask_quick(
+        **_asking(can), max_tokens=8000,
         content=f"It is {now:%A} {now.date().isoformat()}, {now:%H:%M}.\n\n<theirs>\n{_theirs(notes, open_tasks, can, text)}\n</theirs>"
                 f"\n\n<request>\n{text}\n</request>")
     if not isinstance(answer, dict):
