@@ -1,0 +1,174 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Run just one job, such as ios
+        default: ''
+
+permissions:
+  contents: read
+
+# A run started by hand has its own group: a push, even one whose jobs are skipped, would otherwise stop it.
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Private copies pay for these by the minute, so there they run only when started by hand.
+jobs:
+  server:
+    if: (github.event.repository.visibility == 'public' || github.event_name == 'workflow_dispatch') && (inputs.only || 'server') == 'server'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+      - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends tesseract-ocr ocrmypdf ffmpeg
+      - run: uv sync --frozen
+        working-directory: backend
+      # One worker per core, as each loads the search model; -v names a failure even if the run is cut short.
+      - run: uv run --no-sync pytest -n auto --dist loadfile -v
+        working-directory: backend
+
+  web:
+    if: (github.event.repository.visibility == 'public' || github.event_name == 'workflow_dispatch') && (inputs.only || 'web') == 'web'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+        working-directory: frontend
+      - run: pnpm lint && pnpm test && pnpm build
+        working-directory: frontend
+
+  # The way the README says to install it, on a clean computer.
+  install:
+    if: (github.event.repository.visibility == 'public' || github.event_name == 'workflow_dispatch') && (inputs.only || 'install') == 'install'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - name: Let a login service run
+        if: runner.os == 'Linux'
+        run: |
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+      - run: ./install.sh --yes
+      - run: curl -fsS http://localhost:8000/ | grep -q '<div id="root">'
+      - run: ./install.sh --yes
+        name: Update it by running the script again
+      - run: backend/service.sh uninstall
+
+  docker:
+    if: (github.event.repository.visibility == 'public' || github.event_name == 'workflow_dispatch') && (inputs.only || 'docker') == 'docker'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./install.sh --docker
+      - name: It answers, and asks for the token
+        run: |
+          curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8000/api/health
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/items)" = 401
+          token=$(sed -n 's/^HARBOUR_APP_TOKEN=//p' backend/.env)
+          curl -fsS -H "Authorization: Bearer $token" http://localhost:8000/api/items
+      - if: failure()
+        run: docker compose logs
+
+  # The iPhone app, tried in a simulator against a real server with the sample notes.
+  ios:
+    if: (github.event.repository.visibility == 'public' || github.event_name == 'workflow_dispatch') && (inputs.only || 'ios') == 'ios'
+    runs-on: macos-latest
+    timeout-minutes: 40
+    env:
+      HARBOUR_DATA_DIR: /tmp/harbour
+      HARBOUR_AI: 'off'
+      HARBOUR_SEMANTIC: 'off'
+      HARBOUR_TRANSCRIPTION: 'off'
+      HARBOUR_LAYOUT: 'off'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Start a simulator
+        run: |
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries | sort_by(.key)[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          echo "PHONE=platform=iOS Simulator,id=$id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$id"
+      - run: pnpm install --frozen-lockfile && pnpm build && pnpm ios:sync
+        working-directory: frontend
+      - name: Start Harbour
+        working-directory: backend
+        run: |
+          uv sync --frozen --no-install-package torch --no-install-package torchvision
+          uv run --no-sync harbour demo
+          nohup uv run --no-sync harbour serve > /tmp/harbour.log 2>&1 &
+          curl -fsS --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:8000/api/items
+          printf '%%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 400]>>endobj\ntrailer<</Root 1 0 R>>\n' > "/tmp/Boiler manual.pdf"
+          curl -fsS -F "files=@/tmp/Boiler manual.pdf" http://localhost:8000/api/upload
+      - name: Build it for any server
+        working-directory: frontend/ios/App
+        run: xcodebuild build-for-testing -quiet -scheme App -destination "$PHONE" -derivedDataPath /tmp/ios CODE_SIGNING_ALLOWED=NO
+      - name: Connect to a server, and use what the app adds
+        working-directory: frontend/ios/App
+        run: |
+          xcodebuild test-without-building -scheme App -destination "$PHONE" -derivedDataPath /tmp/ios -resultBundlePath /tmp/results/any.xcresult \
+            -only-testing:HarbourUITests/HarbourUITests/testNewInstall -only-testing:HarbourUITests/HarbourUITests/testNewTaskFromTheIcon
+      - name: Build it for this server, which lets it open offline
+        if: '!cancelled()'
+        working-directory: frontend/ios/App
+        run: |
+          xcrun simctl uninstall booted app.harbour.ios
+          plutil -replace server.url -string http://localhost:8000 App/capacitor.config.json
+          xcodebuild build-for-testing -quiet -scheme App -destination "$PHONE" -derivedDataPath /tmp/ios CODE_SIGNING_ALLOWED=NO
+      - name: Open it with the server on, then off, then off from a new install
+        if: '!cancelled()'
+        working-directory: frontend/ios/App
+        run: |
+          try() {
+            xcodebuild test-without-building -scheme App -destination "$PHONE" -derivedDataPath /tmp/ios -resultBundlePath "/tmp/results/$1.xcresult" "-only-testing:HarbourUITests/HarbourUITests/$2"
+          }
+          try online testOpens
+          pkill -f 'harbour serve'
+          try offline testOpens
+          xcrun simctl uninstall booted app.harbour.ios
+          try unreachable testCannotReach
+      - name: Gather the pictures
+        if: always()
+        run: |
+          for r in /tmp/results/*.xcresult; do
+            xcrun xcresulttool export attachments --path "$r" --output-path "/tmp/pictures/$(basename "$r" .xcresult)" || true
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ios
+          path: |
+            /tmp/pictures
+            /tmp/harbour.log

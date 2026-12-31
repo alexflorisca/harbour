@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What ticks off a thing to do. Its level is the task's priority: 1 is the strongest, and 0 is none. -->
+<level-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:maxLevel="0">
+        <shape android:shape="oval">
+            <size android:width="20dp" android:height="20dp" />
+            <stroke android:width="2dp" android:color="@color/widget_ring" />
+        </shape>
+    </item>
+    <item android:maxLevel="1">
+        <shape android:shape="oval">
+            <size android:width="20dp" android:height="20dp" />
+            <stroke android:width="2dp" android:color="@color/widget_accent" />
+        </shape>
+    </item>
+    <item android:maxLevel="2">
+        <shape android:shape="oval">
+            <size android:width="20dp" android:height="20dp" />
+            <stroke android:width="2dp" android:color="@color/widget_accent_2" />
+        </shape>
+    </item>
+    <item android:maxLevel="3">
+        <shape android:shape="oval">
+            <size android:width="20dp" android:height="20dp" />
+            <stroke android:width="2dp" android:color="@color/widget_accent_3" />
+        </shape>
+    </item>
+</level-list>

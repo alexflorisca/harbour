@@ -1,0 +1,6 @@
+// What differs between one person's copy of the app and another's. Put your own in Local.xcconfig, next to this file,
+// which git leaves alone:
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   HARBOUR_BUNDLE_ID = com.example.harbour
+HARBOUR_BUNDLE_ID = app.harbour.ios
+#include? "Local.xcconfig"

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="quick_task_card">#1E1E24</color>
+    <color name="quick_task_text">#E4E4EA</color>
+    <color name="quick_task_hint">#6E6E7A</color>
+    <color name="new_tile">#2C2850</color>
+    <color name="page_background">#0E0E11</color>
+    <color name="page_muted">#A3A3B0</color>
+    <color name="page_line">#3A3A44</color>
+    <color name="widget_accent">#8B7DFF</color>
+    <color name="widget_accent_2">#998B7DFF</color>
+    <color name="widget_accent_3">#598B7DFF</color>
+    <color name="widget_ring">#8c8c9a</color>
+</resources>

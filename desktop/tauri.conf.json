@@ -1,0 +1,33 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Harbour",
+  "mainBinaryName": "harbour-desktop",
+  "identifier": "app.harbour.Harbour",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src ipc: http://ipc.localhost" }
+  },
+  "plugins": { "deep-link": { "desktop": { "schemes": ["recall"] } } },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "deb", "rpm"],
+    "publisher": "Harbour",
+    "category": "Productivity",
+    "shortDescription": "Everything you keep, working together",
+    "longDescription": "Shows your Harbour server in its own window, with quick notes and search from any app.",
+    "homepage": "https://github.com/alexflorisca/harbour",
+    "license": "AGPL-3.0-only",
+    "licenseFile": "../LICENSE",
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": { "installMode": "currentUser", "installerIcon": "icons/icon.ico" }
+    },
+    "linux": {
+      "deb": { "section": "utils", "recommends": ["gstreamer1.0-plugins-good", "gstreamer1.0-plugins-bad", "gstreamer1.0-libav"], "desktopTemplate": "linux/harbour.desktop" },
+      "rpm": { "recommends": ["gstreamer1-plugins-good", "gstreamer1-plugins-bad-free", "gstreamer1-plugin-libav"], "desktopTemplate": "linux/harbour.desktop" }
+    }
+  }
+}

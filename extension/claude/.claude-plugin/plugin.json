@@ -1,0 +1,8 @@
+{
+  "name": "harbour",
+  "displayName": "Harbour",
+  "version": "1.0.0",
+  "description": "Save recipes, notes, web pages and tasks to your own Harbour from any chat, and ask about what's in it.",
+  "author": { "name": "Harbour", "url": "https://github.com/alexflorisca/harbour" },
+  "license": "AGPL-3.0-only"
+}

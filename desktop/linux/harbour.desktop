@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Application
+Name=Harbour
+Comment=Everything you keep, working together
+Exec=harbour-desktop %u
+Icon=harbour-desktop
+Categories=Office;Utility;
+Keywords=notes;tasks;calendar;email;
+StartupWMClass=harbour-desktop
+MimeType=x-scheme-handler/recall;
+Actions=capture;search;
+
+[Desktop Action capture]
+Name=Quick Note
+Exec=harbour-desktop recall://capture
+
+[Desktop Action search]
+Name=Search
+Exec=harbour-desktop recall://search

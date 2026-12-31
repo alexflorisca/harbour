@@ -1,0 +1,57 @@
+import { useQueryClient } from '@tanstack/react-query'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { api } from '../api'
+import { lookForThingsToDo } from '../lib/thingsToDo'
+import type { Nav } from '../lib/nav'
+
+const ARCHIVE = /\.(enex|zip|jex|bear2bk|textpack)$/i
+
+/** Adding files, to the notebook and tag being looked at. With `looks`, one on its own is also checked for things to do. */
+export function useUpload(nav: Nav, looks: boolean) {
+  const qc = useQueryClient()
+  const [uploading, setUploading] = useState(false)
+  const retryUpload = useRef<(files: File[], scanned?: boolean) => Promise<boolean>>(async () => false)
+  /** Resolves false on failure. The files stay in the error toast's Retry, since a recording or scan has no other copy. */
+  const upload = useCallback(
+    async (files: File[], scanned = false): Promise<boolean> => {
+      if (!files.length) return true
+      setUploading(true)
+      const archives = files.filter((f) => ARCHIVE.test(f.name))
+      const regular = files.filter((f) => !ARCHIVE.test(f.name))
+      try {
+        for (const a of archives) {
+          await api.importArchive(a)
+          toast.success(`Importing ${a.name}`, { description: 'Items will appear as they are processed.' })
+        }
+        if (regular.length) {
+          const { ids } = await api.upload(regular, { notebook_id: nav.notebook, tags: nav.tag ? [nav.tag] : [] })
+          // A single file opens on its own and shows its progress there; several get a note here instead.
+          if (!ids.length) toast.success('Kept on this device', { description: 'It’s added once Harbour can be reached.' })
+          else if (ids.length === 1 && ids[0]) {
+            nav.go({ item: ids[0], focus: true })
+            if (looks) void lookForThingsToDo(ids[0], scanned)
+          } else toast.success(`Added ${regular.length} files`, { description: 'Making them searchable…' })
+        }
+        qc.invalidateQueries({ queryKey: ['items'] })
+        qc.invalidateQueries({ queryKey: ['stats'] })
+        return true
+      } catch (e) {
+        toast.error('Couldn’t upload', {
+          description: (e as Error).message,
+          duration: Infinity,
+          action: { label: 'Retry', onClick: () => void retryUpload.current(files, scanned) },
+        })
+        return false
+      } finally {
+        setUploading(false)
+      }
+    },
+    [nav, qc, looks],
+  )
+  useEffect(() => {
+    retryUpload.current = upload
+  }, [upload])
+
+  return { upload, uploading }
+}

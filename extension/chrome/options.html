@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Save to Harbour</title>
+    <style>
+      :root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif; }
+      body { max-width: 34rem; margin: 3rem auto; padding: 0 1.5rem; line-height: 1.5; }
+      h1 { display: flex; align-items: center; gap: 0.6rem; font-size: 1.3rem; }
+      h1 img { width: 32px; height: 32px; border-radius: 8px; }
+      label { display: block; font-weight: 600; margin-top: 1.5rem; }
+      .row { display: flex; gap: 0.5rem; margin-top: 0.4rem; }
+      input { flex: 1; font: inherit; padding: 0.45rem 0.7rem; border: 1px solid #8884; border-radius: 8px; }
+      button { font: inherit; font-weight: 600; padding: 0.45rem 1rem; border: 0; border-radius: 8px; background: #6d5efc; color: white; cursor: pointer; }
+      .hint, #status { color: #888; font-size: 0.9rem; }
+      #status.error { color: #dc2626; }
+      a { color: #6d5efc; }
+      kbd { font: inherit; font-size: 0.85rem; padding: 0.05rem 0.35rem; border: 1px solid #8886; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1><img src="icons/icon-128.png" alt="" /> Save to Harbour</h1>
+    <form id="form">
+      <label for="server">Your Harbour address</label>
+      <div class="row">
+        <input id="server" type="url" placeholder="https://" required />
+        <button type="submit">Save</button>
+      </div>
+      <p class="hint">The address you open Harbour at, where you're signed in.</p>
+      <p id="status"></p>
+    </form>
+    <h2>Saving a page</h2>
+    <p>Click the Harbour button in the toolbar, press <kbd id="shortcut">Alt+Shift+S</kbd>, or right-click a page or link and choose
+      <b>Save to Harbour</b>. Select some text first to keep that passage at the top of the note.</p>
+    <p class="hint">Pin the button with the puzzle-piece menu. <a href="#" id="shortcuts">Change the shortcut</a>.</p>
+    <script src="options.js"></script>
+  </body>
+</html>

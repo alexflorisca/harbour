@@ -1,0 +1,13 @@
+backend/.venv
+backend/data
+backend/.env
+frontend/node_modules
+node_modules
+frontend/dist
+**/__pycache__
+.git
+frontend/android
+frontend/test-results
+frontend/playwright-report
+mac
+.node

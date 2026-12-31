@@ -1,0 +1,121 @@
+import clsx from 'clsx'
+import { Clock, Flag, Repeat, X } from 'lucide-react'
+import { useRef, useState } from 'react'
+import Choose from '../Choose'
+import { api, type Task } from '../../api'
+import DatePicker from '../DatePicker'
+import { daysUntil, dueLabel, REPEAT_CHOICES, repeatLabel } from '../../lib/tasks'
+
+export type Changes = Parameters<typeof api.updateTask>[1]
+export type Change = (changes: Changes) => void
+
+interface Props {
+  task: Task
+  onChange: Change
+  /** Show it whether or not it's set, where the task is open. */
+  shown?: boolean
+}
+
+/**
+ * Something that waits for the row: shown on hover, or on a phone once the task is tapped. On desktop it keeps its
+ * place at the end of the line while it waits, so hovering moves nothing.
+ */
+export const WAITS =
+  'hidden group-focus-within:flex group-hover:flex md:invisible md:order-last md:flex md:group-focus-within:visible md:group-hover:visible'
+
+const PRIORITY_LABEL = ['No priority', 'Priority 1', 'Priority 2', 'Priority 3']
+
+/** When a task is due, opening the date picker. `quiet` when something else on the page says it. */
+export function DueDate({ task, onChange, quiet, shown }: Props & { quiet?: boolean }) {
+  const [open, setOpen] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const overdue = !task.done && !!task.due && daysUntil(task.due) < 0
+  return (
+    <span className={clsx('relative', !shown && (!task.due || quiet) && !open && WAITS)}>
+      <button ref={button} onClick={() => setOpen(!open)} className={clsx('tap hover:text-ink', overdue && 'text-muted')}>
+        {task.due ? dueLabel(task.due) : 'Add date'}
+      </button>
+      {open && (
+        <DatePicker
+          anchor={button.current}
+          value={task.due ?? ''}
+          clearLabel="No date"
+          onPick={(due) => onChange({ due: due || null })}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </span>
+  )
+}
+
+/** The time of day a task is for, when the phone alerts. Tapping it opens the time picker. */
+export function TimeChoice({ task, onChange, shown }: Props) {
+  const input = useRef<HTMLInputElement>(null)
+  const settle = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const open = () => {
+    const el = input.current!
+    el.value = task.time ?? ''
+    el.showPicker()
+  }
+  // A computer's picker changes it with every hour and minute turned to, so it's saved once that stops.
+  const picked = (time: string | null) => {
+    clearTimeout(settle.current)
+    settle.current = setTimeout(() => time !== task.time && onChange({ time }), 600)
+  }
+  if (task.done && !task.time) return null
+  return (
+    <span className={clsx('relative items-center gap-1', task.time || shown ? 'flex' : WAITS)}>
+      <button onClick={open} className="tap flex items-center gap-1 hover:text-ink">
+        {!task.time && <Clock size={11} />} {task.time ?? 'Time'}
+      </button>
+      {task.time && !task.done && (
+        <button
+          onClick={() => onChange({ time: null })}
+          aria-label="Remove time"
+          className={clsx('tap relative hover:text-ink', !shown && WAITS)}
+        >
+          <X size={11} />
+        </button>
+      )}
+      <input
+        ref={input}
+        type="time"
+        tabIndex={-1}
+        aria-label="Time"
+        onChange={(e) => picked(e.target.value || null)}
+        className="pointer-events-none absolute inset-0 opacity-0"
+      />
+    </span>
+  )
+}
+
+/** How often a task comes round again. */
+export function RepeatChoice({ task, onChange, shown }: Props) {
+  const choices = [...new Set([...REPEAT_CHOICES, ...(task.repeat ? [task.repeat] : [])])]
+  return (
+    <Choose
+      label="Repeat"
+      value={task.repeat ?? ''}
+      options={[{ value: '', label: 'Doesn’t repeat' }, ...choices.map((r) => ({ value: r, label: repeatLabel(r) }))]}
+      onChange={(repeat) => onChange({ repeat: repeat || null })}
+      className={clsx('tap items-center gap-1 hover:text-ink', task.repeat || shown ? 'flex' : WAITS)}
+    >
+      <Repeat size={11} /> {task.repeat ? repeatLabel(task.repeat) : 'Repeat'}
+    </Choose>
+  )
+}
+
+/** How much a task matters. Its ring shows it all the time, so the words wait for the row. */
+export function PriorityChoice({ task, onChange, shown }: Props) {
+  return (
+    <Choose
+      label="Priority"
+      value={task.priority}
+      options={PRIORITY_LABEL.map((label, p) => ({ value: p, label }))}
+      onChange={(priority) => onChange({ priority })}
+      className={clsx('tap items-center gap-1 hover:text-ink', shown ? 'flex' : WAITS)}
+    >
+      <Flag size={11} /> {task.priority ? PRIORITY_LABEL[task.priority] : 'Priority'}
+    </Choose>
+  )
+}

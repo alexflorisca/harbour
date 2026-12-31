@@ -1,0 +1,68 @@
+import clsx from 'clsx'
+import { lightAt } from '@/lib/light'
+import type { Inbox } from './api'
+import { envelopes } from './days'
+
+/** The top of the quay, down from the top of the strip in pixels. The letterbox stands on it. */
+const QUAY = 45
+
+/**
+ * A letterbox on the quay, as full as the inbox: fewer letters look out of it as mail is archived, until it's empty
+ * and its flag folds down. A thin strip, since the summary above it can be long. The list says the same.
+ */
+export function Letterbox({ v }: { v: Inbox }) {
+  const full = envelopes(v)
+  return (
+    <div
+      data-light={lightAt(new Date().getHours())}
+      data-letters={full}
+      className="harbour harbour-edges relative -mx-5 mt-2 h-[60px] animate-fade overflow-hidden md:-mx-1"
+      aria-hidden
+    >
+      <div className="harbour-haze absolute inset-x-0 top-0 h-[38px]" />
+      <div className="harbour-sun harbour-sun-small absolute top-[11px] left-[16%] size-3.5 -translate-x-1/2 rounded-full" />
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" className="absolute inset-x-0 top-6 h-3.5 w-full">
+        <path className="harbour-far" d="M0 58C90 24 170 28 260 56S430 90 520 80s170-50 280-44 150 26 200 20v44H0Z" />
+      </svg>
+      <div className="harbour-sea absolute inset-x-0 top-[38px] bottom-0" />
+      <div className="harbour-glint absolute top-[44px] left-[16%] h-[1.5px] w-4 -translate-x-1/2 rounded-full opacity-80" />
+      <div className="harbour-glint absolute top-[49px] left-[16%] h-[1.5px] w-2.5 -translate-x-1/3 rounded-full opacity-50" />
+      <svg viewBox="0 0 100 60" preserveAspectRatio="none" className="absolute inset-0 size-full">
+        {[62, 77, 92].map((x) => (
+          <path key={x} className="harbour-near" d={`M${x} ${QUAY + 3}h.8v12h-.8Z`} />
+        ))}
+        <path className="harbour-tower" d={`M58 ${QUAY}h42v3.5H58Z`} />
+      </svg>
+      <svg
+        viewBox="0 0 60 42"
+        className="absolute left-[82%] h-[42px] w-[60px] -translate-x-1/2 overflow-visible"
+        style={{ top: QUAY - 42 }}
+      >
+        <path className="harbour-near" d="M36 26h4v16h-4Z" />
+        {/* The far wall of the box, then the letters in a square stack, then the near side over them. */}
+        <path className="cover-strong" d="M20 28V17a7.5 8 0 0 1 15 0v11Z" />
+        {[4, 3, 2, 1, 0].map((i) => (
+          <g key={i} className={clsx('transition-[opacity,translate] duration-700 ease-in-out', i >= full && '-translate-x-2 opacity-0')}>
+            <g transform={`translate(${16.5 - i * 1.7} ${13.8 - i * 0.55})`}>
+              <rect className="harbour-gull" x=".5" y=".5" width="21" height="13" rx="1.8" />
+              <path
+                className="harbour-gulls"
+                strokeWidth="1.1"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                fill="none"
+                d="M2.3 2.4 11 8.2l8.7-5.8"
+              />
+            </g>
+          </g>
+        ))}
+        <path className="cover-bright" d="M25.5 9H46a8 8 0 0 1 8 8v11H25.5Z" />
+        <path className="cover-mid" d="M20 28h34v1.5H20Z" />
+        <path
+          className={clsx('cover-strong origin-[45px_18px] transition-[rotate] duration-700 ease-in-out', !full && '-rotate-90')}
+          d="M44 20V2.5h8V8h-6v12Z"
+        />
+      </svg>
+    </div>
+  )
+}

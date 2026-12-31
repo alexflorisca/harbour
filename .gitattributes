@@ -1,0 +1,4 @@
+# Windows' Git otherwise gives these the line endings their own programs can't read.
+*.sh text eol=lf
+gradlew text eol=lf
+*.cmd text eol=crlf

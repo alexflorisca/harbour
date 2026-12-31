@@ -1,0 +1,62 @@
+[
+ {
+  "said": "shopping-onions",
+  "text": "onions",
+  "list": "Shopping"
+ },
+ {
+  "said": "Shopping: 2 onions",
+  "text": "2 onions",
+  "list": "Shopping"
+ },
+ {
+  "said": "shopping list - onions, milk",
+  "text": "onions, milk",
+  "list": "Shopping"
+ },
+ {
+  "said": "groceries: milk",
+  "text": "milk",
+  "list": "Shopping"
+ },
+ {
+  "said": "add onions to the shopping list",
+  "text": "onions",
+  "list": "Shopping"
+ },
+ {
+  "said": "Put onions on shopping",
+  "text": "onions",
+  "list": "Shopping"
+ },
+ {
+  "said": "add olive oil to my grocery list please",
+  "text": "olive oil",
+  "list": "Shopping"
+ },
+ {
+  "said": "shopping with Sam",
+  "text": "shopping with Sam",
+  "list": null
+ },
+ {
+  "said": "shopping-list for the party",
+  "text": "shopping-list for the party",
+  "list": null
+ },
+ {
+  "said": "plan the shopping",
+  "text": "plan the shopping",
+  "list": null
+ },
+ {
+  "said": "shopping -",
+  "text": "shopping",
+  "list": null
+ },
+ {
+  "said": "add Sam to the shopping rota",
+  "text": "add Sam to the shopping rota",
+  "list": null
+ }
+]

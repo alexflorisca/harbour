@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "harbour",
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["--directory", "backend", "run", "harbour", "serve"],
+      "port": 8000
+    },
+    {
+      "name": "harbour-ui-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "frontend", "dev"],
+      "port": 5173
+    }
+  ]
+}

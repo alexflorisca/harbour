@@ -1,0 +1,1282 @@
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+@source '../../modules/*/frontend/**/*.{ts,tsx}';
+
+@custom-variant dark (&:where(.dark, .dark *));
+/* A screen with no mouse or trackpad, where keyboard shortcut hints would mean nothing. */
+@custom-variant touch (@media not (any-pointer: fine));
+/* A phone on its side: wide enough for the desktop layout, but too short to keep parts of the sidebar in view. */
+@custom-variant short (@media (max-height: 500px));
+
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-hit: var(--hit);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  /* Small print: eyebrows, counts, timestamps, keyboard hints. */
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --shadow-card: var(--card-shadow);
+  --shadow-lift: var(--lift-shadow);
+  --shadow-float: var(--float-shadow);
+
+  /* The curve iOS uses for sheets: fast start, long soft landing. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  /* A small overshoot for things that confirm a tap: ticks, pins. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --default-transition-duration: 240ms;
+  --default-transition-timing-function: var(--ease-sheet);
+  --animate-enter: enter 0.5s var(--ease-sheet) both;
+  --animate-pop: pop 0.32s var(--ease-sheet) both;
+  --animate-fade: fade 0.28s ease-out both;
+  --animate-peek: peek 0.3s var(--ease-sheet) both;
+  --animate-sheet: sheet 0.5s var(--ease-sheet) both;
+  --animate-tick: tick 0.36s var(--ease-spring) both;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes peek {
+    from {
+      opacity: 0;
+      translate: -1rem 0;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes sheet {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.97) translateY(4px);
+    }
+  }
+  --animate-saved: saved 2.4s ease both;
+  @keyframes saved {
+    from {
+      opacity: 0;
+    }
+    12%,
+    70% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes tick {
+    from {
+      transform: scale(0.4);
+      opacity: 0;
+    }
+  }
+}
+
+:root {
+  --bg: #f6f6f8;
+  --panel: #ffffff;
+  --raised: #f1f1f4;
+  --line: #e7e7ec;
+  --ink: #17171c;
+  --muted: #5c5c69;
+  --faint: #6f6f7c;
+  --accent: #6d5dfc;
+  --accent-soft: #ecebff;
+  --hit: #fff1a8;
+  --danger: #d92d20;
+  --danger-soft: #fdecea;
+  --card-shadow: 0 1px 2px rgb(20 20 30 / 0.04), 0 1px 3px rgb(20 20 30 / 0.05);
+  --lift-shadow: 0 8px 24px -8px rgb(20 20 30 / 0.14), 0 2px 6px rgb(20 20 30 / 0.05);
+  --float-shadow: 0 24px 64px -16px rgb(20 20 30 / 0.24), 0 4px 12px rgb(20 20 30 / 0.06);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0e0e11;
+  --panel: #17171b;
+  --raised: #1f1f25;
+  --line: #2a2a31;
+  --ink: #ececf1;
+  --muted: #a3a3b0;
+  --faint: #8c8c9a;
+  --accent: #8b7dff;
+  --accent-soft: #25223f;
+  --hit: #5b4b12;
+  --danger: #f97066;
+  --danger-soft: #3b1a19;
+  --card-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 1px 2px rgb(0 0 0 / 0.35);
+  --lift-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 10px 28px -8px rgb(0 0 0 / 0.6);
+  --float-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 64px -12px rgb(0 0 0 / 0.75);
+  color-scheme: dark;
+}
+
+/* Colour palettes. Violet is the default, in :root and .dark above. */
+[data-palette='ocean'] {
+  --bg: #f5f7fa;
+  --raised: #eef2f7;
+  --line: #e2e8f0;
+  --accent: #2563eb;
+  --accent-soft: #e3ecfd;
+}
+.dark[data-palette='ocean'] {
+  --bg: #0d1117;
+  --panel: #131a23;
+  --raised: #1a2330;
+  --line: #263142;
+  --accent: #4a8af4;
+  --accent-soft: #172a4a;
+}
+[data-palette='forest'] {
+  --bg: #f6f8f6;
+  --raised: #eef3ef;
+  --line: #e1e8e2;
+  --accent: #15803d;
+  --accent-soft: #e1f3e6;
+}
+.dark[data-palette='forest'] {
+  --bg: #0e120f;
+  --panel: #141a16;
+  --raised: #1b231d;
+  --line: #27322a;
+  --accent: #2f9e5f;
+  --accent-soft: #15301f;
+}
+[data-palette='sunset'] {
+  --bg: #faf7f4;
+  --raised: #f4efea;
+  --line: #ebe3dc;
+  --accent: #e8590c;
+  --accent-soft: #fdebdd;
+}
+.dark[data-palette='sunset'] {
+  --bg: #120f0d;
+  --panel: #1a1613;
+  --raised: #231d19;
+  --line: #332a24;
+  --accent: #e8661f;
+  --accent-soft: #3a2316;
+}
+[data-palette='rose'] {
+  --bg: #faf6f8;
+  --raised: #f5eef2;
+  --line: #ece2e8;
+  --accent: #db2777;
+  --accent-soft: #fce7f1;
+}
+.dark[data-palette='rose'] {
+  --bg: #120d10;
+  --panel: #1a1418;
+  --raised: #231b20;
+  --line: #33272e;
+  --accent: #e0408a;
+  --accent-soft: #3a1a2b;
+}
+
+/* The view over the harbour on Home (pages/home/Harbour.tsx). One hue: every surface is the accent mixed into the
+   page's own ground, so it follows the palette and the theme. The time of day only changes how much: --high at
+   the top of the sky, --low at the horizon. */
+.harbour {
+  --ground: var(--bg);
+  --glow: #fff;
+  --high: 10%;
+  --low: 3%;
+  --sky-high: color-mix(in oklab, var(--accent) var(--high), var(--ground));
+  --sky-low: color-mix(in oklab, var(--accent) var(--low), var(--ground));
+  &[data-light='dawn'] {
+    --high: 6%;
+    --low: 18%;
+  }
+  &[data-light='dusk'] {
+    --high: 14%;
+    --low: 30%;
+  }
+  &[data-light='night'] {
+    --high: 30%;
+    --low: 14%;
+  }
+}
+/* Drawn inside a card, whose colour it fades into. */
+.harbour.on-panel {
+  --ground: var(--panel);
+}
+.harbour-sky {
+  background: linear-gradient(to bottom, var(--sky-high), var(--sky-low));
+}
+.harbour-sea {
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--accent) 26%, var(--ground)), var(--ground) 92%);
+}
+.harbour-far {
+  fill: color-mix(in oklab, var(--accent) 20%, var(--ground));
+}
+.harbour-near,
+.harbour-land {
+  fill: color-mix(in oklab, var(--accent) 38%, var(--ground));
+}
+.harbour-tower {
+  fill: color-mix(in oklab, var(--accent) 6%, var(--panel));
+}
+.harbour-band {
+  fill: color-mix(in oklab, var(--accent) 70%, var(--panel));
+}
+.harbour-lamp {
+  fill: var(--glow);
+}
+.harbour-sun {
+  background: linear-gradient(
+    to bottom,
+    color-mix(in oklab, var(--accent) 35%, var(--glow)),
+    color-mix(in oklab, var(--accent) 65%, var(--glow))
+  );
+  box-shadow: 0 0 3.5rem 0.75rem color-mix(in oklab, var(--accent) 25%, transparent);
+}
+/* Low over a thin strip, where the full glow would be cut off. */
+.harbour-sun-small {
+  box-shadow: 0 0 1.5rem 0.3rem color-mix(in oklab, var(--accent) 20%, transparent);
+}
+.harbour-moon {
+  fill: var(--glow);
+}
+.harbour-star,
+.harbour-glint {
+  background: var(--glow);
+}
+.dark .harbour {
+  --glow: color-mix(in oklab, var(--accent) 22%, #fff);
+}
+.dark .harbour-tower {
+  fill: color-mix(in oklab, var(--accent) 55%, var(--ground));
+}
+.dark .harbour-band {
+  fill: color-mix(in oklab, var(--accent) 25%, var(--ground));
+}
+/* Behind a strip under a page's header, so the sky starts as the page itself. */
+.harbour-haze {
+  background: linear-gradient(to bottom, var(--ground), var(--sky-low));
+}
+.harbour-disc {
+  fill: color-mix(in oklab, var(--accent) 62%, var(--glow));
+}
+.harbour-mist {
+  stroke: color-mix(in oklab, var(--accent) 5%, var(--panel));
+}
+.dark .harbour-mist {
+  stroke: color-mix(in oklab, var(--accent) 18%, var(--ground));
+}
+.harbour-sea-top {
+  fill: color-mix(in oklab, var(--accent) 24%, var(--ground));
+}
+.harbour-tide-far {
+  fill: color-mix(in oklab, var(--accent) 20%, var(--ground));
+}
+.harbour-tide {
+  fill: color-mix(in oklab, var(--accent) 32%, var(--ground));
+}
+.cover-strong {
+  fill: color-mix(in oklab, var(--accent) 70%, var(--panel));
+}
+.cover-deep {
+  fill: color-mix(in oklab, var(--accent) 88%, #000);
+}
+.cover-mid {
+  fill: color-mix(in oklab, var(--accent) 40%, var(--ground));
+}
+.cover-light {
+  fill: color-mix(in oklab, var(--accent) 5%, var(--panel));
+}
+.cover-bright {
+  fill: color-mix(in oklab, var(--accent) 56%, var(--glow));
+}
+.cover-boat {
+  color: color-mix(in oklab, var(--accent) 80%, var(--panel));
+}
+.cover-line {
+  stroke: color-mix(in oklab, var(--accent) 80%, var(--ground));
+}
+.cover-vein {
+  stroke: color-mix(in oklab, var(--accent) 14%, var(--panel));
+}
+/* The same drawing after dark: what was pale is moonlit rather than white. */
+.dark .cover-strong {
+  fill: color-mix(in oklab, var(--accent) 72%, var(--ground));
+}
+.dark .cover-deep {
+  fill: color-mix(in oklab, var(--accent) 56%, var(--ground));
+}
+.dark .cover-mid {
+  fill: color-mix(in oklab, var(--accent) 44%, var(--ground));
+}
+.dark .cover-light {
+  fill: color-mix(in oklab, color-mix(in oklab, var(--accent) 32%, #fff) 82%, var(--ground));
+}
+.dark .cover-vein {
+  stroke: color-mix(in oklab, color-mix(in oklab, var(--accent) 45%, #fff) 70%, var(--ground));
+}
+.dark .cover-bright {
+  fill: color-mix(in oklab, var(--accent) 80%, var(--glow));
+}
+.calendar-binding {
+  background: color-mix(in oklab, var(--accent) 45%, var(--panel));
+}
+.calendar-ring {
+  background: color-mix(in oklab, var(--accent) 80%, var(--bg));
+}
+.harbour-shore {
+  fill: color-mix(in oklab, var(--accent) 12%, var(--ground));
+}
+.harbour-coin {
+  fill: color-mix(in oklab, var(--accent) 16%, var(--ground));
+}
+.harbour-coin-edge {
+  fill: color-mix(in oklab, var(--accent) 34%, var(--ground));
+}
+.harbour-coin-mark {
+  fill: var(--glow);
+}
+.dark .harbour-coin-mark {
+  fill: var(--ground);
+}
+.harbour-coin-rim {
+  stroke: color-mix(in oklab, var(--accent) 30%, var(--glow));
+}
+.harbour-page-lines {
+  stroke: color-mix(in oklab, var(--accent) 26%, var(--panel));
+}
+.harbour-glints {
+  stroke: var(--glow);
+}
+.harbour-gulls,
+.harbour-rope {
+  stroke: color-mix(in oklab, var(--accent) 60%, var(--ground));
+}
+.harbour-gull {
+  fill: color-mix(in oklab, var(--accent) 5%, var(--panel));
+  stroke: color-mix(in oklab, var(--accent) 38%, var(--ground));
+}
+.dark .harbour-gull {
+  fill: color-mix(in oklab, color-mix(in oklab, var(--accent) 32%, #fff) 82%, var(--ground));
+}
+.harbour-grown {
+  color: color-mix(in oklab, var(--accent) 80%, var(--ground));
+}
+.harbour-resting {
+  color: color-mix(in oklab, var(--accent) 40%, var(--ground));
+}
+.scene {
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
+}
+@utility harbour-edges {
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Clear of the phone's own buttons and camera, which are at the sides when it's tilted. On a phone each page keeps
+   clear at the top and bottom itself; in the desktop layout nothing else does. What's `fixed` has to do it for itself. */
+body {
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
+  @variant md {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01', 'ss03';
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+  caret-color: var(--accent);
+  /* A long web address goes onto the next line anywhere in the app, rather than off the side of the page. */
+  overflow-wrap: break-word;
+}
+
+/* Theme and palette changes cross-fade instead of snapping (see lib/theme.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: ease-in-out;
+}
+
+/* The main area (shell/Stage.tsx): Home, with a layer over it for every other page. `data-stage` is set by hand as a
+   move starts, so that nothing has to be drawn again first. */
+[data-stage='page'] > [data-home] {
+  visibility: hidden;
+}
+[data-stage='home'] > [data-layer] {
+  display: none;
+}
+[data-stage='moving'] > [data-layer] {
+  border-radius: var(--radius-3xl);
+  box-shadow: var(--float-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+h1,
+h2,
+h3 {
+  /* Not text-wrap, which would also undo `truncate` on a title. */
+  text-wrap-style: balance;
+}
+
+@layer base {
+  /* Native checkboxes, radios and ranges take the accent everywhere. */
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'] {
+    accent-color: var(--accent);
+  }
+  :focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+/* Primary buttons get a slight top highlight so they read as pressable, not flat swatches. */
+@utility btn-accent {
+  background-image: linear-gradient(to bottom, color-mix(in oklab, white 14%, var(--accent)), var(--accent));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.18),
+    0 1px 2px color-mix(in oklab, var(--accent) 40%, transparent);
+  transition:
+    scale 0.24s var(--ease-spring),
+    filter 0.24s ease,
+    opacity 0.24s ease;
+  &:hover:not(:disabled) {
+    filter: brightness(1.06);
+  }
+  &:active:not(:disabled) {
+    scale: 0.97;
+  }
+}
+
+/* The page title: an iOS large title on phones, a quiet section title on desktop. */
+/* The buttons with words, one look each: a pill, the same height side by side. `btn-small` is for inside a row. */
+@utility btn-primary {
+  @apply btn-accent tap inline-flex items-center justify-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-medium whitespace-nowrap text-white disabled:opacity-50;
+}
+@utility btn-outline {
+  @apply press tap inline-flex items-center justify-center gap-1.5 rounded-full border border-line px-4 py-2 text-sm font-medium text-ink transition hover:bg-raised disabled:opacity-50;
+}
+@utility btn-text {
+  @apply press tap inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium text-muted transition hover:bg-raised hover:text-ink disabled:opacity-50;
+}
+/* Beside a primary one, or something small to do with what's above it. */
+@utility btn-soft {
+  @apply press tap inline-flex items-center justify-center gap-1.5 rounded-full bg-raised px-4 py-2 text-sm font-medium text-ink transition hover:text-accent disabled:opacity-50;
+}
+/* Puts right what a notice says, so it stands on `accent-soft`. */
+@utility btn-fix {
+  @apply press tap inline-flex items-center justify-center gap-1.5 rounded-full bg-panel px-3 py-1.5 text-xs font-medium text-accent shadow-card disabled:opacity-50;
+}
+/* Something that can't be undone. */
+@utility btn-danger {
+  @apply press tap inline-flex items-center justify-center gap-1.5 rounded-full bg-danger-soft px-4 py-2 text-sm font-medium text-danger disabled:opacity-50;
+}
+@utility btn-small {
+  padding: 0.375rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* One of a few small things to pick, or a small thing to do in a row. The one picked has `aria-pressed`. */
+@utility pill {
+  @apply press tap inline-flex shrink-0 items-center gap-1.5 rounded-full bg-raised px-3 py-1.5 text-[0.8125rem] font-medium whitespace-nowrap text-muted transition hover:text-ink disabled:opacity-50 md:text-xs;
+  &[aria-pressed='true'] {
+    @apply bg-accent-soft text-accent;
+  }
+}
+/* The same, for narrowing down what a page lists. It stands on the page, so it has a line around it. */
+@utility pill-filter {
+  @apply press tap inline-flex shrink-0 items-center rounded-full border border-line px-3 py-1.5 text-[0.8125rem] whitespace-nowrap text-muted transition hover:text-ink md:py-1 md:text-xs;
+  &[aria-pressed='true'] {
+    @apply border-accent bg-accent-soft font-medium text-accent;
+  }
+}
+
+/* A box to type or choose in, wherever it stands. `field-small` is for inside a row. */
+@utility field {
+  @apply w-full min-w-0 rounded-lg bg-raised px-3 py-2.5 text-[0.9375rem] text-ink outline-none transition-shadow placeholder:text-faint focus:ring-2 focus:ring-accent/40 disabled:opacity-50 md:py-2 md:text-sm;
+}
+@utility field-small {
+  padding: 0.375rem 0.625rem;
+  font-size: 0.875rem;
+}
+
+/* A row that scrolls sideways fades out at an end with more beyond it. One that fits is left alone. */
+@utility fade-ends {
+  @supports (animation-timeline: scroll()) {
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    animation: fade-ends linear both;
+    animation-timeline: scroll(self inline);
+  }
+}
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes fade-ends {
+  0% {
+    --fade-start: 0px;
+    --fade-end: 2rem;
+  }
+  15%,
+  85% {
+    --fade-start: 2rem;
+    --fade-end: 2rem;
+  }
+  100% {
+    --fade-start: 2rem;
+    --fade-end: 0px;
+  }
+}
+
+@utility page-title {
+  font-size: 1.625rem;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  @media (width >= 48rem) {
+    font-size: var(--text-lg);
+    line-height: var(--text-lg--line-height);
+    font-weight: 600;
+    letter-spacing: -0.025em;
+  }
+}
+
+/* A card's title on pages of cards: 16px semibold in the accent. */
+@utility card-title {
+  font-size: var(--text-base);
+  line-height: 1.4;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  color: var(--accent);
+}
+
+/* A sheet or dialog title, and a day or group heading inside a page. */
+@utility section-title {
+  font-size: var(--text-lg);
+  line-height: 1.35;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+/* Small uppercase label above a group: "Today", "Recent", "Accounts". */
+@utility group-label {
+  font-size: var(--text-2xs);
+  line-height: var(--text-2xs--line-height);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+
+/* Menus and popovers that open over a panel: a hairline, panel fill and the lift shadow. Add animate-pop and an origin. */
+@utility popover {
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--line);
+  background-color: var(--panel);
+  box-shadow: var(--lift-shadow);
+}
+
+/* A note's emoji drawn as a line icon (Noto Emoji, monochrome) in the text colour, to sit with the Lucide icons.
+   Use through <Emoji>, which drops the colour-emoji selector (U+FE0F) that would bring back the 3D glyph. */
+@utility emoji-line {
+  font-family: 'Noto Emoji Variable', sans-serif;
+  font-variant-emoji: text;
+  font-weight: 400;
+  font-style: normal;
+}
+
+/* The one scrim behind every modal: black at 30% with a 2px blur.
+   Its see-through border keeps the modal clear of the phone's own buttons, whatever padding the modal has. */
+@utility scrim {
+  border: 0 solid transparent;
+  border-right-width: env(safe-area-inset-right);
+  border-left-width: env(safe-area-inset-left);
+  @variant md {
+    border-top-width: env(safe-area-inset-top);
+    border-bottom-width: env(safe-area-inset-bottom);
+  }
+  background-color: rgb(0 0 0 / 0.3);
+  backdrop-filter: blur(2px);
+}
+
+/* A finger-sized touch area for a small control on a touch screen, without changing how it looks.
+   Taller than wide, so a tick never takes a tap meant for the text. */
+@utility tap {
+  /* Keeps the area around the control, not the whole page. Zero specificity, so `absolute` still wins. */
+  :where(&) {
+    position: relative;
+  }
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.25rem);
+      height: max(100%, 2.5rem);
+      translate: -50% -50%;
+    }
+  }
+}
+
+/* A small button in a row that waits for the pointer, or the keyboard, to reach the `group` it's in. A finger can't
+   hover, so on a touch screen it's always there: never a button that works but can't be seen. */
+@utility on-hover {
+  @media (hover: hover) {
+    &:not(:focus-visible, .group:hover *, .group:is(:focus-visible, :has(:focus-visible)) *) {
+      opacity: 0;
+    }
+  }
+}
+
+/* Gentle press feedback for small controls that aren't primary buttons. */
+@utility press {
+  transition-property: scale, color, background-color, border-color, box-shadow, opacity;
+  &:active:not(:disabled) {
+    scale: 0.94;
+  }
+}
+
+::highlight(search-hit) {
+  background-color: var(--hit);
+  color: inherit;
+}
+
+::highlight(search-current) {
+  background-color: var(--accent);
+  color: white;
+}
+
+mark {
+  background: var(--hit);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+
+/* Editor */
+.tiptap {
+  outline: none;
+  min-height: 50vh;
+  line-height: 1.7;
+}
+.compact .tiptap {
+  min-height: 4rem;
+}
+/* A new email: lines sit together as they will when sent, with no space added between paragraphs. */
+.email-editor .tiptap {
+  flex: 1;
+  min-height: 8rem;
+  line-height: 1.6;
+}
+.email-editor .tiptap :is(ul, ol) {
+  margin: 0.25em 0;
+  padding-left: 1.5em;
+}
+.email-editor .tiptap ul {
+  list-style: disc;
+}
+.email-editor .tiptap ol {
+  list-style: decimal;
+}
+.email-editor .tiptap a {
+  text-decoration-line: underline;
+}
+.email-editor .tiptap blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 0.75em;
+}
+.tiptap blockquote {
+  border-left-color: var(--accent);
+  font-style: normal;
+  color: var(--muted);
+}
+/* The typography plugin wraps a quote in curly quote marks that aren't in the note and don't copy. */
+.tiptap blockquote p::before,
+.tiptap blockquote p::after {
+  content: none;
+}
+.tiptap a {
+  color: var(--accent);
+  transition: text-decoration-color 0.24s ease;
+  text-decoration-color: color-mix(in oklab, var(--accent) 35%, transparent);
+  text-underline-offset: 3px;
+}
+.tiptap a:hover {
+  text-decoration-color: var(--accent);
+}
+/* A Drive address in a note, shown as its file's name (editor/driveNames.ts). The address is there, at no size. */
+.tiptap .drive-name {
+  font-size: 0;
+  cursor: pointer;
+}
+.tiptap .drive-name::before {
+  content: attr(data-name);
+  font-size: 1rem;
+  color: var(--accent);
+}
+/* A name picked after an @ (editor/mentions.ts, and Tag in TaskText.tsx outside notes). */
+.mention {
+  border-radius: 0.375rem;
+  background: var(--accent-soft);
+  padding: 0.05em 0.25em;
+  color: var(--accent);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+/* A row that opens something, whose words have links of their own. The row's button or link comes first and covers it
+   (`absolute inset-0`), and the links lie on top. */
+.under-links {
+  position: relative;
+}
+.under-links a:not(.absolute) {
+  position: relative;
+}
+.tiptap a:has(> .mention),
+.tiptap a.mention {
+  text-decoration: none;
+  cursor: pointer;
+}
+/* A phone number in a note, which a tap calls (editor/phoneNumbers.ts). */
+.tiptap .phone-number {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--accent) 40%, transparent);
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.tiptap :not(pre) > code {
+  background: var(--raised);
+  border-radius: 4px;
+  padding: 0.1em 0.35em;
+  font-weight: 500;
+}
+.tiptap :not(pre) > code::before,
+.tiptap :not(pre) > code::after {
+  content: none;
+}
+/* Code blocks: a calm panel with the language picker on top. Syntax colours are muted so a block of code doesn't
+   outshout the note around it; they're the one place besides the accent where hues appear. */
+.tiptap .code-block {
+  margin: 1em 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  overflow: hidden;
+}
+.tiptap .code-block-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem 0;
+  font-size: 0.75rem;
+  color: var(--faint);
+  user-select: none;
+}
+.tiptap .code-block-header select,
+.tiptap .code-block-header button {
+  border-radius: 6px;
+  padding: 0.125rem 0.375rem;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+.tiptap .code-block-header select:hover,
+.tiptap .code-block-header button:hover {
+  background: color-mix(in oklab, var(--ink) 6%, transparent);
+  color: var(--muted);
+}
+.tiptap .code-block-header select:focus-visible,
+.tiptap .code-block-header button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.tiptap .code-block pre {
+  margin: 0;
+  padding: 0.5rem 0.875rem 0.75rem;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  tab-size: 2;
+  overflow-x: auto;
+}
+.tiptap .code-block pre code {
+  background: none;
+  padding: 0;
+  font-weight: 400;
+  color: inherit;
+}
+:root {
+  --code-keyword: #8b3fbf;
+  --code-string: #2f7d46;
+  --code-number: #b35a10;
+  --code-title: #1f63b8;
+  --code-comment: #868693;
+  --code-attr: #9a6a00;
+  --code-type: #0f7a86;
+}
+.dark {
+  --code-keyword: #c79bf2;
+  --code-string: #8fcf9c;
+  --code-number: #f0a868;
+  --code-title: #82b4f5;
+  --code-comment: #757584;
+  --code-attr: #e3c069;
+  --code-type: #6fd0d8;
+}
+.tiptap .hljs-keyword,
+.tiptap .hljs-selector-tag,
+.tiptap .hljs-meta .hljs-keyword,
+.tiptap .hljs-doctag,
+.tiptap .hljs-section {
+  color: var(--code-keyword);
+}
+.tiptap .hljs-string,
+.tiptap .hljs-regexp,
+.tiptap .hljs-addition,
+.tiptap .hljs-template-tag,
+.tiptap .hljs-template-variable {
+  color: var(--code-string);
+}
+.tiptap .hljs-number,
+.tiptap .hljs-literal,
+.tiptap .hljs-symbol,
+.tiptap .hljs-bullet {
+  color: var(--code-number);
+}
+.tiptap .hljs-title,
+.tiptap .hljs-title.function_,
+.tiptap .hljs-name,
+.tiptap .hljs-selector-id,
+.tiptap .hljs-selector-class {
+  color: var(--code-title);
+}
+.tiptap .hljs-attr,
+.tiptap .hljs-attribute,
+.tiptap .hljs-variable,
+.tiptap .hljs-property,
+.tiptap .hljs-params {
+  color: var(--code-attr);
+}
+.tiptap .hljs-type,
+.tiptap .hljs-built_in,
+.tiptap .hljs-title.class_,
+.tiptap .hljs-meta {
+  color: var(--code-type);
+}
+.tiptap .hljs-comment,
+.tiptap .hljs-quote {
+  color: var(--code-comment);
+  font-style: italic;
+}
+.tiptap .hljs-deletion {
+  color: var(--danger);
+}
+.tiptap .hljs-emphasis {
+  font-style: italic;
+}
+.tiptap .hljs-strong {
+  font-weight: 600;
+}
+.tiptap hr {
+  border-color: var(--line);
+}
+.tiptap p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--faint);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.tiptap ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0.25rem;
+}
+.tiptap ul[data-type='taskList'] li {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+.tiptap ul[data-type='taskList'] li > label {
+  margin-top: 0.3rem;
+}
+.tiptap ul[data-type='taskList'] input[type='checkbox'] {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  border: 1.5px solid var(--faint);
+  border-radius: 9999px;
+  cursor: pointer;
+  transition:
+    background-color 0.24s var(--ease-sheet),
+    border-color 0.24s var(--ease-sheet),
+    scale 0.24s var(--ease-spring);
+}
+.tiptap ul[data-type='taskList'] input[type='checkbox']:hover {
+  border-color: var(--accent);
+}
+.tiptap ul[data-type='taskList'] input[type='checkbox']:active {
+  scale: 0.9;
+}
+.tiptap ul[data-type='taskList'] input[type='checkbox']::before {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  background: white;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  scale: 0;
+  transition: scale 0.32s var(--ease-spring);
+}
+.tiptap ul[data-type='taskList'] input[type='checkbox']:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.tiptap ul[data-type='taskList'] input[type='checkbox']:checked::before {
+  scale: 1;
+}
+.tiptap ul[data-type='taskList'] li > div {
+  transition: color 0.4s ease;
+}
+.tiptap ul[data-type='taskList'] li[data-checked='true'] > div {
+  color: var(--faint);
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--faint) 60%, transparent);
+}
+/* Bold or linked words in a done item fade with the rest of it. */
+.tiptap ul[data-type='taskList'] li[data-checked='true'] > div :where(strong, b, a, code) {
+  color: inherit;
+}
+.tiptap ul[data-type='taskList'] li > div {
+  flex: 1;
+}
+.tiptap ul[data-type='taskList'] li > div > p {
+  margin: 0;
+}
+.tiptap img {
+  border-radius: 8px;
+  max-width: 100%;
+}
+.tiptap img.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+/* A YouTube video: the width of the text, 16:9, rounded like pictures. */
+.tiptap div[data-youtube-video] {
+  margin: 0.75em 0;
+}
+.tiptap div[data-youtube-video] iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 8px;
+  background: var(--raised);
+}
+.tiptap div[data-youtube-video].ProseMirror-selectednode iframe {
+  outline: 2px solid var(--accent);
+}
+/* Tables: hairline rules, no fills, scroll sideways on a narrow screen. */
+.tiptap .tableWrapper {
+  overflow-x: auto;
+  margin: 0.75em 0;
+}
+.tiptap table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+.tiptap :where(td, th) {
+  border: 1px solid var(--line);
+  padding: 0.35em 0.6em;
+  vertical-align: top;
+  text-align: left;
+}
+.tiptap th {
+  font-weight: 600;
+}
+.tiptap :where(td, th) > p {
+  margin: 0;
+}
+.tiptap .selectedCell {
+  background: var(--raised);
+}
+
+/* Rows of an opening Collapse drift down into place one after another. */
+@keyframes cascade {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+.collapse-body[data-open='true'] .cascade > * {
+  animation: cascade 0.42s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.collapse-body[data-open='true'] .cascade > :nth-child(2) {
+  animation-delay: 25ms;
+}
+.collapse-body[data-open='true'] .cascade > :nth-child(3) {
+  animation-delay: 50ms;
+}
+.collapse-body[data-open='true'] .cascade > :nth-child(4) {
+  animation-delay: 75ms;
+}
+.collapse-body[data-open='true'] .cascade > :nth-child(5) {
+  animation-delay: 100ms;
+}
+.collapse-body[data-open='true'] .cascade > :nth-child(6) {
+  animation-delay: 125ms;
+}
+.collapse-body[data-open='true'] .cascade > :nth-child(n + 7) {
+  animation-delay: 150ms;
+}
+
+/* On a phone (where toasts are centred) they fill the space to the left of the add button, as tall as it is and
+   level with its bottom edge; longer ones grow upwards. A button with a word on it folds to a plain + meanwhile. Without the button they take the full width, and they rise
+   above the meeting recording bar. */
+:root [data-sonner-toaster][data-x-position='center'] {
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  left: calc(1rem + env(safe-area-inset-left));
+  width: auto;
+  transform: none;
+}
+:root [data-sonner-toaster][data-x-position='center'] [data-sonner-toast] {
+  width: 100%;
+  max-width: 24rem;
+  min-height: 2.75rem;
+  gap: 0.5rem;
+  padding: 0.25rem 0.375rem 0.25rem 1rem;
+  border-radius: 1.375rem;
+}
+:root [data-sonner-toaster][data-x-position='center'] :is([data-title], [data-description]) {
+  line-height: 1.3;
+}
+:root [data-sonner-toaster][data-x-position='center'] [data-button] {
+  align-self: flex-end;
+  margin-bottom: 0.0625rem;
+  height: 1.875rem;
+  padding-inline: 0.75rem;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.8125rem;
+}
+:root [data-sonner-toaster][data-x-position='right'] {
+  right: calc(1.5rem + env(safe-area-inset-right));
+  bottom: calc(1.5rem + env(safe-area-inset-bottom));
+}
+:root:has([data-add-button]) [data-sonner-toaster]:is([data-x-position='center'], [data-x-position='right']) {
+  right: calc(4.375rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+}
+/* Over a bottom sheet they keep clear of its buttons, so what went wrong and the way to try again are both in sight. */
+:root:has(:not([inert]) > [aria-modal='true']) [data-sonner-toaster][data-x-position='center'] {
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(5rem + env(safe-area-inset-bottom));
+}
+/* While choosing several things, there's nothing to add, and the button would cover some of them. */
+:root:has([data-selecting]) [data-add-button] {
+  display: none;
+}
+/* The word and the arrow of a wide add button, which fold away. */
+.add-folds {
+  display: grid;
+  grid-template-columns: 1fr;
+  transition:
+    grid-template-columns 0.36s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.2s ease,
+    visibility 0.36s;
+}
+.add-folds > * {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+:root:has([data-sonner-toast], [data-offline-notice]):not(:has([data-recording-bar])) .add-folds {
+  grid-template-columns: 0fr;
+  visibility: hidden;
+  opacity: 0;
+}
+:root:has([data-sonner-toast], [data-offline-notice]):not(:has([data-recording-bar])) .add-folds > * {
+  padding-inline: 0;
+}
+/* The offline notice: a pill at the bottom of the page on a computer; on a phone just like a toast, in the same place.
+   It stays longer than a toast, so it keeps above Ask's box, and gives way while a toast has something to say. */
+[data-offline-notice] {
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  left: calc(1rem + env(safe-area-inset-left));
+}
+[data-offline-notice] > span {
+  min-height: 2.75rem;
+  padding: 0.25rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 1.375rem;
+}
+:root:has([data-ask-box]) [data-offline-notice] {
+  bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+@media (max-width: 767px) {
+  [data-offline-notice] > span {
+    width: 100%;
+    max-width: 24rem;
+  }
+  :root:has([data-add-button]) [data-offline-notice] {
+    right: calc(4.375rem + env(safe-area-inset-right));
+  }
+  :root:has([data-recording-bar]) [data-offline-notice] {
+    right: calc(1.25rem + env(safe-area-inset-right));
+    bottom: calc(5.5rem + env(safe-area-inset-bottom));
+  }
+  :root:has([data-sonner-toast]) [data-offline-notice] {
+    visibility: hidden;
+  }
+}
+@media (min-width: 768px) {
+  [data-offline-notice] {
+    justify-content: center;
+  }
+  [data-offline-notice] > span {
+    min-height: 2.25rem;
+  }
+}
+:root:has([data-recording-bar]) [data-sonner-toaster][data-x-position='center'] {
+  right: calc(1.25rem + env(safe-area-inset-right));
+  bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+/* Toast icons arrive with the same spring as other confirmations. */
+[data-sonner-toast] [data-icon] > * {
+  animation: tick 0.42s var(--ease-spring) 0.12s both;
+}
+
+[cmdk-item] {
+  transition: background-color 0.16s ease;
+}
+[cmdk-item][data-selected='true'] {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+/* Which row Enter opens says nothing to a finger. */
+@media (max-width: 767px) and (not (any-pointer: fine)) {
+  [cmdk-item][data-selected='true']:not(:active) {
+    background: none;
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+.pulse-ring {
+  animation: pulse-ring 1.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+
+/* Icons are sized in pixels; this lets the text size setting scale them with the text. */
+svg.lucide {
+  zoom: var(--ui-scale, 1);
+}
+/* One sized in rem (size-5) already grows with the text, so it isn't scaled a second time. */
+svg.lucide[class*='size-']:not([class*='size-[']) {
+  zoom: 1;
+}
+
+/* A web page clipped with its layout (components/webClip.ts). In dark mode the page is turned dark, and its pictures
+   turned back, so a white page doesn't glare. */
+.web-clip {
+  margin: 1rem 0;
+  border-radius: 1rem;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.web-clip-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--faint);
+  border-bottom: 1px solid var(--line);
+}
+.web-clip-bar button {
+  color: var(--accent);
+  font-weight: 500;
+}
+.web-clip-bar button:hover {
+  text-decoration: underline;
+}
+.web-clip.ProseMirror-selectednode {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.dark .web-clip > div:last-child {
+  filter: invert(0.88) hue-rotate(180deg);
+  --clip-picture: invert(1) hue-rotate(180deg);
+}

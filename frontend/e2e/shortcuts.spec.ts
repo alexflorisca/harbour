@@ -1,0 +1,279 @@
+import { expect, test, type Page } from '@playwright/test'
+
+// Getting about with the keyboard. Gmail is pretended.
+
+const menu = (page: Page) => page.getByRole('dialog', { name: 'Keyboard shortcuts' })
+const shot = async (page: Page, name: string) => {
+  if (!process.env.SHOTS) return
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: `${process.env.SHOTS}/${name}.png` })
+}
+
+for (const [system, platform, mod, held, others] of [
+  ['a Mac', 'MacIntel', 'Meta', '⌘', 'Ctrl+'],
+  ['Windows', 'Win32', 'Control', 'Ctrl+', '⌘'],
+  ['Linux', 'Linux x86_64', 'Control', 'Ctrl+', '⌘'],
+] as const)
+  test(`the shortcuts menu names the keys of ${system}`, async ({ page }) => {
+    await page.addInitScript((p) => Object.defineProperty(navigator, 'platform', { get: () => p }), platform)
+    await page.goto('/tasks')
+    await expect(page.getByPlaceholder(/^New task/)).toBeVisible()
+    // Even while typing.
+    await page.getByPlaceholder(/^New task/).focus()
+    await page.keyboard.press(`${mod}+Shift+Slash`)
+    await expect(menu(page).getByText(`${held}K`, { exact: true })).toBeVisible()
+    await expect(menu(page)).not.toContainText(others)
+    await shot(page, `menu-${platform}`)
+    await page.keyboard.press(`${mod}+Shift+Slash`)
+    await expect(menu(page)).toHaveCount(0)
+  })
+
+test('G and a letter goes to a page, and the letter does nothing else there', async ({ page }) => {
+  await page.goto('/home')
+  await expect(page.getByRole('button', { name: 'Search' }).first()).toBeVisible()
+  for (const [key, path] of [
+    ['t', '/tasks'],
+    ['c', '/calendar'],
+    ['o', '/contacts'],
+    ['b', '/notebooks'],
+    ['s', '/settings'],
+    ['h', '/home'],
+    ['e', '/email'],
+  ]) {
+    await page.keyboard.press('g')
+    await page.keyboard.press(key)
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+  }
+  await page.keyboard.press('g')
+  await page.keyboard.press('n')
+  await expect(page).toHaveURL(/view=notes$/)
+
+  // From the menu itself, which goes away.
+  await page.keyboard.press('?')
+  await expect(menu(page)).toBeVisible()
+  await page.keyboard.press('g')
+  await page.keyboard.press('t')
+  await expect(page).toHaveURL(/\/tasks$/)
+  await expect(menu(page)).toHaveCount(0)
+
+  // Words typed are only words.
+  const box = page.getByPlaceholder(/^New task/)
+  await box.click()
+  await page.keyboard.type('gh nx')
+  await expect(box).toHaveValue('gh nx')
+  await expect(page).toHaveURL(/\/tasks$/)
+})
+
+test('tasks are added, moved through, opened and ticked by key', async ({ page, request }) => {
+  for (const text of ['Varnish oars', 'Patch sail', 'Coil rope']) await request.post('/api/tasks', { data: { text, list: 'keys' } })
+  await page.goto('/tasks?list=keys')
+  const rows = page.locator('main [data-row]')
+  await expect(rows).toHaveCount(3)
+  const [first, second] = await rows.allInnerTexts()
+  const focused = page.locator('[data-row]:focus')
+
+  await page.keyboard.press('j')
+  await expect(focused).toHaveText(first)
+  await page.keyboard.press('j')
+  await expect(focused).toHaveText(second)
+  await page.keyboard.press('k')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowUp')
+  await expect(focused).toHaveText(first)
+  await shot(page, 'tasks')
+
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('x')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(rows).toHaveCount(3)
+
+  // The next one is ready once this one goes.
+  await page.keyboard.press('x')
+  await expect(rows).toHaveCount(2)
+  await expect(focused).toHaveText(second)
+
+  await page.keyboard.press('n')
+  await expect(page.getByPlaceholder(/^New task/)).toBeFocused()
+  await expect(page.getByPlaceholder(/^New task/)).toHaveValue('')
+})
+
+test('the calendar changes view and moves on by key', async ({ page }) => {
+  await page.goto('/calendar')
+  const on = (name: string) => expect(page.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true')
+  await on('Upcoming')
+  await page.keyboard.press('w')
+  await on('Week')
+  await page.keyboard.press('d')
+  await on('Day')
+  const today = page.getByRole('button', { name: 'Today', exact: true })
+  await expect(today).toHaveCount(0)
+  await page.keyboard.press('ArrowRight')
+  await expect(today).toBeVisible()
+  await page.keyboard.press('t')
+  await expect(today).toHaveCount(0)
+  await on('Day')
+})
+
+test('emails are read one after another, answered and archived by key', async ({ page }) => {
+  const at = new Date().toISOString()
+  const thread = (n: number) => ({
+    id: `18c1f0a2b3c4d5e${n}`,
+    subject: `Mooring ${n}`,
+    sender: `Sender ${n}`,
+    address: `sender${n}@example.com`,
+    at,
+    starred: false,
+    later: false,
+    account_id: 'main',
+    link: `https://mail.google.com/mail/u/0/#all/18c1f0a2b3c4d5e${n}`,
+  })
+  const threads = [1, 2, 3].map(thread)
+  const archived: string[] = []
+  await page.route('**/api/mail', (r) =>
+    r.fulfill({
+      json: {
+        granted: true,
+        can_act: true,
+        refreshed_at: at,
+        later: [],
+        new: [],
+        feed: [],
+        paper: [],
+        important: threads
+          .filter((t) => !archived.includes(t.id))
+          .map((t) => ({
+            ...t,
+            box: 'important',
+            snippet: 'Hello',
+            senders: [t.sender],
+            count: 1,
+            unread: false,
+            answered: false,
+            attachments: false,
+            unsubscribe: null,
+            unsubscribed: false,
+            dealt_with: false,
+          })),
+      },
+    }),
+  )
+  await page.route('**/api/mail/threads/*', (r) => {
+    const t = threads.find((t) => r.request().url().includes(t.id))!
+    return r.fulfill({
+      json: {
+        ...t,
+        mailing: null,
+        can_act: true,
+        in_inbox: true,
+        waiting: false,
+        trashed: false,
+        spam: false,
+        labels: [],
+        messages: [
+          {
+            id: `m-${t.id}`,
+            from: t.sender,
+            address: t.address,
+            to: 'me',
+            at,
+            text: 'Hello',
+            html: '<p>Hello from the pier</p>',
+            files: [],
+            mine: false,
+            unread: false,
+            answer: { to: [{ name: t.sender, address: t.address }], others: [] },
+          },
+        ],
+      },
+    })
+  })
+  await page.route('**/api/mail/archive', (r) => {
+    archived.push(...(r.request().postDataJSON().ids ?? []))
+    return r.fulfill({ json: {} })
+  })
+  await page.goto('/email')
+  await expect(page.locator('main [data-row]')).toHaveCount(3)
+  const email = (n: number) => page.getByRole('dialog', { name: `Mooring ${n}` })
+
+  await page.keyboard.press('j')
+  await page.keyboard.press('Enter')
+  await expect(email(1)).toBeVisible()
+  await page.keyboard.press('j')
+  await expect(email(2)).toBeVisible()
+  await expect(email(1)).toHaveCount(0)
+
+  // A click in the message, which is in a frame, doesn't lose the keys.
+  await email(2).frameLocator('iframe').getByText('Hello from the pier').click()
+  await page.keyboard.press('k')
+  await expect(email(1)).toBeVisible()
+  await expect(email(2)).toHaveCount(0)
+
+  // While answering, letters are only letters.
+  await page.keyboard.press('r')
+  await expect(email(1).getByRole('textbox').last()).toBeFocused()
+  await page.keyboard.type('jet')
+  await expect(email(1)).toContainText('jet')
+  await expect(email(2)).toHaveCount(0)
+  await page.goBack()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.locator('main [data-row]').nth(1).focus()
+  await page.keyboard.press('e')
+  await expect(page.locator('main [data-row]')).toHaveCount(2)
+  await expect(page.locator('[data-row]:focus')).toContainText('Mooring 3')
+})
+
+test('making the page smaller on a keyboard with - where / would be doesn’t open the shortcuts', async ({ page }) => {
+  await page.goto('/tasks')
+  await expect(page.getByRole('heading', { name: 'Tasks', exact: true })).toBeVisible()
+  const press = (key: string, shiftKey = false) =>
+    page.evaluate(
+      ([key, shiftKey]) => {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: key as string,
+            code: 'Slash',
+            ctrlKey: true,
+            metaKey: true,
+            shiftKey: shiftKey as boolean,
+            bubbles: true,
+          }),
+        )
+      },
+      [key, shiftKey] as const,
+    )
+  await press('-')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await press('/')
+  await expect(page.getByRole('dialog', { name: 'Keyboard shortcuts' })).toBeVisible()
+})
+
+test('the arrows go up and down through contacts', async ({ page, request }) => {
+  for (const name of ['Ada Tern', 'Bram Tern', 'Cleo Tern'])
+    await request.post('/api/contacts/own', { data: { name, org: '', phones: [], emails: [] } })
+  await page.goto('/contacts')
+  const rows = page.locator('main [data-row]')
+  await expect(rows.filter({ hasText: 'Tern' })).toHaveCount(3)
+  const names = await rows.allInnerTexts()
+  const focused = page.locator('[data-row]:focus')
+
+  // Nothing is picked yet, so ↑ has nowhere to go and ↓ takes the first.
+  await page.keyboard.press('ArrowUp')
+  await expect(focused).toHaveCount(0)
+  await page.keyboard.press('ArrowDown')
+  await expect(focused).toHaveText(names[0])
+  await page.keyboard.press('ArrowDown')
+  await expect(focused).toHaveText(names[1])
+  await shot(page, 'contacts')
+
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog', { name: names[1] })).toBeVisible()
+  // The list stays put under what is open, and carries on from there.
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.keyboard.press('ArrowUp')
+  await expect(focused).toHaveText(names[0])
+})

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Today widget, filled in by TodayWidget, which knows these heights: 12dp at each edge, and 24dp for the note. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_card"
+    android:clipToOutline="true"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:paddingVertical="12dp">
+
+    <TextView
+        android:id="@+id/today_said"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center"
+        android:paddingHorizontal="20dp"
+        android:text="@string/today_loading"
+        android:textColor="@color/page_muted"
+        android:textSize="16sp" />
+
+    <LinearLayout
+        android:id="@+id/today_events"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <!-- Between what's on and what there is to do. -->
+    <FrameLayout
+        android:id="@+id/today_gap"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/today_things"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
+
+    <TextView
+        android:id="@+id/today_note"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:minHeight="24dp"
+        android:gravity="center_vertical"
+        android:paddingStart="50dp"
+        android:paddingEnd="16dp"
+        android:textColor="@color/page_muted"
+        android:textSize="13sp"
+        android:visibility="gone" />
+</LinearLayout>

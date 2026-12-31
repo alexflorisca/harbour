@@ -1,0 +1,41 @@
+name: Something isn't working
+description: Harbour does the wrong thing, or won't install or start
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please take out names, emails, tokens and anything private before you post. For a security problem, [report it privately](https://github.com/alexflorisca/harbour/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it happen?
+      placeholder: |
+        1. Open…
+        2. Choose…
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where are you running it?
+      placeholder: macOS 26 with install.sh, opened in Chrome on Android
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Which version?
+      description: What `git rev-parse --short HEAD` prints
+  - type: textarea
+    id: log
+    attributes:
+      label: Anything in the log?
+      description: From `backend/service.sh logs` or `docker compose logs`
+      render: text

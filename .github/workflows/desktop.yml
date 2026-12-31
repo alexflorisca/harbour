@@ -1,0 +1,263 @@
+name: Windows and Linux
+
+# Builds the desktop app's installers, tries them and the Windows server on clean computers, and puts them on the website.
+# Started by hand on a branch, as they only need building again when desktop/ changes:
+# gh workflow run desktop.yml --ref <branch>
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "One part: build, linux, windows or server (empty runs everything)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: inputs.only == '' || contains(inputs.only, 'build')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Ubuntu with the web view the app needs, so it runs on newer systems too.
+          - { os: ubuntu-22.04, name: linux-x64 }
+          - { os: ubuntu-22.04-arm, name: linux-arm64 }
+          - { os: windows-latest, name: windows-x64 }
+          - { os: windows-11-arm, name: windows-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            desktop/target
+          key: desktop-${{ matrix.name }}-${{ hashFiles('desktop/Cargo.lock') }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update -q && sudo apt-get install -y -q libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev rpm
+      - run: cargo test --release --locked
+        working-directory: desktop
+      - run: desktop/build.sh
+        shell: bash
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ${{ matrix.name }}
+          path: desktop/dist/*
+          if-no-files-found: error
+
+  # Harbour itself on Windows, the way the guide says to install it.
+  server:
+    if: inputs.only == '' || contains(inputs.only, 'server')
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: .\install.cmd --yes
+        shell: cmd
+      - name: It answers, and its page runs its scripts
+        shell: bash
+        run: |
+          curl -fsS http://localhost:8000/ | tee page.html | grep -q '<div id="root">'
+          script=$(grep -o '/assets/[^"]*\.js' page.html | head -1)
+          curl -fsSI "http://localhost:8000$script" | grep -i '^content-type: text/javascript'
+      - name: Stopping, starting and updating it
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File backend\service.ps1 stop
+          Start-Sleep 2
+          if (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue) { throw "still running" }
+          cmd /c "install.cmd --yes"
+          if ($LASTEXITCODE) { throw "updating failed" }
+          Invoke-WebRequest http://localhost:8000/api/health
+      - if: always()
+        shell: pwsh
+        run: Get-Content "$env:LOCALAPPDATA\Harbour Server\server.log" -Tail 60
+      - name: Removing it
+        shell: pwsh
+        run: |
+          powershell -ExecutionPolicy Bypass -File backend\service.ps1 uninstall
+          Start-Sleep 2
+          if (Get-NetTCPConnection -LocalPort 8000 -State Listen -ErrorAction SilentlyContinue) { throw "still running" }
+      - name: The server's tests
+        if: "!cancelled()"
+        timeout-minutes: 30
+        shell: pwsh
+        run: |
+          . .\service.ps1 paths # Finds what the installer added.
+          uv sync --frozen
+          uv run --no-sync pytest -n auto --dist loadfile -v --tb=short -o faulthandler_timeout=120
+        working-directory: backend
+
+  windows:
+    if: inputs.only == '' || contains(inputs.only, 'windows')
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, name: windows-x64 }
+          - { os: windows-11-arm, name: windows-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      HARBOUR_APP_TOKEN: test-token-123
+      HARBOUR_SEMANTIC: "off"
+      HARBOUR_SHOTS: ${{ github.workspace }}/shots
+      # Some of the server's libraries have no build for Windows on ARM, which runs Intel programs too.
+      UV_PYTHON: cpython-3.12-windows-x86_64-none
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with: { name: "${{ matrix.name }}", path: installer }
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: pnpm/action-setup@v6
+        with: { package_json_file: frontend/package.json }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Start a server
+        shell: bash
+        run: |
+          mkdir -p shots
+          (cd frontend && pnpm install --frozen-lockfile)
+          cmd //c 'del node_modules & mklink /J node_modules frontend\node_modules'
+          (cd frontend && pnpm build)
+          cd backend
+          uv sync --no-dev --no-install-package torch --no-install-package torchvision
+          uv run --no-sync harbour serve >../server.log 2>&1 &
+          curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8000/api/health
+      - name: Install the app
+        shell: pwsh
+        run: |
+          Start-Process (Get-Item installer\*.exe) -ArgumentList /S -Wait
+          Get-ChildItem $env:LOCALAPPDATA\Harbour
+          Get-ItemProperty HKCU:\Software\Classes\recall\shell\open\command
+      - name: Use it
+        shell: bash
+        run: |
+          # These machines run everything as an administrator, where the web view takes its options only from here.
+          MSYS_NO_PATHCONV=1 reg add 'HKLM\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments' /v harbour-desktop.exe \
+            /d '--remote-debugging-port=9333 --use-fake-device-for-media-stream' /f
+          node desktop/test/try.mjs "$LOCALAPPDATA/Harbour/harbour-desktop.exe" http://localhost:8000 test-token-123
+      - name: Remove it
+        shell: pwsh
+        run: |
+          Start-Process $env:LOCALAPPDATA\Harbour\uninstall.exe -ArgumentList /S -Wait
+          Start-Sleep 5
+          if (Test-Path $env:LOCALAPPDATA\Harbour\harbour-desktop.exe) { throw "still there" }
+          if (Test-Path HKCU:\Software\Classes\recall) { throw "still opens recall:// links" }
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: "shots-${{ matrix.name }}", path: "shots/" }
+
+  linux:
+    if: inputs.only == '' || contains(inputs.only, 'linux')
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: linux-x64, on: "ubuntu:24.04" }
+          - { os: ubuntu-latest, name: linux-x64, on: "debian:13" }
+          - { os: ubuntu-latest, name: linux-x64, on: "fedora:latest" }
+          - { os: ubuntu-24.04-arm, name: linux-arm64, on: "ubuntu:22.04" }
+          - { os: ubuntu-24.04-arm, name: linux-arm64, on: "fedora:latest" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      HARBOUR_APP_TOKEN: test-token-123
+      HARBOUR_SEMANTIC: "off"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with: { name: "${{ matrix.name }}", path: installer }
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: pnpm/action-setup@v6
+        with: { package_json_file: frontend/package.json }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Start a server
+        run: |
+          (cd frontend && pnpm install --frozen-lockfile && pnpm build)
+          cd backend
+          uv sync --no-dev --no-install-package torch --no-install-package torchvision
+          uv run --no-sync harbour serve >../server.log 2>&1 &
+          curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8000/api/health
+      - name: Install the app on ${{ matrix.on }}, use it and remove it
+        run: |
+          mkdir -p shots
+          docker run --rm --network host --shm-size 1g -v "$PWD:/harbour" -v "$(dirname "$(dirname "$(which node)")"):/node:ro" -w /harbour \
+            -e HARBOUR_SHOTS=/harbour/shots ${{ matrix.on }} bash desktop/test/linux.sh installer http://localhost:8000 test-token-123
+      - if: always()
+        id: name
+        run: echo "name=shots-${{ matrix.name }}-$(echo '${{ matrix.on }}' | tr -c 'a-z0-9.\n' -)" >>"$GITHUB_OUTPUT"
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: "${{ steps.name.outputs.name }}", path: "shots/" }
+
+  flatpak:
+    if: inputs.only == '' || contains(inputs.only, 'flatpak')
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04, name: linux-x64 }
+          - { os: ubuntu-24.04-arm, name: linux-arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      HARBOUR_APP_TOKEN: test-token-123
+      HARBOUR_SEMANTIC: "off"
+      HARBOUR_SHOTS: ${{ github.workspace }}/shots
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with: { name: "${{ matrix.name }}", path: installer }
+      - run: sudo apt-get update -q && sudo apt-get install -y -q flatpak libayatana-appindicator3-1 xvfb openbox xdotool imagemagick
+      - run: |
+          mkdir -p dist shots
+          name=${{ matrix.name }}
+          dbus-run-session desktop/linux/flatpak.sh installer/*.deb "dist/Harbour-${name#linux-}.flatpak"
+      - uses: actions/upload-artifact@v5
+        with: { name: "flatpak-${{ matrix.name }}", path: dist/ }
+      - uses: astral-sh/setup-uv@v10.4.2
+      - uses: pnpm/action-setup@v6
+        with: { package_json_file: frontend/package.json }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Use it
+        run: |
+          (cd frontend && pnpm install --frozen-lockfile && pnpm build)
+          (cd backend && uv sync --no-dev --no-install-package torch --no-install-package torchvision
+           uv run --no-sync harbour serve >../server.log 2>&1 &)
+          curl -fsS --retry 60 --retry-delay 2 --retry-all-errors http://localhost:8000/api/health
+          xvfb-run -s '-screen 0 1440x900x24' dbus-run-session bash -c \
+            'openbox & sleep 1; desktop/test/flatpak.sh dist/*.flatpak http://localhost:8000 test-token-123'
+      - if: always()
+        uses: actions/upload-artifact@v5
+        with: { name: "shots-flatpak-${{ matrix.name }}", path: shots/ }
+
+  # Puts the installers that passed on the website, as a commit on the branch the workflow ran for.
+  website:
+    if: github.ref != 'refs/heads/main' && inputs.only == ''
+    needs: [windows, linux, flatpak]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v6
+        with: { pattern: "*{linux,windows}-{x64,arm64}", path: installers }
+      - run: |
+          find installers -name '*.exe' -o -name '*.deb' -o -name '*.rpm' -o -name '*.flatpak' | xargs -I{} cp {} site/downloads/
+          ls -l site/downloads
+          git add site/downloads
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Put the new Windows and Linux installers on the website"
+          git push

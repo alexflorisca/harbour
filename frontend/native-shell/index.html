@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Shown only until a server address is set; the app asks for one on top of it. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Harbour</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f6f6f8; --text: #18181b; --muted: #6b6b76; --accent: #6d5dfc; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0e0e11; --text: #ededf0; --muted: #9a9aa6; --accent: #8b7dff; } }
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; background: var(--bg); color: var(--text);
+    font: 16px/1.5 system-ui, -apple-system, Roboto, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
+  main { max-width: 22rem; }
+  svg { width: 56px; height: 56px; }
+  h1 { font-size: 1.25rem; margin: 20px 0 6px; letter-spacing: -0.01em; }
+  p { color: var(--muted); margin: 0 0 24px; }
+  a { display: block; padding: 12px 16px; border-radius: 12px; text-decoration: none; font-weight: 600; margin-top: 10px; }
+  .primary { background: var(--accent); color: #fff; }
+  .secondary { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#6d5dfc"/><path d="M10.5 9.5v13M21.5 9.5v13M10.5 16.5c1.83-1.6 3.67-1.6 5.5 0s3.67 1.6 5.5 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1>Welcome to Harbour</h1>
+  <p>Connect to your Harbour server to get started.</p>
+  <a class="primary" href="recall://server">Set server address</a>
+</main>
+</body>
+</html>
