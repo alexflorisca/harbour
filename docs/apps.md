@@ -52,7 +52,13 @@ JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home \
   HARBOUR_SERVER_URL=https://your-server.ts.net pnpm android:apk
 ```
 
-The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`. Install it with `adb install -r` or copy it to the phone. `HARBOUR_SERVER_URL` is only the address a fresh install starts on: change it in the app under Settings → Connections → Server, or from the page the app shows when it can't reach the server. Leave it unset and the app asks on first launch. UI changes need no rebuild, since the app loads them from the server.
+The APK is at `android/app/build/outputs/apk/debug/app-debug.apk`. It has its own id, `app.harbour.android.debug`, so it sits beside the released app rather than replacing it. Install it with `adb install -r` or copy it to the phone. `HARBOUR_SERVER_URL` is only the address a fresh install starts on: change it in the app under Settings → Connections → Server, or from the page the app shows when it can't reach the server. Leave it unset and the app asks on first launch. UI changes need no rebuild, since the app loads them from the server.
+
+### Releasing it
+
+GitHub builds, signs and releases the app (`.github/workflows/android.yml`). Raise `harbourVersion` in `frontend/android/app/build.gradle` along with the change; once that's on `main`, the new version is released. Every pull request that touches the app is built and tried on a pretend phone, without the signing key.
+
+The key is made once, with `frontend/android/new-key.sh`, by whoever publishes the app. It stays on their computer and in GitHub's `android-release` environment, which only `main` can use. Android refuses an update signed with any other key, so both the file and its password need a backup.
 
 ## iPhone and iPad app
 
