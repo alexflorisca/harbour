@@ -37,6 +37,7 @@ import MenuButton from './MenuButton'
 import { PlaceholderRows } from './Placeholder'
 import PullIndicator from './PullIndicator'
 import ViewToggle from './ViewToggle'
+import { dropFromTidy } from '../lib/tidy'
 import { sayDone } from '../lib/undo'
 
 const VIEW_TITLES: Record<View, string> = {
@@ -132,6 +133,7 @@ export default function ItemList({ onNewNote }: { onNewNote: () => void }) {
       return
     }
     if (nav.item === id) nav.go({ item: null })
+    dropFromTidy(qc, [id])
     refresh()
     sayDone('Moved to trash', () => api.restore(id), refresh, items.find((i) => i.id === id)?.drive?.can_edit ? IN_DRIVE_TOO : undefined)
   }
