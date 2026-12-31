@@ -191,7 +191,7 @@ def not_allowed(request: Request, exc: drive_edit.NotAllowed):
 @app.exception_handler(TransportError)
 def unreachable(request: Request, exc: Exception):
     log.warning("%s %s: %s", request.method, request.url.path, exc)
-    return JSONResponse({"detail": "Couldn't reach Google. Try again once the connection is back."}, status_code=502)
+    return JSONResponse({"detail": "Couldn't reach the internet, or the service this needs. Try again once the connection is back."}, status_code=502)
 
 
 for _module in (*core.MODULES, *modules.load()):

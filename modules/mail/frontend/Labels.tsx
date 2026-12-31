@@ -6,7 +6,7 @@ import Sheet from '@/components/Sheet'
 import { PlaceholderRows } from '@/components/Placeholder'
 import { showError } from '@/lib/showError'
 import { api, type Conversation, type Label } from './api'
-import { KEY } from './archive'
+import { KEY, newBatch } from './archive'
 
 /** The person's own labels, to put on a conversation or take off it. Each tick is saved as it's made. */
 export function Labels({ c, onClose }: { c: Conversation; onClose: () => void }) {
@@ -53,23 +53,20 @@ export function Folders({ c, onClose }: { c: Conversation; onClose: () => void }
   }
   const move = async (to: Label) => {
     onClose()
-    if (c.labels.includes(to.id)) return
-    // Where Undo puts it back. Several emails may each have been somewhere else, so there is no one place for them.
-    const one = c.messages.filter((m) => !m.mine).length === 1
-    const back = !one ? null : c.in_inbox && !c.labels.length ? 'inbox' : !c.in_inbox && !c.trashed && !c.spam && c.labels.length === 1 ? c.labels[0] : null
+    const batch = newBatch()
     try {
-      await api.setLabels(c.id, [to.id], [])
+      await api.setLabels(c.id, [to.id], [], batch)
       refresh()
       const undo = async () => {
         try {
-          await (back === 'inbox' ? api.move(c.id, 'inbox') : api.setLabels(c.id, [back!], []))
-          refresh()
+          await api.undo(batch)
           toast('Put back')
         } catch (e) {
           showError(e)
         }
+        refresh()
       }
-      toast.success(`Moved to ${to.name}`, back ? { action: { label: 'Undo', onClick: () => void undo() } } : undefined)
+      toast.success(`Moved to ${to.name}`, { action: { label: 'Undo', onClick: () => void undo() } })
     } catch (e) {
       refresh()
       showError(e)

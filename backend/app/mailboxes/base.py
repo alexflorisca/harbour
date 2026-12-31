@@ -186,9 +186,9 @@ class Mailbox(ABC):
         by message id. Raises PartlyMoved when it stops part way."""
 
     @abstractmethod
-    def put_back(self, moved: list[str], away: Literal["trash", "spam"] | None, inbox: list[str], was: dict[str, str]) -> None:
-        """Undo a move: `moved` went to `away`, `inbox` are those that had been in the inbox, and `was` is what `move`
-        returned."""
+    def put_back(self, moved: list[str], away: str | None, inbox: list[str], was: dict[str, str]) -> None:
+        """Undo a move: `moved` went to `away` ("trash", "spam" or, from `label`, a folder), `inbox` are those that had been
+        in the inbox, and `was` is what `move` or `label` returned. One that `was` "" goes to the inbox."""
 
     @abstractmethod
     def to_inbox(self, messages: list[dict]) -> list[str]:
@@ -196,8 +196,9 @@ class Mailbox(ABC):
         the ids of those now in the inbox."""
 
     @abstractmethod
-    def label(self, ids: list[str], add: list[str], remove: list[str]) -> None:
-        """Change labels, or with folders, move to the one in `add`."""
+    def label(self, ids: list[str], add: list[str], remove: list[str]) -> dict[str, str]:
+        """Change labels. With folders, move to the one in `add`, and return what `put_back` needs to know of each message
+        that moved. Raises PartlyMoved when that stops part way."""
 
     @abstractmethod
     def send(self, message: EmailMessage, thread_id: str | None = None, answering: str | None = None,

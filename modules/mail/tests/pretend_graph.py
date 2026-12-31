@@ -36,6 +36,8 @@ class PretendMicrosoft:
     def __init__(self, address="me@outlook.example"):
         self.address = address
         self.folders = {f"F-{k}=": {"id": f"F-{k}=", "displayName": v, "parentFolderId": "root"} for k, v in WELL_KNOWN.items()}
+        # A folder every mailbox has that isn't the one it began with.
+        self.names: dict[str, str] = {}
         self.messages: dict[str, dict] = {}
         self.files: dict[str, list[dict]] = {}
         self.whole: dict[str, bytes] = {}
@@ -80,7 +82,7 @@ class PretendMicrosoft:
         return {"emailAddress": {"name": name or address, "address": address}}
 
     def where(self, name):
-        return f"F-{name}=" if name in WELL_KNOWN else name
+        return self.names.get(name) or (f"F-{name}=" if name in WELL_KNOWN else name)
 
     def folder(self, name, parent="root"):
         fid = f"F-{name.lower()}="
@@ -272,7 +274,10 @@ class PretendMicrosoft:
         if path == ["$value"]:
             return answer(200, content=self.whole[mid])
         if path == ["move"]:
-            self.put(mid, body["destinationId"])
+            goal = self.where(body["destinationId"])
+            if goal not in self.folders:
+                return error(404, "ErrorItemNotFound", "The specified object was not found in the store.")
+            self.put(mid, goal)
             return answer(201, self.messages[mid])
         if path == ["createReply"]:
             draft = self._new({"subject": f"RE: {m['subject']}", "conversationId": m["conversationId"],

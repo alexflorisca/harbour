@@ -130,15 +130,19 @@ def _keep(pending: Pending) -> str:
     return key
 
 
+class SignInDown(gdrive.DriveError):
+    """Microsoft's sign-in couldn't be asked, so nothing that needed it was done."""
+
+
 def _login(path: str, data: dict) -> tuple[int, dict]:
     try:
         reply = requests.post(f"{LOGIN}/{path}", data=data, timeout=30, allow_redirects=False)
         said = reply.json()
     except requests.RequestException as e:
         # Not the exception's own words, which can hold what was sent.
-        raise gdrive.DriveError(f"Outlook API 503: couldn't reach Microsoft ({type(e).__name__})") from None
+        raise SignInDown(f"Outlook API 503: couldn't reach Microsoft ({type(e).__name__})") from None
     except ValueError:
-        raise gdrive.DriveError(f"Outlook API {max(reply.status_code, 500)}: Microsoft's sign-in isn't answering") from None
+        raise SignInDown(f"Outlook API {max(reply.status_code, 500)}: Microsoft's sign-in isn't answering") from None
     return reply.status_code, said if isinstance(said, dict) else {}
 
 
@@ -291,9 +295,11 @@ def _lock_of_account() -> threading.Lock:
 
 
 def forget() -> None:
-    """The account in effect is being removed."""
-    _tokens().pop(gdrive.current(), None)
-    tenant.state("microsoft_lanes", dict).pop(gdrive.current(), None)
+    """Remove the account in effect. A renewal under way finishes first, so its sign-in isn't written back afterwards."""
+    with _lock_of_account():
+        connected.remove(gdrive.current())
+        _tokens().pop(gdrive.current(), None)
+        tenant.state("microsoft_lanes", dict).pop(gdrive.current(), None)
 
 
 def token(refused: str | None = None) -> str:
@@ -318,7 +324,7 @@ def token(refused: str | None = None) -> str:
                 log.info("outlook: Microsoft refused to renew a sign-in (%s)", said.get("error"))
                 raise connected.signed_out(WHO)
             if status == 429 or status >= 500 or said.get("error") == "temporarily_unavailable":
-                raise gdrive.DriveError("Outlook API 503: Microsoft's sign-in isn't answering")
+                raise SignInDown("Outlook API 503: Microsoft's sign-in isn't answering")
             raise gdrive.DriveError(f"Outlook API {status}: {_why(said)}")
         # Kept before it's used: the one it replaces may not work again.
         if connected.get(account):

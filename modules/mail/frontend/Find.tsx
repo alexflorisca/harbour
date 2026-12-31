@@ -18,7 +18,7 @@ const PLACES: { key: Place; label: string }[] = [
 ]
 const LABEL = 'label:'
 
-/** What is being looked for: words, and where. `in` is a place, or a label as "label:<id>". */
+/** What is being looked for: words, and where. `in` is a place, or a label as "label:<account>:<id>". */
 export interface Looking {
   q: string
   in: string
@@ -77,7 +77,7 @@ export function FindBar({
         current={looking.in}
         options={[
           ...PLACES,
-          ...(labels.data?.labels ?? []).map((l) => ({ key: LABEL + l.id, label: l.account ? `${l.name} (${l.account})` : l.name })),
+          ...(labels.data?.labels ?? []).map((l) => ({ key: `${LABEL}${l.account_id}:${l.id}`, label: l.account ? `${l.name} (${l.account})` : l.name })),
         ]}
         onPick={(where) => onChange({ q: words.trim(), in: where })}
       />
@@ -87,12 +87,13 @@ export function FindBar({
 
 /** Conversations from anywhere in Gmail, newest first. */
 export function Results({ looking, account, onOpen }: { looking: Looking; account: string | null; onOpen: (id: string) => void }) {
-  const label = looking.in.startsWith(LABEL) ? looking.in.slice(LABEL.length) : undefined
+  // Its own account is asked for a label's mail. No other has it.
+  const [, owner, label] = looking.in.match(/^label:([^:]+):(.+)$/) ?? []
   const hide = useHideArchiving()
   const found = useInfiniteQuery({
     queryKey: ['mail-find', looking, account],
     queryFn: ({ pageParam }) =>
-      api.find({ q: looking.q, place: label ? 'all' : (looking.in as Place), label, account: account ?? undefined, after: pageParam }),
+      api.find({ q: looking.q, place: label ? 'all' : (looking.in as Place), label, account: owner ?? account ?? undefined, after: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
   })

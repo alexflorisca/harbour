@@ -133,6 +133,7 @@ OWN_LABEL = r"^Label_[0-9A-Za-z_-]{1,100}$"
 class LabelsIn(BaseModel):
     add: list[Annotated[str, Field(pattern=OWN_LABEL)]] = Field(default_factory=list, max_length=100)
     remove: list[Annotated[str, Field(pattern=OWN_LABEL)]] = Field(default_factory=list, max_length=100)
+    batch: str | None = BATCH
 
 
 class SenderIn(BaseModel):
@@ -338,7 +339,7 @@ def mail_star(body: StarIn, thread_id: str = THREAD):
 @routes.put("/api/mail/threads/{thread_id}/labels", status_code=204)
 def mail_label(body: LabelsIn, thread_id: str = THREAD):
     with _gmail(), gdrive.using(inbox.account_of_thread(thread_id)):
-        browse.set_labels(thread_id, body.add, body.remove)
+        browse.set_labels(thread_id, body.add, body.remove, body.batch)
 
 
 @routes.post("/api/mail/threads/{thread_id}/move", status_code=204)

@@ -110,6 +110,9 @@ def remember(pairs: Iterable[tuple[str, str]]) -> None:
                       [(ours, its, account) for ours, its in fresh])
 
 
+OURS = re.compile(r"m[0-9a-f]{27}")
+
+
 def theirs(ours: Iterable[str]) -> dict[str, str]:
     """The provider's ids for Harbour's, of the account in effect. One that isn't known is left out."""
     wanted, found = list(dict.fromkeys(ours)), {}
@@ -126,6 +129,15 @@ def theirs(ours: Iterable[str]) -> dict[str, str]:
 
 SIGNED_OUT = re.compile(r"signed Harbour out")
 LINK = re.compile(r"/email\?mail=(m[0-9a-f]{27})")
+
+
+def account_of(ours: str) -> str | None:
+    """Which account a message or conversation is in, by Harbour's id for it. None for one of Gmail's."""
+    if not OURS.fullmatch(ours):
+        return None
+    with connect() as c:
+        row = c.execute("SELECT account FROM mail_ids WHERE id = ?", (ours,)).fetchone()
+    return row["account"] if row else None
 
 
 def link(thread_id: str) -> str:

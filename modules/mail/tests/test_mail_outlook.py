@@ -455,6 +455,128 @@ def test_folders(outlook, client):  # noqa: F811
     assert outlook.messages[a]["parentFolderId"] == INBOX and outlook.messages[mine]["parentFolderId"] == SENT
 
 
+def renamed(outlook, old, new):
+    """A folder deleted and made again, which gives it another id."""
+    outlook.folders[new] = {**outlook.folders.pop(old), "id": new}
+    return new
+
+
+def test_a_folder_that_has_gone_is_not_mistaken_for_the_email(outlook, client):  # noqa: F811
+    a = outlook.add("a", "Dinner?")
+    v = page(client)
+    client.post("/api/mail/archive", json={"threads": ids(v["new"]), "batch": "one"})
+    client.post("/api/mail/undo", json={"batch": "one"})
+    assert outlook.messages[a]["parentFolderId"] == INBOX
+    # Its archive is another folder now, found by its name.
+    other = renamed(outlook, ARCHIVE, "F-archive2=")
+    outlook.names = {"archive": other}
+    assert client.post("/api/mail/archive", json={"threads": ids(v["new"]), "batch": "two"}).json() == {"archived": 1}
+    assert outlook.messages[a]["parentFolderId"] == other
+    client.post("/api/mail/undo", json={"batch": "two"})
+    assert outlook.messages[a]["parentFolderId"] == INBOX
+
+
+def test_moving_to_a_folder_deleted_meanwhile_says_so(outlook, client):  # noqa: F811
+    house = outlook.folder("House")
+    a = outlook.add("a", "Dinner?")
+    page(client)
+    t = thread(client, "Dinner?")
+    [label] = [x["id"] for x in client.get("/api/mail/labels").json()["labels"]]
+    del outlook.folders[house]
+    r = client.put(f"/api/mail/threads/{t}/labels", json={"add": [label], "batch": "b"})
+    assert r.status_code >= 400 and "folder" in r.json()["detail"]
+    assert outlook.messages[a]["parentFolderId"] == INBOX and thread(client, "Dinner?") == t
+
+
+def test_undoing_a_move_to_a_folder(outlook, client):  # noqa: F811
+    house = outlook.folder("House")
+    first = outlook.add("a", "Dinner?", folder="archive", days_ago=1)
+    second = outlook.add("b", "Re: Dinner?", thread="a")
+    third = outlook.add("c", "Re: Dinner?", thread="a")
+    page(client)
+    t = thread(client, "Re: Dinner?")
+    [label] = [x["id"] for x in client.get("/api/mail/labels").json()["labels"]]
+    assert client.put(f"/api/mail/threads/{t}/labels", json={"add": [label], "batch": "b"}).status_code == 204
+    assert {outlook.messages[m]["parentFolderId"] for m in (first, second, third)} == {house}
+    # Filed elsewhere since, and a new one that wasn't part of it.
+    outlook.put(third, "deleteditems")
+    later = outlook.add("d", "Re: Dinner?", thread="a", folder=house)
+    assert client.post("/api/mail/undo", json={"batch": "b"}).json()["restored"]
+    assert [outlook.messages[m]["parentFolderId"] for m in (first, second, third, later)] == [ARCHIVE, INBOX, TRASH, house]
+
+
+def test_mail_kept_out_of_a_list_comes_back_when_it_is_let_in(outlook, client):  # noqa: F811
+    from app.mailboxes import outlook as box
+
+    a = outlook.add("a", "Offers")
+    [ours] = page(client)["new"][0:1]
+    ours = client.get(f"/api/mail/threads/{ours['id']}").json()["messages"][0]["id"]
+    tell(outlook, box.mailbox.move, [ours], "archive")
+    tell(outlook, box.mailbox.put_back, [], None, [ours], {ours: ""})
+    assert outlook.messages[a]["parentFolderId"] == INBOX
+
+
+def test_a_file_in_mail_that_is_not_kept_opens(outlook, client):  # noqa: F811
+    outlook.add("a", "Junk", folder="junkemail", files=[{"name": "a.pdf", "data": b"%PDF-1.4 x"}])
+    [t] = client.get("/api/mail/find", params={"place": "spam"}).json()["threads"]
+    [m] = client.get(f"/api/mail/threads/{t['id']}").json()["messages"]
+    assert client.get(m["files"][0]["url"]).content == b"%PDF-1.4 x"
+
+
+def test_turned_off_and_on_while_it_is_read(outlook, client, monkeypatch):  # noqa: F811
+    from app.mailboxes import outlook as box
+
+    for i in range(3):
+        outlook.add(f"m{i}", f"Boiler {i}")
+    sync(outlook, client)
+    outlook.add("new", "Boiler new")
+    real = box.Outlook.changes
+
+    def changes(self, *args):
+        found = real(self, *args)
+        monkeypatch.setattr(box.Outlook, "changes", real)
+        for on in (False, True):
+            client.put(f"/api/mailboxes/{outlook.account}/on", json={"on": on})
+        return found
+
+    monkeypatch.setattr(box.Outlook, "changes", changes)
+    sync(outlook, client)
+    assert sorted(found(client, "boiler")) == ["Boiler 0", "Boiler 1", "Boiler 2", "Boiler new"]
+
+
+@pytest.mark.parametrize("what", [error(503, "Busy"), requests.ConnectionError("lost")])
+def test_one_account_that_is_down_leaves_the_others_to_be_searched(outlook, gmail, client, what):  # noqa: F811
+    gmail.add("g1", "From Gmail")
+    page(client)
+    outlook.fail += [("GET", ".", what)] * 20
+    v = client.get("/api/mail/find", params={"q": "gmail"}).json()
+    assert [t["subject"] for t in v["threads"]] == ["From Gmail"] and "Outlook" in v["unsearched"][0]
+    outlook.fail += [("GET", ".", what)] * 20
+    assert client.get("/api/mail/labels").status_code == 200
+
+
+def test_a_sign_in_that_fails_as_it_sends_did_not_send(outlook, client, monkeypatch):  # noqa: F811
+    from app.mailboxes import microsoft as ms
+
+    outlook.fail.append(("POST", "/send", error(401, "InvalidAuthenticationToken")))
+    monkeypatch.setattr(ms.requests, "post", lambda *a, **k: answer(503, {}))
+    outlook.add("a", "Dinner?")
+    page(client)
+    r = reply(client)
+    assert r.status_code == 502 and "may have gone" not in r.json()["detail"] and not outlook.sent
+    assert not outlook.in_folder("drafts")
+
+
+@pytest.mark.parametrize("typed", ["older_than:9000y", "from:(amy OR bob)", "{amy bob}", "from:{amy bob}"])
+def test_a_search_it_cannot_do_is_refused(typed):
+    from app import mailboxes
+    from app.mailboxes import query
+
+    with pytest.raises(mailboxes.NotUnderstood):
+        query.read(typed, "Outlook")
+    assert query.read("to:me from:ann", "Outlook", "me@x.example").to == ["me@x.example"]
+
+
 def test_marking(outlook, client):  # noqa: F811
     a = outlook.add("a", "Dinner?")
     page(client)
@@ -653,7 +775,7 @@ def test_disconnecting_drops_its_mail_and_nothing_else(outlook, gmail, client): 
 
     with db() as c:
         assert not c.execute("SELECT 1 FROM mail_ids").fetchone()
-        assert not c.execute("SELECT 1 FROM kv WHERE key LIKE '%@ms-%' AND value IS NOT NULL").fetchall()
+        assert not c.execute("SELECT 1 FROM kv WHERE key LIKE '%@ms-%' AND key NOT LIKE 'gmail_forgotten@%'").fetchall()
     assert client.get("/api/mailboxes").json()["accounts"] == []
 
 

@@ -274,7 +274,7 @@ class Gmail(Mailbox):
         _modify(ids, add=[] if to == "archive" else [to.upper()], remove=["INBOX"])
         return {}
 
-    def put_back(self, moved: list[str], away: Literal["trash", "spam"] | None, inbox: list[str], was: dict[str, str]) -> None:
+    def put_back(self, moved: list[str], away: str | None, inbox: list[str], was: dict[str, str]) -> None:
         if away:
             _modify(moved, remove=[away.upper()])
         _modify(inbox, add=["INBOX"])
@@ -289,8 +289,9 @@ class Gmail(Mailbox):
         _modify(back, add=["INBOX"])
         return back
 
-    def label(self, ids: list[str], add: list[str], remove: list[str]) -> None:
+    def label(self, ids: list[str], add: list[str], remove: list[str]) -> dict[str, str]:
         _modify(ids, add, remove)
+        return {}
 
     def send(self, message: EmailMessage, thread_id: str | None = None, answering: str | None = None,
              small: bool = False) -> dict:

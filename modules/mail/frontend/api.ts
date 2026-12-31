@@ -402,7 +402,9 @@ export const api = {
   nudge: (id: string, at: string | null) => request<void>(thread(id, 'nudge'), json('PUT', { at })),
   restoreNudge: (id: string) => request<void>(thread(id, 'nudge/restore'), { method: 'POST' }),
   star: (id: string, starred: boolean) => request<void>(thread(id, 'star'), json('PUT', { starred })),
-  setLabels: (id: string, add: string[], remove: string[]) => request<void>(thread(id, 'labels'), json('PUT', { add, remove })),
+  /** `batch` names the notification whose Undo takes back a move to a folder. */
+  setLabels: (id: string, add: string[], remove: string[], batch?: string) =>
+    request<void>(thread(id, 'labels'), json('PUT', { add, remove, batch })),
   /** `batch` names the notification whose Undo takes back a move to the trash or spam. */
   move: (id: string, to: 'inbox' | 'trash' | 'spam', batch?: string) => request<void>(thread(id, 'move'), json('POST', { to, batch })),
   labels: (account: string | null) => request<{ labels: Label[] }>(`/api/mail/labels${query({ account: account ?? undefined })}`),

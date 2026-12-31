@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { ExternalLink, Loader2 } from 'lucide-react'
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
-import { api, type MailAccount, type OutlookSignIn } from '../../../api'
+import { api, ApiError, type MailAccount, type OutlookSignIn } from '../../../api'
 import { showError } from '../../../lib/showError'
 import { CodeCopy, Field } from '../parts'
 
@@ -113,11 +113,14 @@ export function useOutlookSignIn(onAdded: (account: MailAccount) => void) {
 /** Microsoft says how often it may be asked, and the server keeps to that whatever is asked of it here. */
 const ASK_EVERY = 3000
 
+/** Microsoft said no, or the code ran out. Anything else, such as a dropped connection, passes. */
+const refused = (error: unknown) => error instanceof ApiError && error.status === 400
+
 function TypeCode({ signIn, onDone }: { signIn: OutlookSignIn; onDone: (account: MailAccount | null) => void }) {
   const asked = useQuery({
     queryKey: ['outlook-sign-in', signIn.id],
     queryFn: () => api.outlookConnected(signIn.id!),
-    refetchInterval: (q) => (q.state.data?.done || q.state.error ? false : ASK_EVERY),
+    refetchInterval: (q) => (q.state.data?.done || refused(q.state.error) ? false : ASK_EVERY),
     // The code is typed in another window, which leaves this one out of sight.
     refetchIntervalInBackground: true,
     retry: false,
@@ -125,7 +128,7 @@ function TypeCode({ signIn, onDone }: { signIn: OutlookSignIn; onDone: (account:
   })
   const { data, error } = asked
   const finish = useEffectEvent(() => {
-    if (error) {
+    if (refused(error)) {
       showError(error)
       onDone(null)
     } else if (data?.done) onDone(data.account)

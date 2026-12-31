@@ -8,6 +8,8 @@ import base64
 import json
 from concurrent.futures import ThreadPoolExecutor
 
+import requests
+
 from app import contacts, gmail_index, mailboxes, tenant
 from app.db import connect, transaction
 from app.importers import gdrive
@@ -48,14 +50,17 @@ def find(q: str = "", place: str = "all", label: str | None = None, only: str | 
     after = _cursor(cursor)
     if after:
         keep = [a for a in keep if (a or "main") in after]
-    found, following, refused = [], {}, []
+    found, following, refused, unsearched = [], {}, [], []
     several = len(inbox.accounts()) > 1
     for account in keep:
         with gdrive.using(account):
             try:
                 threads, token = _page(q, place, label, after.get(account or "main"))
-            except mailboxes.NotUnderstood as e:
+            except (gdrive.DriveError, requests.RequestException) as e:
                 refused.append(e)
+                unsearched.append(mailboxes.say(e) if isinstance(e, mailboxes.NotUnderstood)
+                                  else mailboxes.current().explain(str(e))["text"] if isinstance(e, gdrive.DriveError)
+                                  else f"Couldn’t reach {mailboxes.current().name}, so {inbox._address(account)} wasn’t searched.")
                 continue
             name = gdrive.label_of() or inbox._address(account) if several else None
             found += [{**t, "account": name} for t in threads]
@@ -65,7 +70,7 @@ def find(q: str = "", place: str = "all", label: str | None = None, only: str | 
     if refused and len(refused) == len(keep):
         raise refused[0]
     found.sort(key=lambda t: t["at"], reverse=True)
-    return {"threads": found, "unsearched": list(dict.fromkeys(map(str, refused))),
+    return {"threads": found, "unsearched": list(dict.fromkeys(unsearched)),
             "next": base64.urlsafe_b64encode(json.dumps(following).encode()).decode() if following else None}
 
 
@@ -105,15 +110,21 @@ def _read(thread_id: str) -> dict | None:
 
 def labels(only: str | None = None) -> list[dict]:
     """The person's own labels in each account."""
-    found = []
+    found, refused = [], []
     several = len(inbox.accounts()) > 1
-    for account in inbox.accounts():
-        if only is not None and (account or "main") != only:
-            continue
+    keep = [a for a in inbox.accounts() if only is None or (a or "main") == only]
+    for account in keep:
         with gdrive.using(account):
+            try:
+                own = gmail_index.labels()
+            except (gdrive.DriveError, requests.RequestException) as e:
+                refused.append(e)
+                continue
             name = gdrive.label_of() or inbox._address(account)
             found += [{"id": x["id"], "name": x["name"], "account_id": account or "main",
-                       "account": name if several else None} for x in gmail_index.labels()]
+                       "account": name if several else None} for x in own]
+    if refused and len(refused) == len(keep):
+        raise refused[0]
     return found
 
 
@@ -144,17 +155,33 @@ def star(thread_id: str, on: bool) -> None:
         c.executemany("UPDATE mail_inbox SET starred = ? WHERE id = ?", [(int(on), i) for i in ids])
 
 
-def set_labels(thread_id: str, add: list[str], remove: list[str]) -> None:
+def set_labels(thread_id: str, add: list[str], remove: list[str], batch: str | None = None) -> None:
+    """Change a conversation's labels or, where mail is in folders, move it to one, which Undo of the `batch` takes back."""
     inbox._check()
     ids = [m["id"] for m in shown(_messages(thread_id))]
-    if ids and (add or remove):
+    if not ids or not (add or remove):
+        return
+    if not mailboxes.current().folders:
         mailboxes.current().label(ids, add, remove)
-        if mailboxes.current().folders:
-            # It has left the inbox, or wherever it was.
-            with transaction() as c:
-                inbox._remember_archived(c, ids)
-                c.executemany("DELETE FROM mail_inbox WHERE id = ?", [(i,) for i in ids])
-            inbox.queue_refresh()
+        return
+    account, failed = gdrive.current(), None
+    try:
+        was = mailboxes.current().label(ids, add, remove)
+    except mailboxes.PartlyMoved as e:
+        was, failed = e.was, e.why
+    moved = list(was)
+    if moved:
+        # They have left the inbox, or wherever they were.
+        with transaction() as c:
+            rows = inbox._snapshot(c, {account: moved}, set())
+            inbox._remember_archived(c, moved)
+            for table in ("mail_inbox", "mail_older"):
+                c.executemany(f"DELETE FROM {table} WHERE id = ?", [(i,) for i in moved])
+        if add:
+            inbox._remember_undo({account: moved}, rows, batch, {account: moved}, add[-1], {account: was})
+        inbox.queue_refresh()
+    if failed:
+        raise failed
 
 
 def to_inbox(thread_id: str) -> None:

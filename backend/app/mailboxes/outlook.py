@@ -93,6 +93,10 @@ class Folder:
         return f"Label_{hashlib.sha256(self.id.encode()).hexdigest()[:24]}"
 
 
+class _FolderGone(gdrive.DriveError):
+    """Where a message was to go isn't there any more."""
+
+
 @dataclass
 class _Folders:
     """The folders of one mailbox, as last read."""
@@ -143,9 +147,17 @@ def _folders(fresh: bool = False) -> dict[str, Folder]:
             if "inbox" not in cache.known:
                 cache.known = {}
                 raise gdrive.DriveError("Outlook API 503: this mailbox isn't ready yet")
+        listed = list(_under("/me/mailFolders"))
+        there = {f["id"] for f in listed}
+        for name in [n for n, folder in cache.known.items() if folder not in there]:
+            # Deleted and made again, which gives it another id.
+            if again := _known_folder(name):
+                cache.known[name] = again
+            else:
+                del cache.known[name]
         kinds = {found: KNOWN[name] for name, found in cache.known.items()}
         found: dict[str, Folder] = {}
-        for f in _under("/me/mailFolders"):
+        for f in listed:
             above = found.get(f.get("parentFolderId") or "")
             kind = kinds.get(f["id"])
             if above and not kind and above.kind in NOT_READ:
@@ -179,6 +191,11 @@ def _known(name: str) -> str:
                                     "itself, then try again.")
         _cache().known[name] = found
     return found
+
+
+def _labelled() -> dict[str, str]:
+    """The person's own folders, by what Harbour calls each."""
+    return {f.label: f.id for f in _folders().values() if not f.kind}
 
 
 # ---------- small helpers ----------
@@ -545,7 +562,7 @@ class Outlook(Mailbox):
     # ---------- finding ----------
 
     def find(self, q: str, place: Place, label: str | None, after: str | None, size: int) -> tuple[list[str], str | None]:
-        wanted = query.read(q, self.name)
+        wanted = query.read(q, self.name, gdrive.email_of() or "")
         if place == "starred":
             wanted.starred = True
         kinds = {"sent": {"SENT"}, "spam": {"SPAM"}, "trash": {"TRASH"}}.get(place)
@@ -616,38 +633,64 @@ class Outlook(Mailbox):
                 return
             theirs, before = going[ours]
             try:
-                moved = _unless_gone(lambda: microsoft.call("POST", f"{_message_path(theirs)}/move", json={"destinationId": to[ours]}))
+                microsoft.call("POST", f"{_message_path(theirs)}/move", json={"destinationId": to[ours]})
             except Exception as e:
-                # The answer may have been lost after it moved.
+                # Where it is says what happened: the answer may have been lost after it moved, and "not found" may be about
+                # the message or the folder.
                 try:
-                    moved = self._places([ours]).get(ours, ("", ""))[1] == to[ours]
+                    at = self._places([ours]).get(ours)
                 except Exception:
-                    moved = False
-                if not moved:
                     failed.append(e)
-            if moved:
-                was[ours] = before
+                    return
+                if not at:
+                    return
+                if at[1] != to[ours]:
+                    failed.append(_FolderGone("Outlook API 404: That folder isn't there any more") if is_gone(e) else e)
+                    return
+            was[ours] = before
 
         _each(one, going)
         if failed:
+            if isinstance(failed[0], _FolderGone):
+                # What is known of the folders is out of date.
+                forget()
             raise PartlyMoved(was, failed[0])
         return was
 
-    def move(self, ids: list[str], to: Literal["archive", "trash", "spam"]) -> dict[str, str]:
-        goal, inbox = _known(PLACES[to]), _known("inbox")
-        # Archiving takes mail out of the inbox. What has been filed somewhere since the page was read stays there.
-        going = {i: p for i, p in self._places(ids).items() if p[1] != goal and (to != "archive" or p[1] == inbox)}
-        return self._move(going, dict.fromkeys(going, goal))
+    def _surely(self, attempt: Callable[[], dict[str, str]]) -> dict[str, str]:
+        """Move messages, looking the folders up again if one turns out to have gone. What had moved by then isn't moved
+        again, as it is no longer where the attempt looks."""
+        try:
+            return attempt()
+        except PartlyMoved as e:
+            if not isinstance(e.why, _FolderGone):
+                raise
+            try:
+                return {**attempt(), **e.was}
+            except PartlyMoved as again:
+                raise PartlyMoved({**again.was, **e.was}, again.why) from again.why
 
-    def put_back(self, moved: list[str], away: Literal["trash", "spam"] | None, inbox: list[str], was: dict[str, str]) -> None:
+    def move(self, ids: list[str], to: Literal["archive", "trash", "spam"]) -> dict[str, str]:
+        def attempt() -> dict[str, str]:
+            goal, inbox = _known(PLACES[to]), _known("inbox")
+            # Archiving takes mail out of the inbox. What has been filed somewhere since the page was read stays there.
+            going = {i: p for i, p in self._places(ids).items() if p[1] != goal and (to != "archive" or p[1] == inbox)}
+            return self._move(going, dict.fromkeys(going, goal))
+
+        return self._surely(attempt)
+
+    def put_back(self, moved: list[str], away: str | None, inbox: list[str], was: dict[str, str]) -> None:
         if not was:
             return
         # Only what the move took, and only while it is still where the move put it.
-        put = _known(PLACES[away or "archive"])
-        going = {i: p for i, p in self._places(i for i in {*moved, *inbox} if i in was).items() if p[1] == put}
+        def attempt() -> dict[str, str]:
+            put = _known(PLACES[away or "archive"]) if away in (None, *PLACES) else _labelled().get(away)
+            going = {i: p for i, p in self._places(i for i in {*moved, *inbox} if i in was).items() if p[1] == put}
+            return self._move(going, {i: was[i] if was[i] in _folders() or was[i] in _folders(fresh=True) else _known("inbox")
+                                      for i in going})
+
         try:
-            self._move(going, {i: was[i] if was[i] in _folders() or was[i] in _folders(fresh=True) else _known("inbox")
-                               for i in going})
+            self._surely(attempt)
         except PartlyMoved as e:
             raise e.why from e
 
@@ -664,8 +707,8 @@ class Outlook(Mailbox):
             raise e.why from e
         return back
 
-    def label(self, ids: list[str], add: list[str], remove: list[str]) -> None:
-        by_label = {f.label: f.id for f in _folders().values() if not f.kind}
+    def label(self, ids: list[str], add: list[str], remove: list[str]) -> dict[str, str]:
+        by_label = _labelled()
         if add:
             goal = by_label.get(add[-1])
             if not goal:
@@ -677,10 +720,7 @@ class Outlook(Mailbox):
         stay = {f.id for f in _folders().values() if f.kind in ("SENT", "DRAFT")}
         going = {i: p for i, p in self._places(ids).items()
                  if p[1] != goal and p[1] not in stay and (leaving is None or p[1] in leaving)}
-        try:
-            self._move(going, dict.fromkeys(going, goal))
-        except PartlyMoved as e:
-            raise e.why from e
+        return self._move(going, dict.fromkeys(going, goal))
 
     def send(self, message: EmailMessage, thread_id: str | None = None, answering: str | None = None,
              small: bool = False) -> dict:
@@ -705,7 +745,7 @@ class Outlook(Mailbox):
         except requests.RequestException as e:
             raise MaybeSent(str(e)) from e
         except gdrive.DriveError as e:
-            if re.search(r"API 5\d\d\b", str(e)):
+            if re.search(r"API 5\d\d\b", str(e)) and not isinstance(e, microsoft.SignInDown):
                 raise MaybeSent(str(e)) from e
             _tidy(draft["id"])
             raise

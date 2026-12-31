@@ -13,6 +13,7 @@ from .base import NotUnderstood
 
 TERM = re.compile(r'(-?)(?:([A-Za-z_]+):)?(?:"([^"]*)"|\(([^()]*)\)|(\S+))')
 AGE = re.compile(r"(\d{1,4})([dmy])", re.IGNORECASE)
+EITHER = re.compile(r"\b(?:OR|AND)\b|[{}|]")
 DAYS = {"d": 1, "m": 30, "y": 365}
 # The rest of Gmail's words, which would otherwise be looked for as they are and quietly find nothing.
 GMAILS = {"in", "is", "has", "label", "category", "cc", "bcc", "filename", "list", "larger", "smaller", "size", "deliveredto",
@@ -49,23 +50,26 @@ def _day(value: str) -> datetime | None:
 
 def _ago(value: str) -> datetime | None:
     m = AGE.fullmatch(value)
-    return datetime.now(UTC) - timedelta(days=int(m[1]) * DAYS[m[2].lower()]) if m else None
+    try:
+        return datetime.now(UTC) - timedelta(days=int(m[1]) * DAYS[m[2].lower()]) if m else None
+    except OverflowError:
+        return None
 
 
-def read(typed: str, name: str) -> Query:
-    """`name` is what the mailbox is called, for saying what it can't do."""
+def read(typed: str, name: str, me: str = "") -> Query:
+    """`name` is what the mailbox is called, for saying what it can't do, and `me` its address."""
     q = Query()
     for minus, key, quoted, group, plain in TERM.findall(typed):
         key, value = key.lower(), (quoted or group or plain).strip()
         whole = f"{minus}{key + ':' if key else ''}{value}"
         if not value:
             continue
-        if minus or (group and not key) or plain in ("OR", "AND", "|"):
+        if minus or (group and (not key or EITHER.search(group))) or plain in ("OR", "AND", "|") or plain[:1] == "{":
             raise NotUnderstood(f"{name} can’t search with “{whole}”. Leave it out and search again.")
         if not key:
             q.words.append(value)
         elif key in SAID_OF:
-            getattr(q, SAID_OF[key]).append(value)
+            getattr(q, SAID_OF[key]).append(me if me and key != "subject" and value.lower() == "me" else value)
         elif (key, value.lower()) == ("has", "attachment"):
             q.files = True
         elif key == "is" and value.lower() in ("read", "unread"):

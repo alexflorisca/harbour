@@ -25,7 +25,7 @@ from .base import (
 from .pace import first
 
 __all__ = ["AWAY", "PROMOTIONS", "Changes", "Gone", "Listing", "Mailbox", "MaybeSent", "NotUnderstood", "Page",
-           "PartlyMoved", "SignedOut", "State", "TooOld", "accounts", "current", "enabled", "first", "is_gone", "links_to",
+           "PartlyMoved", "SignedOut", "State", "TooOld", "account_of", "accounts", "current", "enabled", "first", "is_gone", "links_to",
            "name_of", "of", "others", "remove", "say", "works_again"]
 
 
@@ -46,6 +46,11 @@ def enabled() -> bool:
     """Whether Harbour reads the mailbox of the account in effect: allowed, and ticked."""
     account = gdrive.current()
     return gdrive.service_on("gmail") and account in connected.ids() if _is_other(account) else gdrive.gmail_granted()
+
+
+def account_of(ours: str) -> str | None:
+    """The account a message or conversation is in, when its id alone says so."""
+    return connected.account_of(ours)
 
 
 def accounts() -> list[str]:
@@ -80,8 +85,6 @@ def name_of(e: Exception) -> str:
 
 def remove() -> None:
     """Forget the connection of the account in effect, which isn't Google's."""
-    account = gdrive.current()
-    connected.remove(account)
     microsoft.forget()
     outlook.forget()
 

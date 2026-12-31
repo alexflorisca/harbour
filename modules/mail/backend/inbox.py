@@ -20,6 +20,8 @@ from datetime import UTC, datetime, timedelta
 from email.utils import getaddresses, parseaddr
 from uuid import uuid4
 
+import requests
+
 from app import contacts, gmail_index, mailboxes
 from app.db import connect, kv_get, kv_set, now, placeholders, transaction
 from app.importers import gdrive
@@ -87,6 +89,8 @@ def account_of_thread(thread_id: str) -> str:
                         (thread_id, thread_id, thread_id)).fetchone()
     if row:
         return row["account"]
+    if known := mailboxes.account_of(thread_id):
+        return known
     from . import browse
 
     indexed = browse.indexed_account(thread_id)
@@ -96,7 +100,7 @@ def account_of_thread(thread_id: str) -> str:
 def account_of_message(message_id: str) -> str:
     with connect() as c:
         row = c.execute("SELECT account FROM mail_messages WHERE id = ?", (message_id,)).fetchone()
-    return row["account"] if row else gmail_index.account_of(message_id)
+    return row["account"] if row else mailboxes.account_of(message_id) or gmail_index.account_of(message_id)
 
 
 def _k(name: str) -> str:
@@ -218,6 +222,10 @@ def refresh_job(_item_id: str | None = None, _payload: dict | None = None) -> No
     except gdrive.DriveError as e:
         kv_set(_k("mail_error"), json.dumps(gmail_index.explain(str(e))))
         raise
+    except requests.RequestException:
+        kv_set(_k("mail_error"), json.dumps({"text": f"Couldn’t reach {mailboxes.current().name}. Harbour tries again by itself in a "
+                                             "few minutes.", "link": None, "reconnect": False}))
+        raise
     from . import left, nudges, offers, summary, waiting
 
     nudges.look()
@@ -278,7 +286,7 @@ def _watch() -> bool:
         return False
     try:
         latest = mailboxes.current().state().marker
-    except gdrive.DriveError as e:
+    except (gdrive.DriveError, requests.RequestException) as e:
         log.debug("mail: couldn't check for new mail: %s", e)
         return False
     if latest == kv_get(_k(HISTORY_KEY)):
@@ -688,7 +696,7 @@ def undo(batch: str | None = None) -> int:
     for account, ids in last["by_account"].items():
         with gdrive.using(account):
             _check()
-            mailboxes.current().put_back((last.get("moved") or {}).get(account, []), PLACES.get(last.get("label")), ids,
+            mailboxes.current().put_back((last.get("moved") or {}).get(account, []), PLACES.get(last.get("label"), last.get("label")), ids,
                                          (last.get("was") or {}).get(account, {}))
     back = {i for ids in last["by_account"].values() for i in ids}
     # Only what was really archived: with several accounts, one may have failed.
