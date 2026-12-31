@@ -222,9 +222,10 @@ export interface CalendarEvent {
   guests?: number
 }
 
-/** One of today's meetings, and whether a note has been made from it already. */
+/** One of today's meetings, and whether it has been recorded, or is to be when it starts. */
 export interface Meeting extends CalendarEvent {
   recorded: boolean
+  planned?: boolean
 }
 
 /** Something for the phone to alert about, as backend/app/alerts.py describes. */

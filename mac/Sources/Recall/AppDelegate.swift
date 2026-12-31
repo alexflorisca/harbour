@@ -47,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         server = url
         meetings = Meetings(server: { [unowned self] in self.server }, page: { [unowned self] in self.main },
-                            show: { [unowned self] in self.showMain() })
+                            show: { [unowned self] in self.showMain() }, bringUp: { [unowned self] in self.bringUpMain() })
         makeWindow()
         makeStatusItem()
         HotKeys.shared.register(keyCode: kVK_ANSI_N, modifiers: controlKey | optionKey) { [weak self] in self?.showCapture() }
@@ -125,6 +125,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc func showMain() {
         NSApp.activate(ignoringOtherApps: true)
         window.makeKeyAndOrderFront(nil)
+    }
+
+    /// Brings the window up over the others without taking the keyboard from the app in use, such as the call's.
+    private func bringUpMain() {
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.orderFrontRegardless()
     }
 
     @objc func showSearch() {

@@ -12,7 +12,7 @@ import logging
 import re
 import sqlite3
 from contextlib import contextmanager
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from bs4 import BeautifulSoup
 
@@ -30,18 +30,34 @@ JOB = "meeting"
 MOST_FOR_AI = max(MAX_INPUT_CHARS, 120_000)
 
 
-def start(*, title: str = "", event: dict | None = None, notebook_id: str | None = None) -> str:
+class AlreadyBegun(Exception):
+    """Another device is recording the meeting."""
+
+
+def start(*, title: str = "", event: dict | None = None, notebook_id: str | None = None, by_itself: bool = False) -> str:
     """A note for a meeting about to be recorded, to write in while it goes on. `event` is the calendar event it
-    belongs to, as gcal shapes events, so the note gets its title, time and the names of the people invited."""
+    belongs to, as gcal shapes events, so the note gets its title, time and the names of the people invited. An event has
+    one note: recording it again adds to that. `by_itself` is for a planned meeting that nobody pressed anything for,
+    which only one device may record."""
     event = _clean_event(event)
     when = _when(event)
     given = title.strip()
     title = (given or (event or {}).get("title") or f"Meeting {written_date(when, '%-d %b %Y, %H:%M')}").strip()[:200]
+    ref = _ref(event)
     with transaction() as c:
-        item_id = items.create_item(c, kind="note", title=title, title_is_auto=not event and not given,
-                                    notebook_id=notebook_id, tags=[TAG], source=SOURCE, source_ref=_ref(event))
+        if by_itself and ref and _begun(c, [ref]):
+            raise AlreadyBegun
+        # One in the trash stays there, and makes way for a new one.
+        c.execute("UPDATE items SET source_ref = NULL WHERE source = ? AND source_ref = ? AND trashed_at IS NOT NULL", (SOURCE, ref))
+        had = c.execute("SELECT id FROM items WHERE source = ? AND source_ref = ?", (SOURCE, ref)).fetchone()
+        item_id = had["id"] if had else items.create_item(
+            c, kind="note", title=title, title_is_auto=not event and not given, notebook_id=notebook_id, tags=[TAG],
+            source=SOURCE, source_ref=ref)
+        if event:
+            for key, value in {f"meeting_event:{item_id}": json.dumps(event), f"{BEGUN}{item_id}": datetime.now(UTC).isoformat()}.items():
+                c.execute("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, value))
     if event:
-        kv_set(f"meeting_event:{item_id}", json.dumps(event))
+        plan(event["id"], False)
     return item_id
 
 
@@ -119,15 +135,57 @@ def _when(event: dict | None) -> datetime:
         return datetime.now().astimezone()
 
 
+# When recording a meeting last began, by its note.
+BEGUN = "meeting_begun:"
+# A recording from longer before a meeting than this wasn't of it: someone was trying it out.
+EARLY = timedelta(hours=1)
+
+
 def recorded_for(refs: list[str]) -> set[str]:
-    """Which of these events (as `_ref` names them) already have a meeting note, so they aren't offered again."""
+    """Which of these events (as `_ref` names them) have been recorded, or are being, so they aren't offered again."""
     if not refs:
         return set()
     with connect() as c:
-        marks = placeholders(refs)
-        return {r["source_ref"] for r in c.execute(
-            f"SELECT source_ref FROM items WHERE source = ? AND trashed_at IS NULL AND source_ref IN ({marks})",
-            (SOURCE, *refs))}
+        return _begun(c, refs)
+
+
+def _begun(c: sqlite3.Connection, refs: list[str]) -> set[str]:
+    rows = c.execute(
+        "SELECT source_ref, coalesce(kv.value, created_at) AS begun FROM items LEFT JOIN kv ON kv.key = ? || items.id "
+        f"WHERE source = ? AND trashed_at IS NULL AND source_ref IN ({placeholders(refs)})", (BEGUN, SOURCE, *refs)).fetchall()
+    return {r["source_ref"] for r in rows if _in_time(r["begun"], r["source_ref"].rpartition("@")[2])}
+
+
+def _in_time(begun: str, start: str) -> bool:
+    try:
+        return datetime.fromisoformat(begun).astimezone() >= datetime.fromisoformat(start).astimezone() - EARLY
+    except ValueError:
+        return True
+
+
+# ---------- meetings to transcribe when they start ----------
+
+PLANS = "meeting_plans"
+PLANS_KEPT = timedelta(days=400)
+
+
+def planned() -> list[str]:
+    """The events to transcribe when they start, by their id alone: one that is moved is still planned, at its new time,
+    and one that is cancelled never comes up."""
+    return list(json.loads(kv_get(PLANS) or "{}"))
+
+
+def plan(event_id: str, on: bool) -> None:
+    """Have an event transcribed when it starts, or no longer. A device with a microphone does it: see `Meetings` in the
+    Mac app."""
+    with transaction() as c:
+        row = c.execute("SELECT value FROM kv WHERE key = ?", (PLANS,)).fetchone()
+        old = (datetime.now(UTC) - PLANS_KEPT).isoformat()
+        plans = {k: v for k, v in json.loads(row["value"] if row else "{}").items() if k != event_id and v > old}
+        if on:
+            plans[event_id] = datetime.now(UTC).isoformat()
+        c.execute("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                  (PLANS, json.dumps(plans)))
 
 
 def note_for(event: dict) -> dict | None:
