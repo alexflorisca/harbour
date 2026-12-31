@@ -35,7 +35,9 @@ import type {
   FoundRecord,
   GmailPush,
   GmailStatus,
+  ImapAccount,
   MailAccount,
+  MailProvider,
   OutlookSignIn,
   GoogleAccount,
   GoogleService,
@@ -413,7 +415,20 @@ export const api = {
   googleRemoveAccount: (account: string) => request<void>(`/api/google/accounts/${encodeURIComponent(account)}`, { method: 'DELETE' }),
   /** Email accounts besides Google's, and whether Outlook can be added. */
   mailboxes: () =>
-    request<{ accounts: MailAccount[]; outlook: { configured: boolean; can_set_up: boolean; own: boolean; redirect_uri: string } }>('/api/mailboxes'),
+    request<{
+      accounts: MailAccount[]
+      outlook: { configured: boolean; can_set_up: boolean; own: boolean; redirect_uri: string }
+      providers: MailProvider[]
+    }>('/api/mailboxes'),
+  /** Connects an account by its password, or says which certificate the person has to accept first. */
+  imapConnect: (account: ImapAccount) =>
+    request<{ account: MailAccount; certificate: null } | { account: null; certificate: string }>(
+      '/api/mailboxes/imap',
+      json('POST', account),
+    ),
+  /** Which folders Harbour needs that an account hasn't got. */
+  mailboxFolders: (id: string) => request<{ missing: string[] }>(`/api/mailboxes/${encodeURIComponent(id)}/folders`),
+  mailboxMakeFolders: (id: string) => request<void>(`/api/mailboxes/${encodeURIComponent(id)}/folders`, { method: 'POST' }),
   outlookSetClient: (client_id: string, client_secret: string) =>
     request<void>('/api/mailboxes/outlook/client', json('PUT', { client_id, client_secret })),
   /** Go back to the Microsoft registration that comes with Harbour. */

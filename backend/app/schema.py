@@ -197,6 +197,58 @@ CREATE TABLE IF NOT EXISTS mail_ids (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS mail_ids_account ON mail_ids(account);
 
+-- Where each email of an IMAP mailbox is: a copy of what its folders list, which IMAP can't be asked across. An email's
+-- number (uid) belongs to its folder and means nothing once the folder's validity changes. `n` only ever goes up, so what
+-- came after a certain row is new. `ref` is a hash of the email's Message-ID.
+CREATE TABLE IF NOT EXISTS mail_places (
+    n INTEGER PRIMARY KEY AUTOINCREMENT,
+    account TEXT NOT NULL,
+    folder TEXT NOT NULL,
+    validity INTEGER NOT NULL,
+    uid INTEGER NOT NULL,
+    id TEXT NOT NULL,
+    thread TEXT NOT NULL,
+    ref TEXT NOT NULL DEFAULT '',
+    at INTEGER NOT NULL,
+    seen INTEGER NOT NULL DEFAULT 0,
+    starred INTEGER NOT NULL DEFAULT 0,
+    draft INTEGER NOT NULL DEFAULT 0,
+    deleted INTEGER NOT NULL DEFAULT 0,
+    files INTEGER NOT NULL DEFAULT 0,
+    mine INTEGER NOT NULL DEFAULT 0,
+    sender TEXT NOT NULL DEFAULT '',
+    people TEXT NOT NULL DEFAULT '',
+    subject TEXT NOT NULL DEFAULT '',
+    UNIQUE (account, folder, validity, uid)
+);
+CREATE INDEX IF NOT EXISTS mail_places_id ON mail_places(id);
+CREATE INDEX IF NOT EXISTS mail_places_thread ON mail_places(thread);
+CREATE INDEX IF NOT EXISTS mail_places_at ON mail_places(account, folder, at);
+CREATE INDEX IF NOT EXISTS mail_places_ref ON mail_places(account, ref);
+
+-- How each of those folders stood when it was last read, to tell whether anything has happened in it. `whole` once all of
+-- it has been read.
+CREATE TABLE IF NOT EXISTS mail_folders (
+    account TEXT NOT NULL,
+    folder TEXT NOT NULL,
+    validity INTEGER NOT NULL,
+    next INTEGER NOT NULL DEFAULT 0,
+    many INTEGER NOT NULL DEFAULT 0,
+    changed INTEGER NOT NULL DEFAULT 0,
+    whole INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (account, folder)
+) WITHOUT ROWID;
+
+-- Which conversation each email belongs to, by its Message-ID (hashed), emails that others mention included. A
+-- conversation that turned out to be part of another is kept as "=" and its id.
+CREATE TABLE IF NOT EXISTS mail_refs (
+    account TEXT NOT NULL,
+    ref TEXT NOT NULL,
+    thread TEXT NOT NULL,
+    PRIMARY KEY (account, ref)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS mail_refs_thread ON mail_refs(thread);
+
 -- Who each email was from and to, by address.
 CREATE TABLE IF NOT EXISTS gmail_addresses (
     message_id TEXT NOT NULL REFERENCES gmail_messages(id) ON DELETE CASCADE,

@@ -1,12 +1,13 @@
 """Mailboxes that aren't Google's: which are connected, what they sign in with, and the ids Harbour gives their mail.
 
-An account's id begins with its kind, "ms-" for Microsoft, so it can't be taken for a Google id, which is all digits. Its
+An account's id begins with its kind, "ms-" for Microsoft and "im-" for one read over IMAP, so it can't be taken for a Google id, which is all digits. Its
 settings have the same names as a Google account's, by `gdrive.key`, so everything that reads mail finds them.
 """
 
 import hashlib
 import json
 import re
+import time
 from collections.abc import Callable, Iterable
 from typing import Literal
 
@@ -18,10 +19,12 @@ from .base import SignedOut
 LIST = "mail_accounts"
 # What it signs in with, sealed. Never logged, and left out of the copy in Drive (drive_backup.SECRET_KEYS).
 SECRET = "mail_secret"
+# Messages the provider wouldn't give, and since when, for the search to ask for again.
+WAITING = "mail_waiting_for"
 # Everything kept about an account's mail, to forget with it.
 SETTINGS = ("gmail_address", "gmail_skip_labels", "gmail_error", "gmail_off", "gmail_sync_started", "mail_history_seen", "mail_arrived_to", "mail_arrived",
             "mail_refresh_started", "mail_refreshed_at", "mail_older_read", "mail_error", "account_label", "gdrive_error",
-            "gdrive_asked_again", "mail_invitations", "mail_waiting_for", SECRET)
+            "gdrive_asked_again", "mail_invitations", WAITING, "mail_server", SECRET)
 
 
 def listing() -> list[dict]:
@@ -134,6 +137,30 @@ def theirs(ours: Iterable[str]) -> dict[str, str]:
                 f"SELECT id, theirs FROM mail_ids WHERE account = ? AND id IN ({placeholders(some)})",
                 (gdrive.current(), *some)))
     return found
+
+
+# ---------- asked for again ----------
+
+WAIT_FOR = 2 * 24 * 3600
+MOST_WAITING = 500
+
+
+def waiting() -> dict[str, float]:
+    return json.loads(kv_get(gdrive.key(WAITING)) or "{}")
+
+
+def still_waiting(those: dict[str, float]) -> None:
+    kv_set(gdrive.key(WAITING), json.dumps(those) if those else None)
+
+
+def wait_for(ours: str) -> bool:
+    """Ask for a message again at the next sync. False once that has gone on for long enough."""
+    those = waiting()
+    since = those.setdefault(ours, time.time())
+    if time.time() - since > WAIT_FOR or len(those) > MOST_WAITING:
+        return False
+    still_waiting(those)
+    return True
 
 
 # ---------- links ----------

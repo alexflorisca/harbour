@@ -30,7 +30,7 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: backend/uv.lock
-      - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends tesseract-ocr ocrmypdf ffmpeg
+      - run: sudo apt-get update -q && sudo apt-get install -y --no-install-recommends tesseract-ocr ocrmypdf ffmpeg dovecot-imapd
       - run: uv sync --frozen
         working-directory: backend
       # One worker per core, as each loads the search model; -v names a failure even if the run is cut short.

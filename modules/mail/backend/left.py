@@ -204,7 +204,10 @@ def allow(list_key: str) -> int:
         ids = [i for a, i in kept if a == account]
         with gdrive.using(account):
             inbox._check()
-            mailboxes.current().put_back([], None, ids, dict.fromkeys(ids, ""))
+            try:
+                mailboxes.current().put_back([], None, ids, dict.fromkeys(ids, ""))
+            except mailboxes.PartlyMoved as e:
+                raise e.why from e
         inbox.forget_archived(set(ids))
     with transaction() as c:
         c.execute("""UPDATE mail_unsubscribed SET status = ?, pending = '', kept = 0, kept_at = '', kept_ids = '[]'

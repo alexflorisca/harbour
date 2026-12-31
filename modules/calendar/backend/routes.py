@@ -120,7 +120,7 @@ def _google():
     except change.Gone as e:
         raise HTTPException(404, "This event isn’t in your calendar any more.") from e
     except mailboxes.MaybeSent as e:
-        raise HTTPException(502, "Your answer may not have been sent. Look in Sent before answering again.") from e
+        raise HTTPException(502, "Your answer may not have been sent. " + mailboxes.LOOK_IN_SENT) from e
     except mailboxes.SignedOut as e:
         raise HTTPException(403, str(e)) from e
     except gdrive.DriveError as e:

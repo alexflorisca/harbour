@@ -191,7 +191,7 @@ def _failed(draft_id: str, why: str) -> None:
         c.execute("UPDATE mail_drafts SET status = 'failed', error = ?, updated_at = ? WHERE id = ?", (why, now(), draft_id))
 
 
-UNSURE = "The connection dropped while it was being sent, so it may have gone. Check Sent before sending it again."
+UNSURE = "The connection dropped while it was being sent, so it may have gone. " + mailboxes.LOOK_IN_SENT
 
 
 def send_job(_item_id: str | None, payload: dict) -> None:

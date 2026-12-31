@@ -30,7 +30,7 @@ from urllib.parse import quote
 import requests
 
 from .. import tenant
-from ..db import connect, kv_get, kv_set
+from ..db import connect
 from ..importers import gdrive
 from . import connected, microsoft, query
 from .base import (
@@ -558,26 +558,6 @@ def _about_this_one(e: Exception) -> bool:
     return not (isinstance(e, SignedOut | microsoft.SignInDown | requests.RequestException) or SLOW_DOWN.search(str(e)))
 
 
-# Messages Outlook wouldn't give, and since when, for the search to ask for again.
-WAITING = "mail_waiting_for"
-WAIT_FOR = 2 * 24 * 3600
-MOST_WAITING = 500
-
-
-def _waiting() -> dict[str, float]:
-    return json.loads(kv_get(gdrive.key(WAITING)) or "{}")
-
-
-def _wait_for(ours: str) -> bool:
-    """Ask for a message again at the next sync. False once that has gone on for long enough."""
-    waiting = _waiting()
-    since = waiting.setdefault(ours, time.time())
-    if time.time() - since > WAIT_FOR or len(waiting) > MOST_WAITING:
-        return False
-    kv_set(gdrive.key(WAITING), json.dumps(waiting))
-    return True
-
-
 class Outlook(Mailbox):
     name = "Outlook"
     folders = True
@@ -645,7 +625,7 @@ class Outlook(Mailbox):
             if not _about_this_one(e):
                 raise
         log.warning("outlook: couldn't read a message: %s: %s", type(why).__name__, str(why)[:200])
-        if not full or _wait_for(ours):
+        if not full or connected.wait_for(ours):
             return None
         # It has had its time. Found by its subject and who it's from is better than not at all.
         try:
@@ -872,7 +852,7 @@ class Outlook(Mailbox):
         try:
             return there | set(self._surely(attempt))
         except PartlyMoved as e:
-            raise e.why from e
+            raise PartlyMoved({**dict.fromkeys(there, ""), **e.was}, e.why) from e.why
 
     def to_inbox(self, messages: list[dict]) -> list[str]:
         labels = {m["id"]: set(m.get("labelIds") or []) for m in messages}
@@ -1040,15 +1020,15 @@ class Outlook(Mailbox):
         fresh = {i: m for i, m in ids.items() if i not in stored}
         _refs(list(fresh.values()))
         found = Changes(dict.fromkeys(fresh, True), json.dumps(following))
-        if waiting := _waiting():
+        if waiting := connected.waiting():
             # Those that have come since, or gone, need no more asking, and nor do those given up on.
             theirs, have = connected.theirs(waiting), _stored(set(waiting))
-            old = time.time() - 2 * abs(WAIT_FOR)
+            old = time.time() - 2 * abs(connected.WAIT_FOR)
             asked = [i for i, at in waiting.items() if i in theirs and i not in have and at > old]
             still = {i for i, raw in zip(asked, _each(lambda i: seek(theirs[i], otherwise={}), asked))
                      if raw is not None and raw.get("parentFolderId", next(iter(folders), "")) in folders}
             waiting = {i: at for i, at in waiting.items() if i in still}
-            kv_set(gdrive.key(WAITING), json.dumps(waiting) if waiting else None)
+            connected.still_waiting(waiting)
             found.wanted.update(dict.fromkeys(waiting, True))
         # Moved mail leaves one folder and arrives in another, perhaps after that one was looked at: ask before dropping it.
         left = [i for i in {connected.short("message", g) for g in gone} - set(ids) if i in stored]

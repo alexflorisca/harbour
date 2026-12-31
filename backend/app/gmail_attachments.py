@@ -20,6 +20,7 @@ log = logging.getLogger(__name__)
 MAX_BYTES = 25_000_000  # Gmail's own limit for an attachment
 MAX_TEXT = 30_000  # per attachment
 MAX_TOTAL = 100_000  # per email
+MAX_FILES = 100  # per email: one can be made of thousands of tiny ones
 # New mail with attachments waits behind the sync; a receipt goes ahead so it shows up quickly. Mail indexed before
 # attachments were read waits behind everything else.
 NEW_PRIORITY = -2
@@ -146,7 +147,7 @@ def _read(message_id: str) -> None:
         return
     payload = msg.get("payload") or {}
     subject = gmail_index._headers(payload).get("subject", "")
-    found = [p for p in parts(payload) if p["part_id"] not in done]
+    found = [p for p in parts(payload)[:MAX_FILES] if p["part_id"] not in done]
     with transaction() as c:
         for p in found:
             reason = skip_reason(p, subject)

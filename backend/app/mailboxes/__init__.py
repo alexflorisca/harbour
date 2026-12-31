@@ -1,11 +1,11 @@
 """Every mailbox Harbour reads and acts in, whoever runs it.
 
-An account's id says whose it is: "" for the main Google account, a Google id for another, and "ms-…" for a Microsoft one
-(see `connected`). `current()` is the mailbox of the account in effect, which `gdrive.using(account)` sets.
+An account's id says whose it is: "" for the main Google account, a Google id for another, "ms-…" for a Microsoft one and
+"im-…" for one read over IMAP (see `connected`). `current()` is the mailbox of the account in effect, which `gdrive.using(account)` sets.
 """
 
 from ..importers import gdrive
-from . import connected, gmail, microsoft, outlook
+from . import connected, gmail, imap, imap_places, imap_server, microsoft, outlook
 from .base import (
     AWAY,
     PROMOTIONS,
@@ -13,6 +13,7 @@ from .base import (
     Gone,
     Listing,
     Mailbox,
+    LOOK_IN_SENT,
     MaybeSent,
     NotUnderstood,
     Page,
@@ -24,13 +25,14 @@ from .base import (
 )
 from .pace import first
 
-__all__ = ["AWAY", "PROMOTIONS", "Changes", "Gone", "Listing", "Mailbox", "MaybeSent", "NotUnderstood", "Page",
-           "PartlyMoved", "SignedOut", "State", "TooOld", "account_of", "accounts", "current", "enabled", "first", "is_gone", "links_to",
+__all__ = ["AWAY", "LOOK_IN_SENT", "PROMOTIONS", "Changes", "Gone", "Listing", "Mailbox", "MaybeSent", "NotUnderstood", "Page",
+           "PartlyMoved", "SignedOut", "State", "TooOld", "account_of", "accounts", "current", "enabled", "first", "is_gone",
+           "let_go", "links_to",
            "name_of", "of", "others", "remove", "say", "works_again"]
 
 
 def of(account: str) -> Mailbox:
-    return outlook.mailbox if account.startswith(f"{microsoft.KIND}-") else gmail.mailbox
+    return {microsoft.KIND: outlook.mailbox, imap_server.KIND: imap.mailbox}.get(account.partition("-")[0], gmail.mailbox)
 
 
 def current() -> Mailbox:
@@ -59,12 +61,13 @@ def accounts() -> list[str]:
 
 
 def _is_other(account: str) -> bool:
-    return account.startswith(f"{microsoft.KIND}-")
+    return of(account) is not gmail.mailbox
 
 
 def works_again() -> bool:
     """Whether an account its provider had refused can be used after all."""
-    return microsoft.works_again() if _is_other(gdrive.current()) else gdrive.works_again()
+    box = current()
+    return (microsoft if box is outlook.mailbox else imap_server if box is imap.mailbox else gdrive).works_again()
 
 
 def say(e: Exception) -> str:
@@ -80,13 +83,23 @@ def say(e: Exception) -> str:
 def name_of(e: Exception) -> str:
     """Which mailbox a failure is about."""
     name = str(e).partition(" API ")[0]
-    return name if name in (outlook.mailbox.name,) else gmail.mailbox.name
+    others = {a["name"] for a in connected.listing() if a["kind"] == "imap"} | {outlook.mailbox.name}
+    return name if name in others else gmail.mailbox.name
 
 
 def remove() -> None:
     """Forget the connection of the account in effect, which isn't Google's."""
+    if current() is imap.mailbox:
+        return imap.forget()
     microsoft.forget()
     outlook.forget()
+
+
+def let_go() -> None:
+    """Drop what is kept of the mail of the account in effect, which has been turned off but stays connected."""
+    if current() is imap.mailbox:
+        imap_server.forget()
+        imap_places.forget()
 
 
 def links_to(link: str | None) -> str | None:

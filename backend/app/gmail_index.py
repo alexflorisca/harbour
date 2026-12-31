@@ -14,6 +14,7 @@ from collections.abc import Iterator
 from contextvars import ContextVar
 from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
+from html import escape
 
 from bs4 import BeautifulSoup
 
@@ -107,18 +108,65 @@ def _html_text(html: str) -> str:
     return soup.get_text("\n")
 
 
+def words_of(payload: dict) -> tuple[str, str]:
+    """What an email says, as plain text and as HTML: "" for one it hasn't got. Usually it says it once in each. One written
+    around its attachments, as Apple Mail does, says a part of it before each and the rest after."""
+    plain, html = _said_in(payload)
+    if plain or html:
+        return plain, html
+    # Perhaps it's only an email with another one in it.
+    parts = [(p.get("mimeType"), _decode(p["body"]["data"])) for p in _parts(payload)
+             if (p.get("body") or {}).get("data") and not p.get("filename")]
+    return next((t for m, t in parts if m == "text/plain" and t), ""), next((t for m, t in parts if m == "text/html" and t), "")
+
+
+# What a page is wrapped in. Two pages one after the other are otherwise read as the first.
+_COVER = re.compile(r"<title\b[^<>]{0,500}>[^<]{0,2000}</title\s{0,10}>|<(?:!doctype|/?(?:html|head|body))\b[^<>]{0,5000}>", re.IGNORECASE)
+
+
+def _once(said: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    """Some put the plain text and the same as a page side by side, as if they were two things."""
+    found: list[tuple[str, str]] = []
+    for plain, html in said:
+        if found and bool(plain) != bool(html):
+            before, page = found[-1]
+            if bool(before) != bool(page) and bool(page) != bool(html) and _alike(plain or before, _html_text(html or page)):
+                found[-1] = (plain or before, html or page)
+                continue
+        found.append((plain, html))
+    return found
+
+
+def _alike(one: str, other: str) -> bool:
+    ours, theirs = (set(re.findall(r"\w+", text[:MAX_TEXT].lower())) for text in (one, other))
+    # A line at the end can be made of words in the rest, but isn't as long.
+    return len(ours & theirs) * 10 >= max(len(ours), len(theirs)) * 7
+
+
+def _said_in(part: dict, depth: int = 0) -> tuple[str, str]:
+    kind, data = part.get("mimeType") or "", (part.get("body") or {}).get("data")
+    children = part.get("parts") or []
+    if not children:
+        if not data or part.get("filename") or kind not in ("text/plain", "text/html"):
+            return "", ""
+        return (_decode(data), "") if kind == "text/plain" else ("", _decode(data))
+    if depth > 50 or kind == "message/rfc822":
+        return "", ""
+    said = [s for s in (_said_in(p, depth + 1) for p in children) if any(s)]
+    if kind == "multipart/mixed":
+        said = _once(said)
+    if kind != "multipart/mixed" or len(said) < 2:
+        # The same again in another way, or with its pictures.
+        return next((p for p, _ in said if p), ""), next((h for _, h in said if h), "")
+    pages = [_COVER.sub("", h) if h else f'<div style="white-space: pre-wrap">{escape(p)}</div>' for p, h in said if h or p.strip()]
+    texts = [p or _html_text(h) for p, h in said]
+    return ("\n\n".join(texts) if any(p for p, _ in said) else ""), ("\n".join(pages) if any(h for _, h in said) else "")
+
+
 def body_text(payload: dict) -> str:
     """The message's own text: its plain-text part, else its HTML part as text. Quoted earlier mail is dropped,
     since that message is indexed in its own right."""
-    plain = html = ""
-    for part in _parts(payload):
-        data = (part.get("body") or {}).get("data")
-        if not data or part.get("filename"):
-            continue
-        if part.get("mimeType") == "text/plain" and not plain:
-            plain = _decode(data)
-        elif part.get("mimeType") == "text/html" and not html:
-            html = _decode(data)
+    plain, html = words_of(payload)
     text = plain or _html_text(html)
     # Some shops send a receipt whose plain-text part leaves the amounts out.
     if plain and html and EMAIL_SUBJECT.search(_headers(payload).get("subject", "")) and not MONEY.search(plain):
@@ -137,7 +185,11 @@ def body_text(payload: dict) -> str:
 def _headers(payload: dict) -> dict[str, str]:
     found = {h["name"].lower(): h["value"] for h in payload.get("headers") or []}
     # A sender can make these as long as they like, and they are searched for dates, shops and names.
-    return found | {k: found[k][:MAX_HEADER] for k in ("subject", "from") if k in found}
+    if "subject" in found:
+        found["subject"] = found["subject"][:MAX_HEADER]
+    if "from" in found:
+        found["from"] = addresses.sender_within(found["from"], MAX_HEADER)
+    return found
 
 
 def sender_name(value: str) -> str:
@@ -145,11 +197,33 @@ def sender_name(value: str) -> str:
     return name or address or value
 
 
+# iCloud says what it found in several, one for each check.
+_ICLOUD = re.compile(r"\s*([a-z0-9-]{1,40}\.icloud\.com)\s*;", re.IGNORECASE)
+
+
+def _own_checks(headers: list[tuple[str, str]]) -> str:
+    if not _ICLOUD.match(headers[0][1]):
+        return headers[0][1]
+    found: dict[str, str] = {}
+    for name, value in headers:
+        if name == "received":
+            break
+        if name == "authentication-results" and (m := _ICLOUD.match(value)):
+            # The sender's own are further down, whatever they call themselves.
+            found.setdefault(m[1].lower(), value)
+    return "; ".join(found.values())
+
+
 def checked(msg: dict) -> str:
     """Whether an email is from whom it says: "theirs", "forged" or "unknown". The first of these headers is the mailbox's
     own, and any further down may be the sender's."""
-    said = next((h["value"] for h in (msg.get("payload") or {}).get("headers") or []
-                 if h["name"].lower() == "authentication-results"), None)
+    headers = [(h["name"].lower(), h["value"]) for h in (msg.get("payload") or {}).get("headers") or []]
+    if sum(name == "from" for name, _ in headers) > 1:
+        # Two senders: one to pass the checks, and one to show.
+        return "forged"
+    said = next((n for n, (name, _) in enumerate(headers) if name == "authentication-results"), None)
+    if said is not None:
+        said = _own_checks(headers[said:])
     return addresses.checked(said, parseaddr(_headers(msg.get("payload") or {}).get("from", ""))[1])
 
 
@@ -157,7 +231,10 @@ def is_mine(msg: dict, me: set[str]) -> bool:
     """Whether the person sent this. Anyone can write the person's address as who an email is from."""
     if "SENT" in (msg.get("labelIds") or []):
         return True
-    return parseaddr(_headers(msg.get("payload") or {}).get("from", ""))[1].lower() in me and checked(msg) != "forged"
+    if parseaddr(_headers(msg.get("payload") or {}).get("from", ""))[1].lower() not in me:
+        return False
+    # Some mail servers check nobody. What came in through one is somebody else's unless it was found to be theirs.
+    return checked(msg) == "theirs" if msg.get("strict") else checked(msg) != "forged"
 
 
 # ---------- applying messages ----------
