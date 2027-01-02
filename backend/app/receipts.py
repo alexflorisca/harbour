@@ -19,7 +19,7 @@ from . import items
 from .dates import written_date
 from .db import connect, day_of, kv_get, new_id, now, placeholders, transaction
 from .receipt_text import (
-    EMAIL_SUBJECT, Receipt, add_years, looks_like_receipt, parse_date, pence, read, read_email, same_words,
+    EMAIL_SUBJECT, WEAK_TOTAL, Receipt, add_years, looks_like_receipt, parse_date, pence, read, read_email, same_words,
     shop_from_sender,
 )
 
@@ -226,7 +226,25 @@ def _facts(body_html: str) -> dict:
     r = from_html(body_html)
     amount, currency = pence(r.total)
     return {"shop": r.shop, "day": r.day, "total": r.total, "amount": amount, "currency": currency,
-            "return_by": r.return_by, "warranty_until": r.warranty_until, "what": [what for what, _ in r.lines]}
+            "return_by": r.return_by, "warranty_until": r.warranty_until, "what": [what for what, _ in r.lines], "lines": r.lines}
+
+
+SLIP_LINES = 3
+
+
+def slip(body_html: str) -> dict | None:
+    """What a list shows of a receipt, or None for one whose layout has been written over."""
+    if "<h2>Items</h2>" not in body_html:
+        return None
+    f = _facts(body_html)
+    lines = f["lines"]
+    # "Cost: £8.10" as all that was bought says only what the total does.
+    if len(lines) == 1 and lines[0][0].lower().strip(" :") in WEAK_TOTAL and pence(lines[0][1])[0] in (None, f["amount"]):
+        lines = []
+    # "And 1 more" would take the room of the line itself.
+    shown = lines if len(lines) <= SLIP_LINES + 1 else lines[:SLIP_LINES]
+    return {**{k: f[k] for k in ("shop", "day", "total", "return_by", "warranty_until")},
+            "lines": [{"what": what, "price": price} for what, price in shown], "more": len(lines) - len(shown)}
 
 
 def purchases(c: sqlite3.Connection) -> list[dict]:

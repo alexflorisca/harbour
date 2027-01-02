@@ -31,6 +31,7 @@ export function rowOf(item: Item): ListItem {
     file: file ? { id: file.id, mime: file.mime, url: file.url } : null,
     drive: item.drive ? { id: item.drive.id, mime: item.drive.mime, can_edit: item.drive.can_edit } : null,
     email: item.email,
+    receipt: item.receipt,
   }
 }
 

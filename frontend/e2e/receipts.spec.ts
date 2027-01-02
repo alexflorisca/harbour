@@ -51,3 +51,21 @@ test.describe('on a tablet', () => {
     await expect(empty.getByRole('button', { name: 'Upload receipt' })).toHaveCount(0)
   })
 })
+
+test('the list shows each receipt as a slip that opens it, in a list and as icons', async ({ page, request }) => {
+  const { id } = await (await request.post('/api/receipts')).json()
+  const lines = [{ what: 'Sourdough', price: '£4.20' }]
+  await request.put(`/api/items/${id}/receipt`, { data: { shop: 'Penny Loaf', date: '2026-03-04', total: '£4.20', lines } })
+  await openReceipts(page, request)
+  const slip = page.getByRole('button', { name: /^Penny Loaf.*Sourdough.*Total\s*£4\.20/ })
+  await slip.click()
+  await expect(page.getByRole('main').getByLabel('Title', { exact: true })).toHaveValue('Penny Loaf')
+  // A change made in the receipt reaches its slip.
+  await page.getByLabel('Total', { exact: true }).fill('£5.00')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: /^Penny Loaf.*Total\s*£5\.00/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Show as icons' }).click()
+  await expect(page.getByRole('button', { name: /^Penny Loaf.*Total\s*£5\.00/ })).toBeVisible()
+  // The choice of icons is kept for every list, so it's put back.
+  await page.getByRole('button', { name: 'Show as a list' }).click()
+})

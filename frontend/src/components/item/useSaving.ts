@@ -85,11 +85,11 @@ export function useSaving(id: string, loaded: boolean) {
    * Typing saves every pause; refetching every list and count each time would rerun searches. This patches the
    * note's row (its date and preview text) and lets the lists refresh next time they're used.
    */
-  const textSaved = ({ updated_at, preview }: Item) => {
+  const textSaved = ({ updated_at, preview, receipt }: Item) => {
     // Not every ['items', ...] query holds a ListResult (Home's 'edited' is a bare array), so skip the others.
     qc.setQueriesData<ListResult>({ queryKey: ['items'] }, (old) =>
       Array.isArray(old?.items)
-        ? { ...old, items: old.items.map((r) => (r.id === id ? { ...r, updated_at, preview: preview ?? r.preview } : r)) }
+        ? { ...old, items: old.items.map((r) => (r.id === id ? { ...r, updated_at, preview: preview ?? r.preview, receipt } : r)) }
         : old,
     )
     qc.invalidateQueries({ queryKey: ['items'], refetchType: 'none' })

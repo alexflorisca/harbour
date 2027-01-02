@@ -38,6 +38,20 @@ export interface ListItem {
   drive: { id: string; mime: string; can_edit: boolean } | null
   /** Set for an indexed Gmail message: opening it goes to Gmail. */
   email: EmailRef | null
+  /** Set for a receipt that is laid out as one. Missing from a copy kept on the device by an older version. */
+  receipt?: ReceiptSlip | null
+}
+
+/** What a list shows of a receipt. Dates are ISO, and anything not known is ''. */
+export interface ReceiptSlip {
+  shop: string
+  day: string
+  total: string
+  return_by: string
+  warranty_until: string
+  /** The first few things bought, and how many there are after them. */
+  lines: { what: string; price: string }[]
+  more: number
 }
 
 export interface EmailRef {
@@ -138,6 +152,7 @@ export interface Item {
   body_text: string
   /** The text note lists show under the title. */
   preview?: string
+  receipt?: ReceiptSlip | null
   extracted_text: string
   extracted_markdown: string
   summary: string

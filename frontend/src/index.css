@@ -1160,6 +1160,43 @@ h3 {
 }
 
 /* Menus and popovers that open over a panel: a hairline, panel fill and the lift shadow. Add animate-pop and an origin. */
+/* A receipt in a list: a slip of paper, torn off along the foot. The teeth stand in the 4px under it. */
+@utility receipt-slip {
+  --paper: var(--panel);
+  position: relative;
+  margin-bottom: 4px;
+  border-radius: 5px 5px 0 0;
+  background: var(--paper);
+  filter: drop-shadow(0 1px 1.5px rgb(20 20 30 / 0.13));
+  &:where(.dark, .dark *) {
+    --paper: color-mix(in oklab, var(--accent) 4%, var(--raised));
+    filter: none;
+  }
+  &:hover {
+    --paper: color-mix(in oklab, var(--accent) 5%, var(--panel));
+  }
+  &:where(.dark, .dark *):hover {
+    --paper: color-mix(in oklab, var(--accent) 9%, var(--raised));
+  }
+  &[data-picked] {
+    --paper: var(--accent-soft);
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset: calc(100% - 0.5px) 0 auto;
+    height: 4.5px;
+    background: conic-gradient(from -45deg at bottom, var(--paper) 90deg, transparent 0) 0 0 / 8px 4.5px repeat-x;
+  }
+}
+@utility receipt-rule {
+  border-top: 1px dashed color-mix(in oklab, var(--faint) 45%, transparent);
+}
+@utility receipt-dots {
+  border-bottom: 1.5px dotted color-mix(in oklab, var(--faint) 50%, transparent);
+  translate: 0 -0.2em;
+}
+
 @utility popover {
   border-radius: var(--radius-xl);
   border: 1px solid var(--line);

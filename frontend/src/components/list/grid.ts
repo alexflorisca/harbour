@@ -19,10 +19,11 @@ export function useListLayout() {
   const caps = useQuery({ queryKey: ['capabilities'], queryFn: api.capabilities, retry: false })
   const header = listHeaders.find((h) => nav.notebook && nav.notebook === notebookId(caps.data, h.notebook))
   const photos = !!header?.photos
+  const receipts = !!nav.notebook && nav.notebook === caps.data?.receipts_notebook
   const scope = photos ? header.notebook : 'items'
   const fallback = photos ? 'grid' : 'list'
   const [layout] = useLayout(scope, fallback)
-  return { Header: header?.Header, title: header?.title, photos, scope, fallback, grid: layout === 'grid' } as const
+  return { Header: header?.Header, title: header?.title, photos, receipts, scope, fallback, grid: layout === 'grid' } as const
 }
 
 /**

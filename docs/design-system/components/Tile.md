@@ -9,3 +9,5 @@ Tiles fill a CSS grid of `auto-fill` columns at least 8.5rem wide (two abreast i
 **Photo tiles** are for a module's notebook of things known by how they look (`photos: true` in its `listHeaders`: recipes). They open as tiles until someone picks a list, kept apart from the choice for other lists. The card is `radius-2xl` with `shadow-card` and no border, the picture is cropped from its middle, and only the title sits under it, over up to two lines.
 
 **A notebook** shows a `Cover`: a drawing of what its title is about, on a view of the harbour whose light and hills come from its name. It can be changed to another drawing or a photo of your own. The … button on a tile is `panel`/75% with a blur, so it reads on any picture.
+
+Receipts on the Receipts notebook are paper slips in the icon view too: see ListRow.
