@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { serverUrl } from '@/api'
 import { LinkedText } from '@/components/LinkedText'
@@ -141,7 +141,8 @@ function HtmlBody({
   const [height, setHeight] = useState(120)
   const dark = useDark()
   const qc = useQueryClient()
-  const doc = frameDoc(html, designed, dark)
+  // Reading the theme's colours makes the browser restyle the page, so only when the message or theme changes.
+  const doc = useMemo(() => frameDoc(html, designed, dark), [html, designed, dark])
 
   useEffect(() => {
     const frame = ref.current

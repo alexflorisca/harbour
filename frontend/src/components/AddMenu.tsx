@@ -67,11 +67,11 @@ export default function AddMenu({ open, onOpenChange, busy, adds, here }: Props)
             >
               {plus}
               <span className="add-folds">
-                <span className="pl-1.5">{here.label}</span>
+                <span className="add-folds-inside pl-1.5">{here.label}</span>
               </span>
             </button>
             <span className="add-folds">
-              <span className="flex">
+              <span className="add-folds-inside flex">
                 <span className="my-[11px] w-px bg-white/25" />
                 <button
                   onClick={show}
