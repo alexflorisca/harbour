@@ -512,6 +512,9 @@ def get_item(item_id: str) -> dict:
         item["auto_tags"] = of_item(c, item_id)
         # The same preview the lists show, so a list row can be brought up to date from a save's response.
         item["preview"] = list_preview(item["body_text"] or item["extracted_text"] or "", item["tags"])
+        from . import receipts
+
+        item["receipt"] = receipts.slip(item["body_html"] or "") if receipts.TAG in item["tags"] else None
         item["files"] = [_file_dict(f) for f in files]
         item["drive"] = _drive_dict(c, item_id) if item["source"] == "drive" else None
         item["email"] = _email_dict(c, item_id, item["extracted_text"] or "") if item["source"] == "gmail" else None

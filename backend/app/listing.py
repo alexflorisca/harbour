@@ -4,7 +4,7 @@ in search/; storing and changing items is in items.py."""
 import re
 import sqlite3
 
-from . import embeddings, rerank
+from . import embeddings, receipts, rerank
 from .db import connect, placeholders
 from .items import _previews, list_preview
 from .search import ranking
@@ -116,10 +116,14 @@ def _list_rows(c: sqlite3.Connection, rows: list) -> list[dict]:
         f"GROUP BY item_id", ids)}
     links = None
     shapes = _previews()
+    receipt_ids = [i for i in ids if receipts.TAG in tags.get(i, ())]
+    slips = {r["id"]: receipts.slip(r["body_html"] or "") for r in c.execute(
+        f"SELECT id, body_html FROM items WHERE id IN ({placeholders(receipt_ids)})", receipt_ids)} if receipt_ids else {}
     editable: dict[str, bool] = {}
     for d in out:
         if d.get("preview"):
             d["preview"] = list_preview(d["preview"], tags.get(d["id"], ()), shapes)
+        d["receipt"] = slips.get(d["id"])
         d["pinned"] = bool(d["pinned"])
         d["tags"] = tags.get(d["id"], [])
         f = files.get(d["id"])

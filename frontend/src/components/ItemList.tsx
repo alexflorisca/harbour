@@ -26,6 +26,7 @@ import { CouldntLoad } from './Loading'
 import EmptyList from './list/EmptyList'
 import { TILE_GRID, useListLayout, useWideList, WIDE_TILE_GRID } from './list/grid'
 import { Row, Tile, type Shared } from './list/ItemRow'
+import ReceiptSlip from './list/ReceiptSlip'
 import SearchButton from './SearchButton'
 import SearchBox from './list/SearchBox'
 import SearchHits, { useSearchHits } from './list/SearchHits'
@@ -68,7 +69,7 @@ export default function ItemList({ onNewNote, newLabel }: { onNewNote: () => voi
   const nothing = !rows.length && !hits.tasks.length && !hits.records.length && !folder?.folders.length && !folder?.files.length
   const { selected, selecting, choosing, ...selection } = useSelection(listKey)
 
-  const { Header: NotebookHeader, title: pageTitle, photos, scope, fallback, grid } = useListLayout()
+  const { Header: NotebookHeader, title: pageTitle, photos, receipts, scope, fallback, grid } = useListLayout()
   const notebooks = useQuery({ queryKey: ['notebooks'], queryFn: api.notebooks })
   const inList = items.length + (folder?.folders.length ?? 0) + (folder?.files.length ?? 0)
   const title = nav.notebook
@@ -151,6 +152,8 @@ export default function ItemList({ onNewNote, newLabel }: { onNewNote: () => voi
   const onRowClick = useCallback((e: React.MouseEvent, id: string) => actions.current.clickRow(e, id), [])
   const onTrash = useCallback((id: string) => void actions.current.trashRow(id), [])
 
+  const rowTrash = choosing || nav.view === 'trash' ? undefined : onTrash
+
   const newNoteKeys = useHints().hint('app.note')
   const cursor = useRef({ id: null as string | null, at: 0 })
 
@@ -221,7 +224,7 @@ export default function ItemList({ onNewNote, newLabel }: { onNewNote: () => voi
         e.preventDefault()
         uploadToDrive(Array.from(e.dataTransfer.files))
       }}
-      className={clsx('flex w-full shrink-0 flex-col border-line bg-panel md:border-r md:bg-bg', wide ? 'md:w-full' : 'md:w-[340px]')}
+      className={clsx('flex w-full shrink-0 flex-col border-line md:border-r md:bg-bg', receipts ? 'bg-bg' : 'bg-panel', wide ? 'md:w-full' : 'md:w-[340px]')}
     >
       <header
         className={clsx('space-y-3 px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 transition-[border-color] md:pt-4', hairline)}
@@ -301,7 +304,23 @@ export default function ItemList({ onNewNote, newLabel }: { onNewNote: () => voi
           <EmptyList q={nav.q} view={nav.view} whole={!nav.notebook && !nav.tag && !data.savedOnly} newLabel={newLabel} />
         )}
         <SearchHits {...hits} />
-        {grid ? (
+        {receipts ? (
+          <ul className={clsx('animate-fade px-2 pt-2', grid ? clsx('items-start', wide ? WIDE_TILE_GRID : TILE_GRID) : 'space-y-3')}>
+            {rows.map((item) => {
+              const same = {
+                item,
+                active: !choosing && item.id === nav.item,
+                selected: choosing ? selected.has(item.id) : undefined,
+                onClick: onRowClick,
+                query: list?.corrected || nav.q,
+                shared,
+              }
+              // One still being read, or written over by hand, isn't laid out as a receipt.
+              if (!item.receipt) return grid ? <Tile key={item.id} {...same} stepped={wide} /> : <Row key={item.id} {...same} onTrash={rowTrash} />
+              return <ReceiptSlip key={item.id} {...same} receipt={item.receipt} small={grid} stepped={wide} onTrash={grid ? undefined : rowTrash} />
+            })}
+          </ul>
+        ) : grid ? (
           <ul className={clsx('animate-fade px-1 pt-1', wide ? WIDE_TILE_GRID : TILE_GRID)}>
             {rows.map((item) => (
               <Tile
@@ -326,7 +345,7 @@ export default function ItemList({ onNewNote, newLabel }: { onNewNote: () => voi
                 active={!choosing && item.id === nav.item}
                 selected={choosing ? selected.has(item.id) : undefined}
                 onClick={onRowClick}
-                onTrash={choosing || nav.view === 'trash' ? undefined : onTrash}
+                onTrash={rowTrash}
                 shared={shared}
                 query={list?.corrected || nav.q}
               />

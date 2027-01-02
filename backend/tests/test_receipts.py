@@ -121,6 +121,31 @@ def test_a_file_added_as_a_receipt_is_one_whatever_it_says(client):
     assert "Corner Shop" in client.get(f"/api/items/{item['id']}").json()["body_html"]
 
 
+def test_a_list_gives_what_a_receipt_shows(client):
+    def listed(**facts) -> dict:
+        r = client.post("/api/receipts").json()
+        client.put(f"/api/items/{r['id']}/receipt", json={"shop": "Corner Shop", "date": "2026-03-04", "total": "£8.10", **facts})
+        rows = client.get("/api/items", params={"tag": "receipt"}).json()["items"]
+        slip = next(i["receipt"] for i in rows if i["id"] == r["id"])
+        assert client.get(f"/api/items/{r['id']}").json()["receipt"] == slip
+        return slip
+
+    def lines(n: int) -> list[dict]:
+        return [{"what": f"Thing {i}", "price": "£1.00"} for i in range(n)]
+
+    slip = listed(lines=lines(2), return_by="2026-04-01")
+    assert slip == {"shop": "Corner Shop", "day": "2026-03-04", "total": "£8.10", "return_by": "2026-04-01",
+                    "warranty_until": "", "lines": lines(2), "more": 0}
+    assert (listed(lines=lines(4))["lines"], listed(lines=lines(4))["more"]) == (lines(4), 0)
+    assert (listed(lines=lines(9))["lines"], listed(lines=lines(9))["more"]) == (lines(3), 6)
+    # The total under another name isn't something bought.
+    assert listed(lines=[{"what": "Cost", "price": "£ 8.10"}])["lines"] == []
+    assert listed(lines=[{"what": "Cost", "price": "£5.00"}])["lines"] != []
+
+    note = client.post("/api/items", json={"title": "Lunch", "body_html": "<p>Soup</p>", "tags": ["receipt"]}).json()
+    assert note["receipt"] is None
+
+
 def test_an_emailed_receipt_becomes_its_own_receipt_note(gmail, client):
     gmail.add("r1", "Your order AB-1234567 is confirmed", EMAIL, sender="Argos <noreply@argos.co.uk>")
     gmail.add("r2", "Your order has shipped", EMAIL, sender="Argos <noreply@argos.co.uk>")

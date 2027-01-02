@@ -29,7 +29,7 @@ export function prefetchItem(qc: QueryClient, id: string) {
   qc.prefetchQuery({ queryKey: ['item', id], queryFn: () => api.get(id) })
 }
 
-interface ItemProps {
+export interface ItemProps {
   item: ListItem
   /** The search the list shows, whose words are marked in the title. */
   query?: string
@@ -57,7 +57,7 @@ export function withoutHeading({ title, tags, preview }: Pick<ListItem, 'title' 
 }
 
 /** What an item shows whether it's a row or a tile. Resting on it fetches the item, so it opens at once. */
-function useItemCard(item: ListItem, onClick: ItemProps['onClick']) {
+export function useItemCard(item: ListItem, onClick: ItemProps['onClick']) {
   const qc = useQueryClient()
   const hover = useRef<ReturnType<typeof setTimeout>>(undefined)
   const [thumbFailed, setThumbFailed] = useState(false)
