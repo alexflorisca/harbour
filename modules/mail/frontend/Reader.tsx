@@ -89,7 +89,9 @@ export default function Reader({
     id: string
     kind: 'reply' | 'forward'
   } | null>(() => halfWritten.get(id) ?? null)
-  const [text, setText] = useState(() => halfWritten.get(id)?.text ?? '')
+  // Kept here so words aren't lost when the answer moves to another message. Not state: each letter typed would draw
+  // every message again.
+  const words = useRef(halfWritten.get(id)?.text ?? '')
   const [shown, setShown] = useState<Set<string>>(new Set())
   const marked = useRef(false)
   const [labelling, setLabelling] = useState(false)
@@ -337,8 +339,7 @@ export default function Reader({
                         thread={id}
                         message={m}
                         kind={answering.kind}
-                        text={text}
-                        onText={setText}
+                        words={words}
                         onDone={() => setAnswering(null)}
                       />
                     )}

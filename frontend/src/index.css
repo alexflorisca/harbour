@@ -1737,7 +1737,9 @@ mark {
   visibility: hidden;
   opacity: 0;
 }
-:root:has([data-sonner-toast], [data-offline-notice]):not(:has([data-recording-bar])) .add-folds > * {
+/* By name, never `> *`: after `:root:has()` that would restyle the whole page whenever anything is added to it, such as
+   each letter typed in a reply. */
+:root:has([data-sonner-toast], [data-offline-notice]):not(:has([data-recording-bar])) .add-folds-inside {
   padding-inline: 0;
 }
 /* The offline notice: a pill at the bottom of the page on a computer; on a phone just like a toast, in the same place.

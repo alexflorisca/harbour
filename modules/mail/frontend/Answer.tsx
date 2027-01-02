@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Forward, Loader2, Paperclip, Reply, Send, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 import { toast } from 'sonner'
 import { smartDate } from '@/lib/format'
 import { api, type Message } from './api'
@@ -16,16 +16,14 @@ export default function Answer({
   thread,
   message: m,
   kind,
-  text,
-  onText,
+  words,
   onDone,
 }: {
   thread: string
   message: Message
   kind: 'reply' | 'forward'
-  /** Kept by the reader, so words aren't lost when the reply moves to another message. */
-  text: string
-  onText: (text: string) => void
+  /** What is written so far, kept by the reader so it isn't lost when the reply moves to another message. */
+  words: RefObject<string>
   onDone: () => void
 }) {
   const qc = useQueryClient()
@@ -35,6 +33,11 @@ export default function Answer({
     const half = halfWritten.get(thread)
     return half?.id === m.id && half.kind === kind ? half : undefined
   })
+  const [text, setText] = useState(() => words.current)
+  const write = (now: string) => {
+    words.current = now
+    setText(now)
+  }
   const [lines, setLines] = useState<Lines>(before?.lines ?? { to: line(forward ? [] : m.answer.to), cc: line(), bcc: line() })
   const [files, setFiles] = useState<File[]>(before?.files ?? [])
   const [nudge, setNudge] = useState<string | null>(before?.nudge ?? null)
@@ -60,7 +63,7 @@ export default function Answer({
     onSuccess: ({ to }) => {
       toast(`${forward ? 'Forwarded' : 'Sent'} to ${to}`)
       halfWritten.delete(thread)
-      onText('')
+      write('')
       onDone()
       qc.invalidateQueries({ queryKey: ['mail'] })
     },
@@ -117,7 +120,7 @@ export default function Answer({
       <textarea
         autoFocus={!forward}
         value={text}
-        onChange={(e) => onText(e.target.value)}
+        onChange={(e) => write(e.target.value)}
         rows={5}
         placeholder={forward ? 'Add a note, if you like' : 'Write a reply'}
         aria-label={forward ? 'Note' : 'Reply'}
